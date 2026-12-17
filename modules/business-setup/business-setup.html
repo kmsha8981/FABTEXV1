@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../../css/business-setup.css">
 </head>
 <body>
-  <main class="content supplier-content">
+  <main class="content business-setup-content">
     <div class="supplier-heading">
       <div>
         <p class="eyebrow">BUSINESS SETUP / SUPPLIER MANAGEMENT</p>
@@ -19,6 +19,11 @@
       <div class="supplier-heading-mark" aria-hidden="true">SM</div>
     </div>
 
+    <nav class="business-setup-submodules" aria-label="Business Setup submodules">
+      <button type="button" class="business-submodule-tab is-active" data-business-module="supplier">Supplier Management</button>
+      <button type="button" class="business-submodule-tab" data-business-module="product">Product Master</button>
+    </nav>
+    <section class="business-submodule-panel supplier-content" data-business-panel="supplier">
     <section class="supplier-card supplier-form-card" aria-labelledby="supplier-form-title">
       <div class="supplier-card-heading">
         <div>
@@ -112,7 +117,68 @@
       <p class="supplier-ui-note">Static UI preview — supplier actions and data storage are not enabled in this stage.</p>
     </section>
 
-    <footer class="content-footer">FABTEX ERP <span>•</span> Business Setup <span>•</span> Supplier Management</footer>
+    </section>
+    <section class="business-submodule-panel product-master-content" data-business-panel="product" hidden>
+      <div class="product-master-heading"><div><p class="supplier-section-kicker">BUSINESS SETUP / PRODUCT MASTER</p><h2>Product Master</h2><p class="page-description">Maintain the five independent master lists.</p></div><div class="supplier-heading-mark" aria-hidden="true">PM</div></div>
+
+
+      <div class="product-master-tabs" role="tablist" aria-label="Product Master lists">
+      <input type="radio" name="product-master-view" id="pm-product" checked>
+      <label for="pm-product" role="tab" aria-controls="panel-product">Product</label>
+      <input type="radio" name="product-master-view" id="pm-category">
+      <label for="pm-category" role="tab" aria-controls="panel-category">Category</label>
+      <input type="radio" name="product-master-view" id="pm-size">
+      <label for="pm-size" role="tab" aria-controls="panel-size">Size</label>
+      <input type="radio" name="product-master-view" id="pm-color">
+      <label for="pm-color" role="tab" aria-controls="panel-color">Color</label>
+      <input type="radio" name="product-master-view" id="pm-brand">
+      <label for="pm-brand" role="tab" aria-controls="panel-brand">Brand</label>
+    </div>
+
+    <section class="product-master-panel" id="panel-product" role="tabpanel" aria-labelledby="pm-product">
+      <div class="product-master-panel-heading"><div><p class="product-master-kicker">MASTER LIST 01</p><h2>Product</h2><p>Maintain product names.</p></div><span class="product-master-count">0 Records</span></div>
+      <section class="product-master-card">
+        <div class="product-master-card-heading"><div><h3>Product Details</h3><p>Enter the product name below.</p></div></div>
+        <form class="product-master-form">
+          <label>Product Name <em>*</em><input type="text" placeholder="Enter product name" required></label>
+          <div class="product-master-form-actions"><span><em>*</em> Required field</span><div><button type="button" class="pm-button pm-secondary" disabled>Cancel</button><button type="button" class="pm-button pm-primary" disabled>Save Product</button></div></div>
+        </form>
+      </section>
+      <section class="product-master-card">
+        <div class="product-master-card-heading"><div><h3>Product List</h3><p>Search and manage product records.</p></div></div>
+        <div class="product-master-filters"><label>Search Product<input type="search" placeholder="Search by product name"></label><label>Status<select><option>All Statuses</option><option>Active</option><option>Inactive</option></select></label></div>
+        <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Product Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="3"><strong>No products found</strong><span>Product records will appear here after they are added.</span></td></tr></tbody></table></div>
+      </section>
+    </section>
+
+    <section class="product-master-panel" id="panel-category" role="tabpanel" aria-labelledby="pm-category">
+      <div class="product-master-panel-heading"><div><p class="product-master-kicker">MASTER LIST 02</p><h2>Category</h2><p>Maintain category names.</p></div><span class="product-master-count">0 Records</span></div>
+      <section class="product-master-card"><div class="product-master-card-heading"><div><h3>Category Details</h3><p>Enter the category name below.</p></div></div><form class="product-master-form"><label>Category Name <em>*</em><input type="text" placeholder="Enter category name" required></label><div class="product-master-form-actions"><span><em>*</em> Required field</span><div><button type="button" class="pm-button pm-secondary" disabled>Cancel</button><button type="button" class="pm-button pm-primary" disabled>Save Category</button></div></div></form></section>
+      <section class="product-master-card"><div class="product-master-card-heading"><div><h3>Category List</h3><p>Search and manage category records.</p></div></div><div class="product-master-filters"><label>Search Category<input type="search" placeholder="Search by category name"></label><label>Status<select><option>All Statuses</option><option>Active</option><option>Inactive</option></select></label></div><div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Category Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="3"><strong>No categories found</strong><span>Category records will appear here after they are added.</span></td></tr></tbody></table></div></section>
+    </section>
+
+    <section class="product-master-panel" id="panel-size" role="tabpanel" aria-labelledby="pm-size">
+      <div class="product-master-panel-heading"><div><p class="product-master-kicker">MASTER LIST 03</p><h2>Size</h2><p>Maintain size names.</p></div><span class="product-master-count">0 Records</span></div>
+      <section class="product-master-card"><div class="product-master-card-heading"><div><h3>Size Details</h3><p>Enter the size name below.</p></div></div><form class="product-master-form"><label>Size Name <em>*</em><input type="text" placeholder="Enter size name" required></label><div class="product-master-form-actions"><span><em>*</em> Required field</span><div><button type="button" class="pm-button pm-secondary" disabled>Cancel</button><button type="button" class="pm-button pm-primary" disabled>Save Size</button></div></div></form></section>
+      <section class="product-master-card"><div class="product-master-card-heading"><div><h3>Size List</h3><p>Search and manage size records.</p></div></div><div class="product-master-filters"><label>Search Size<input type="search" placeholder="Search by size name"></label><label>Status<select><option>All Statuses</option><option>Active</option><option>Inactive</option></select></label></div><div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Size Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="3"><strong>No sizes found</strong><span>Size records will appear here after they are added.</span></td></tr></tbody></table></div></section>
+    </section>
+
+    <section class="product-master-panel" id="panel-color" role="tabpanel" aria-labelledby="pm-color">
+      <div class="product-master-panel-heading"><div><p class="product-master-kicker">MASTER LIST 04</p><h2>Color</h2><p>Maintain color names.</p></div><span class="product-master-count">0 Records</span></div>
+      <section class="product-master-card"><div class="product-master-card-heading"><div><h3>Color Details</h3><p>Enter the color name below.</p></div></div><form class="product-master-form"><label>Color Name <em>*</em><input type="text" placeholder="Enter color name" required></label><div class="product-master-form-actions"><span><em>*</em> Required field</span><div><button type="button" class="pm-button pm-secondary" disabled>Cancel</button><button type="button" class="pm-button pm-primary" disabled>Save Color</button></div></div></form></section>
+      <section class="product-master-card"><div class="product-master-card-heading"><div><h3>Color List</h3><p>Search and manage color records.</p></div></div><div class="product-master-filters"><label>Search Color<input type="search" placeholder="Search by color name"></label><label>Status<select><option>All Statuses</option><option>Active</option><option>Inactive</option></select></label></div><div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Color Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="3"><strong>No colors found</strong><span>Color records will appear here after they are added.</span></td></tr></tbody></table></div></section>
+    </section>
+
+    <section class="product-master-panel" id="panel-brand" role="tabpanel" aria-labelledby="pm-brand">
+      <div class="product-master-panel-heading"><div><p class="product-master-kicker">MASTER LIST 05</p><h2>Brand</h2><p>Maintain brand names.</p></div><span class="product-master-count">0 Records</span></div>
+      <section class="product-master-card"><div class="product-master-card-heading"><div><h3>Brand Details</h3><p>Enter the brand name below.</p></div></div><form class="product-master-form"><label>Brand Name <em>*</em><input type="text" placeholder="Enter brand name" required></label><div class="product-master-form-actions"><span><em>*</em> Required field</span><div><button type="button" class="pm-button pm-secondary" disabled>Cancel</button><button type="button" class="pm-button pm-primary" disabled>Save Brand</button></div></div></form></section>
+      <section class="product-master-card"><div class="product-master-card-heading"><div><h3>Brand List</h3><p>Search and manage brand records.</p></div></div><div class="product-master-filters"><label>Search Brand<input type="search" placeholder="Search by brand name"></label><label>Status<select><option>All Statuses</option><option>Active</option><option>Inactive</option></select></label></div><div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Brand Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="3"><strong>No brands found</strong><span>Brand records will appear here after they are added.</span></td></tr></tbody></table></div></section>
+    </section>
+
+    <p class="product-master-stage-note">Static UI preview — data actions and database storage are not enabled in this stage.</p>
+    </section>
+    <footer class="content-footer">FABTEX ERP <span>•</span> Business Setup</footer>
   </main>
+<script src="../../js/business-setup.js" defer></script>
 </body>
 </html>

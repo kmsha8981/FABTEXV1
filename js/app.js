@@ -33,7 +33,8 @@
       { label: "Finance Management", icon: "finance" }
     ]},
     { type: "group", label: "Business Setup", icon: "building", items: [
-      { label: "Supplier Management", icon: "building" }
+      { label: "Supplier Management", icon: "building" },
+      { label: "Product Master", icon: "building" }
     ] },
     { type: "group", label: "Insights", icon: "insights", items: [
       { label: "Reports & Analytics", icon: "chart" }
@@ -53,7 +54,7 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
-  const screenClasses = ["purchase-content", "barcode-content", "supplier-content"];
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content"];
 
   function setScreenClass(screenClass = null) {
     content.classList.remove(...screenClasses);
@@ -63,7 +64,7 @@
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
     const isBarcodeManagement = item.label === "Barcode Management";
-    const isSupplierManagement = item.label === "Supplier Management";
+    const isSupplierManagement = item.label === "Supplier Management" || item.label === "Product Master";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -81,7 +82,7 @@
     } else if (isBarcodeManagement) {
       button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
     } else if (isSupplierManagement) {
-      button.addEventListener("click", loadSupplierManagement);
+      button.addEventListener("click", () => loadBusinessSetup(item.label));
     } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
@@ -166,27 +167,39 @@
   }
 
 
-  async function loadSupplierManagement() {
+  async function loadBusinessSetup(selectedModule = "Supplier Management") {
     closeMenu();
     try {
       const response = await fetch("modules/business-setup/business-setup.html");
-      if (!response.ok) throw new Error("Unable to load Supplier Management.");
+      if (!response.ok) throw new Error("Unable to load Business Setup.");
       const markup = await response.text();
       const page = new DOMParser().parseFromString(markup, "text/html");
-      const supplierContent = page.querySelector(".supplier-content");
-      if (!supplierContent) throw new Error("Supplier Management content was not found.");
-      content.innerHTML = supplierContent.innerHTML;
-      setScreenClass("supplier-content");
-      section.textContent = "Supplier Management";
-      navRoot.querySelectorAll(".nav-item").forEach((item) => {
-        const active = item.dataset.label === "Supplier Management";
-        item.classList.toggle("active", active);
-        if (active) item.setAttribute("aria-current", "page");
-        else item.removeAttribute("aria-current");
-      });
+      const businessContent = page.querySelector(".business-setup-content");
+      if (!businessContent) throw new Error("Business Setup content was not found.");
+      content.innerHTML = businessContent.innerHTML;
+      setScreenClass("business-setup-content");
+      const moduleName = selectedModule === "Product Master" ? "product" : "supplier";
+      const activateModule = () => {
+        const moduleTab = content.querySelector('[data-business-module="' + moduleName + '"]');
+        if (moduleTab) moduleTab.click();
+        section.textContent = selectedModule;
+        navRoot.querySelectorAll(".nav-item").forEach((item) => {
+          const active = item.dataset.label === selectedModule;
+          item.classList.toggle("active", active);
+          if (active) item.setAttribute("aria-current", "page");
+          else item.removeAttribute("aria-current");
+        });
+      };
+      const script = document.createElement("script");
+      script.src = "js/business-setup.js?load=" + Date.now();
+      script.onload = activateModule;
+      script.onerror = () => {
+        content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Unable to initialize Business Setup. Please refresh and try again.</p></div>';
+      };
+      document.body.appendChild(script);
     } catch (error) {
       setScreenClass();
-      content.innerHTML = '<div class="placeholder-panel"><h2>Supplier Management unavailable</h2><p>Unable to load the Supplier Management screen. Please try again.</p></div>';
+      content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Unable to load the selected Business Setup submodule. Please try again.</p></div>';
     }
   }
 
