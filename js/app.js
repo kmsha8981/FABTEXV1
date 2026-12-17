@@ -45,9 +45,7 @@
   ];
 
   const navRoot = document.getElementById("navigation");
-  const title = document.getElementById("pageTitle");
   const section = document.getElementById("currentSection");
-  const description = document.getElementById("pageDescription");
   const sidebar = document.getElementById("sidebar");
   const backdrop = document.getElementById("sidebarBackdrop");
   const menuToggle = document.getElementById("menuToggle");
@@ -153,9 +151,11 @@
       if (active) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
     });
-    title.textContent = label;
+    const currentTitle = document.getElementById("pageTitle");
+    const currentDescription = document.getElementById("pageDescription");
+    if (currentTitle) currentTitle.textContent = label;
     section.textContent = label;
-    description.textContent = label === "Home"
+    if (currentDescription) currentDescription.textContent = label === "Home"
       ? "Your workspace navigation is ready."
       : "Navigation selected. The module content will be provided in its approved development stage.";
     closeMenu();
