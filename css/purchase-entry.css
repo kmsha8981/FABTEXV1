@@ -139,3 +139,15 @@ table { min-width:850px; }
 .purchase-transaction-panel { min-width:0; }
 .purchase-transaction-panel .transaction-filter-panel { margin-bottom:13px; }
 @media(max-width:700px) { .purchase-tab-control { gap:3px; padding:5px; } .purchase-tab-control label { flex:1 1 50%; min-width:0; min-height:42px; padding:0 8px; font-size:12px; } }
+
+
+/* FAB-9 — Purchase Bill Header field sizing and tablet responsiveness. */
+.purchase-header-card .header-grid { grid-template-columns:minmax(110px,.8fr) minmax(145px,1fr) minmax(190px,1.35fr) minmax(180px,1.25fr) minmax(155px,1fr); align-items:end; gap:12px; }
+.purchase-header-card label { min-width:0; }
+.purchase-header-card input,.purchase-header-card select { width:100%; min-width:0; }
+.purchase-header-card select { height:42px; padding:0 11px; border:1px solid #cfd6e0; border-radius:5px; color:var(--ink); background:#fff; font:500 13px/1.2 inherit; }
+.purchase-header-card input[readonly] { background:#f7f8fa; color:#667085; }
+@media (max-width:1200px) { .purchase-header-card .header-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:800px) { .purchase-header-card .header-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:520px) { .purchase-header-card .header-grid { grid-template-columns:minmax(0,1fr); } }
+@media (orientation:portrait) and (min-width:701px) { .purchase-header-card .header-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
