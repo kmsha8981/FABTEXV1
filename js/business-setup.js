@@ -13,17 +13,22 @@
   const addressInput = form?.querySelector("textarea");
   const saveButton = root.querySelector(".supplier-button-primary");
   const cancelButton = root.querySelector(".supplier-button-secondary");
-  const searchInput = root.querySelector('.supplier-search-field input');
+  const searchInput = root.querySelector(".supplier-search-field input");
   const statusFilter = root.querySelector(".supplier-status-field select");
   const tbody = root.querySelector(".supplier-table tbody");
   const countNode = root.querySelector(".supplier-record-count");
   const note = root.querySelector(".supplier-ui-note");
 
-  const state = { suppliers: [], nextId: 5001, editingId: null };
-  const byId = id => state.suppliers.find(supplier => supplier.id === id);
+  const DB_NAME = "FABTEX_DB";
+  const DB_VERSION = 1;
+  const SUPPLIERS_STORE = "suppliers";
+  const METADATA_STORE = "app_metadata";
+  const state = { suppliers: [], editingId: null, db: null, busy: false };
+
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
+  const normalizeName = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
   const notify = (message, type = "info") => {
     let node = root.querySelector(".supplier-js-notice");
     if (!node) {
@@ -35,25 +40,82 @@
     node.textContent = message;
     node.dataset.type = type;
   };
-  const readForm = () => ({
-    name: nameInput.value.trim(),
-    mobile: mobileInput.value.trim(),
-    gst: gstInput.value.trim(),
-    address: addressInput.value.trim()
+  const setBusy = busy => {
+    state.busy = busy;
+    saveButton.disabled = busy;
+    cancelButton.disabled = busy || !state.editingId;
+  };
+  const requestResult = request => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("IndexedDB request failed."));
   });
-  const resetForm = () => {
+  const transactionDone = transaction => new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = transaction.onerror = () => reject(transaction.error || new Error("IndexedDB transaction failed."));
+  });
+
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) {
+        reject(new Error("IndexedDB is not available in this browser."));
+        return;
+      }
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = event => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(SUPPLIERS_STORE)) {
+          const store = db.createObjectStore(SUPPLIERS_STORE, { keyPath: "supplierId" });
+          store.createIndex("supplierName", "supplierName", { unique: false });
+          store.createIndex("normalizedName", "normalizedName", { unique: true });
+          store.createIndex("status", "status", { unique: false });
+        }
+        if (!db.objectStoreNames.contains(METADATA_STORE)) {
+          db.createObjectStore(METADATA_STORE, { keyPath: "key" });
+        }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
+      request.onerror = () => reject(request.error || new Error("Unable to open FABTEX database."));
+      request.onblocked = () => reject(new Error("Database upgrade is blocked by another open FABTEX tab. Close other FABTEX tabs and retry."));
+    });
+  }
+
+  async function loadSuppliers() {
+    const transaction = state.db.transaction(SUPPLIERS_STORE, "readonly");
+    const result = await requestResult(transaction.objectStore(SUPPLIERS_STORE).getAll());
+    await transactionDone(transaction);
+    state.suppliers = result.sort((a, b) => a.supplierId.localeCompare(b.supplierId, undefined, { numeric: true }));
+    render();
+  }
+
+  function readForm() {
+    return {
+      supplierName: nameInput.value.trim(),
+      mobileNumber: mobileInput.value.trim(),
+      gstNumber: gstInput.value.trim(),
+      address: addressInput.value.trim()
+    };
+  }
+
+  function resetForm() {
     form.reset();
     idInput.value = "Auto-generated";
     state.editingId = null;
     saveButton.textContent = "Save Supplier";
     cancelButton.disabled = true;
     nameInput.focus();
-  };
-  const render = () => {
-    const query = (searchInput.value || "").trim().toLowerCase();
+  }
+
+  function render() {
+    const query = (searchInput.value || "").trim().toLocaleLowerCase();
     const filter = statusFilter.value;
     const visible = state.suppliers.filter(supplier => {
-      const matchesQuery = !query || supplier.id.toLowerCase().includes(query) || supplier.name.toLowerCase().includes(query);
+      const matchesQuery = !query ||
+        supplier.supplierId.toLocaleLowerCase().includes(query) ||
+        supplier.supplierName.toLocaleLowerCase().includes(query);
       const matchesStatus = filter === "All Suppliers" || supplier.status === filter;
       return matchesQuery && matchesStatus;
     });
@@ -71,10 +133,10 @@
       visible.forEach(supplier => {
         const row = document.createElement("tr");
         row.innerHTML = `
-          <td>${escapeHtml(supplier.id)}</td>
-          <td>${escapeHtml(supplier.name)}</td>
-          <td>${escapeHtml(supplier.mobile || "—")}</td>
-          <td>${escapeHtml(supplier.gst || "—")}</td>
+          <td>${escapeHtml(supplier.supplierId)}</td>
+          <td>${escapeHtml(supplier.supplierName)}</td>
+          <td>${escapeHtml(supplier.mobileNumber || "—")}</td>
+          <td>${escapeHtml(supplier.gstNumber || "—")}</td>
           <td>${escapeHtml(supplier.address)}</td>
           <td>${escapeHtml(supplier.status)}</td>
           <td class="supplier-row-actions">
@@ -85,69 +147,83 @@
           </td>`;
         row.querySelector('[data-action="view"]').addEventListener("click", () => {
           window.alert(
-            "Supplier Details\n\nSupplier ID: " + supplier.id +
-            "\nSupplier Name: " + supplier.name +
-            "\nMobile Number: " + (supplier.mobile || "—") +
-            "\nGST Number: " + (supplier.gst || "—") +
-            "\nAddress: " + supplier.address +
-            "\nStatus: " + supplier.status
+            "Supplier Details\\n\\nSupplier ID: " + supplier.supplierId +
+            "\\nSupplier Name: " + supplier.supplierName +
+            "\\nMobile Number: " + (supplier.mobileNumber || "—") +
+            "\\nGST Number: " + (supplier.gstNumber || "—") +
+            "\\nAddress: " + supplier.address +
+            "\\nStatus: " + supplier.status
           );
         });
         row.querySelector('[data-action="edit"]').addEventListener("click", () => {
-          state.editingId = supplier.id;
-          idInput.value = supplier.id;
-          nameInput.value = supplier.name;
-          mobileInput.value = supplier.mobile;
-          gstInput.value = supplier.gst;
+          state.editingId = supplier.supplierId;
+          idInput.value = supplier.supplierId;
+          nameInput.value = supplier.supplierName;
+          mobileInput.value = supplier.mobileNumber || "";
+          gstInput.value = supplier.gstNumber || "";
           addressInput.value = supplier.address;
           saveButton.textContent = "Update Supplier";
           cancelButton.disabled = false;
           nameInput.focus();
           root.querySelector(".supplier-form-card").scrollIntoView({ behavior: "smooth", block: "start" });
         });
-        row.querySelector('[data-action="status"]').addEventListener("click", () => {
+        row.querySelector('[data-action="status"]').addEventListener("click", async () => {
           const next = supplier.status === "Active" ? "Inactive" : "Active";
-          if (!window.confirm("Change " + supplier.name + " status to " + next + "?")) return;
-          supplier.status = next;
-          render();
-          notify("Supplier status updated to " + next + ".");
+          if (!window.confirm("Change " + supplier.supplierName + " status to " + next + "?")) return;
+          try {
+            const transaction = state.db.transaction(SUPPLIERS_STORE, "readwrite");
+            const store = transaction.objectStore(SUPPLIERS_STORE);
+            const current = await requestResult(store.get(supplier.supplierId));
+            if (!current) throw new Error("Supplier record not found.");
+            current.status = next;
+            current.updatedAt = new Date().toISOString();
+            store.put(current);
+            await transactionDone(transaction);
+            await loadSuppliers();
+            notify("Supplier status updated to " + next + ".");
+          } catch (error) {
+            notify("Unable to update supplier status: " + error.message, "error");
+          }
         });
-        row.querySelector('[data-action="delete"]').addEventListener("click", () => {
-          if (supplier.purchaseReferences > 0) {
-            notify("This supplier is used in Purchase Entry and cannot be deleted. Set the supplier to Inactive instead.", "error");
+        row.querySelector('[data-action="delete"]').addEventListener("click", async () => {
+          // Purchase Entry reference checking is not integrated yet. Fail safely rather than
+          // treating an unverified reference count as zero and deleting a possibly-used supplier.
+          const referenceChecker = window.FABTEXPurchaseReferences;
+          if (!referenceChecker || typeof referenceChecker.isSupplierInUse !== "function") {
+            notify("Purchase Entry reference verification is not available yet. To protect historical transactions, this supplier cannot be deleted now. Set it to Inactive instead.", "error");
             return;
           }
-          if (!window.confirm("Delete supplier " + supplier.name + "? This action cannot be undone in this session.")) return;
-          state.suppliers = state.suppliers.filter(item => item.id !== supplier.id);
-          render();
-          notify("Supplier deleted from this browser session.");
+          try {
+            if (await referenceChecker.isSupplierInUse(supplier.supplierId)) {
+              notify("This supplier is used in Purchase Entry and cannot be deleted. Set it to Inactive instead.", "error");
+              return;
+            }
+            if (!window.confirm("Delete supplier " + supplier.supplierName + "? This action cannot be undone.")) return;
+            const transaction = state.db.transaction(SUPPLIERS_STORE, "readwrite");
+            transaction.objectStore(SUPPLIERS_STORE).delete(supplier.supplierId);
+            await transactionDone(transaction);
+            await loadSuppliers();
+            notify("Supplier deleted successfully.");
+          } catch (error) {
+            notify("Unable to verify or delete supplier: " + error.message, "error");
+          }
         });
         tbody.append(row);
       });
     }
     countNode.textContent = state.suppliers.length + (state.suppliers.length === 1 ? " Supplier" : " Suppliers");
-  };
+  }
 
-  form.addEventListener("submit", event => event.preventDefault());
-  saveButton.disabled = false;
-  cancelButton.disabled = true;
-
-  saveButton.addEventListener("click", () => {
-    if (!form.reportValidity()) return;
+  async function saveSupplier() {
+    if (state.busy || !form.reportValidity()) return;
     const values = readForm();
-    if (!values.name) {
-      nameInput.focus();
-      notify("Supplier Name is required.", "error");
+    if (!values.supplierName || !values.address) {
+      notify("Supplier Name and Address are required.", "error");
       return;
     }
-    if (!values.address) {
-      addressInput.focus();
-      notify("Address is required.", "error");
-      return;
-    }
-    const duplicate = state.suppliers.find(supplier =>
-      supplier.name.toLocaleLowerCase() === values.name.toLocaleLowerCase() &&
-      supplier.id !== state.editingId
+    const normalizedName = normalizeName(values.supplierName);
+    const duplicate = state.suppliers.find(item =>
+      item.normalizedName === normalizedName && item.supplierId !== state.editingId
     );
     if (duplicate) {
       nameInput.focus();
@@ -155,31 +231,137 @@
       return;
     }
 
-    if (state.editingId) {
-      const supplier = byId(state.editingId);
-      if (!supplier) {
-        notify("The supplier record could not be found. Refresh the list and try again.", "error");
-        resetForm();
-        return;
-      }
-      if (!window.confirm("Save changes to supplier " + supplier.id + " — " + values.name + "?")) return;
-      Object.assign(supplier, values);
-      notify("Supplier details updated successfully.");
-    } else {
-      if (!window.confirm("Save this new supplier?")) return;
-      const supplier = {
-        id: "S" + state.nextId++,
-        ...values,
-        status: "Active",
-        purchaseReferences: 0
-      };
-      state.suppliers.push(supplier);
-      notify("Supplier " + supplier.id + " saved successfully.");
+    const isEdit = Boolean(state.editingId);
+    const current = isEdit ? state.suppliers.find(item => item.supplierId === state.editingId) : null;
+    if (isEdit && !current) {
+      notify("The supplier record could not be found. Refresh the list and try again.", "error");
+      resetForm();
+      return;
     }
-    resetForm();
-    render();
+    const prompt = isEdit
+      ? "Save changes to supplier " + current.supplierId + " — " + values.supplierName + "?"
+      : "Save this new supplier?";
+    if (!window.confirm(prompt)) return;
+
+    setBusy(true);
+    try {
+      const transaction = state.db.transaction([SUPPLIERS_STORE, METADATA_STORE], "readwrite");
+      const suppliers = transaction.objectStore(SUPPLIERS_STORE);
+      const metadata = transaction.objectStore(METADATA_STORE);
+
+      if (isEdit) {
+        const stored = await requestResult(suppliers.get(state.editingId));
+        if (!stored) throw new Error("Supplier record no longer exists.");
+        const duplicateStored = await requestResult(suppliers.index("normalizedName").get(normalizedName));
+        if (duplicateStored && duplicateStored.supplierId !== state.editingId) {
+          throw new Error("A supplier with this name already exists.");
+        }
+        suppliers.put({
+          ...stored,
+          ...values,
+          normalizedName,
+          updatedAt: new Date().toISOString(),
+          recordVersion: (stored.recordVersion || 1) + 1
+        });
+      } else {
+        const duplicateStored = await requestResult(suppliers.index("normalizedName").get(normalizedName));
+        if (duplicateStored) throw new Error("A supplier with this name already exists.");
+        const counter = await requestResult(metadata.get("nextSupplierNumber"));
+        const nextNumber = Math.max(5001, Number(counter?.value) || 5001);
+        const supplierId = "S" + nextNumber;
+        suppliers.add({
+          supplierId,
+          ...values,
+          normalizedName,
+          status: "Active",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          recordVersion: 1
+        });
+        metadata.put({ key: "nextSupplierNumber", value: nextNumber + 1 });
+      }
+      await transactionDone(transaction);
+      resetForm();
+      await loadSuppliers();
+      notify(isEdit ? "Supplier details updated successfully." : "Supplier saved successfully.");
+    } catch (error) {
+      notify("Unable to save supplier: " + error.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function exportBackup() {
+    const transaction = state.db.transaction([SUPPLIERS_STORE, METADATA_STORE], "readonly");
+    const [suppliers, metadata] = await Promise.all([
+      requestResult(transaction.objectStore(SUPPLIERS_STORE).getAll()),
+      requestResult(transaction.objectStore(METADATA_STORE).getAll())
+    ]);
+    await transactionDone(transaction);
+    return {
+      application: "FABTEX",
+      database: DB_NAME,
+      schemaVersion: DB_VERSION,
+      exportedAt: new Date().toISOString(),
+      stores: { suppliers, app_metadata: metadata }
+    };
+  }
+
+  async function restoreBackup(backup) {
+    if (!backup || backup.application !== "FABTEX" || backup.database !== DB_NAME ||
+        backup.schemaVersion !== DB_VERSION || !backup.stores ||
+        !Array.isArray(backup.stores.suppliers) || !Array.isArray(backup.stores.app_metadata)) {
+      throw new Error("Backup format or schema version is not supported.");
+    }
+    const seenIds = new Set();
+    const seenNames = new Set();
+    let highestId = 5000;
+    const suppliers = backup.stores.suppliers.map(item => {
+      if (!item || typeof item.supplierId !== "string" ||
+          typeof item.supplierName !== "string" || !item.supplierName.trim() ||
+          typeof item.address !== "string" || !item.address.trim() ||
+          !["Active", "Inactive"].includes(item.status)) {
+        throw new Error("Backup contains an invalid supplier record.");
+      }
+      const normalized = normalizeName(item.supplierName);
+      if (seenIds.has(item.supplierId) || seenNames.has(normalized)) {
+        throw new Error("Backup contains duplicate Supplier IDs or Names.");
+      }
+      seenIds.add(item.supplierId);
+      seenNames.add(normalized);
+      const match = /^S(\\d+)$/.exec(item.supplierId);
+      if (!match) throw new Error("Backup contains an invalid Supplier ID.");
+      highestId = Math.max(highestId, Number(match[1]));
+      return { ...item, supplierName: item.supplierName.trim(), normalizedName: normalized };
+    });
+    if (!window.confirm("Restore this backup? Existing Supplier Master data will be replaced.")) return false;
+
+    const transaction = state.db.transaction([SUPPLIERS_STORE, METADATA_STORE], "readwrite");
+    const supplierStore = transaction.objectStore(SUPPLIERS_STORE);
+    const metadataStore = transaction.objectStore(METADATA_STORE);
+    supplierStore.clear();
+    metadataStore.clear();
+    suppliers.forEach(item => supplierStore.add(item));
+    backup.stores.app_metadata.forEach(item => {
+      if (item && typeof item.key === "string" && item.key !== "nextSupplierNumber") metadataStore.put(item);
+    });
+    metadataStore.put({ key: "nextSupplierNumber", value: highestId + 1 });
+    await transactionDone(transaction);
+    await loadSuppliers();
+    return true;
+  }
+
+  // Exposed for a future approved Backup & Recovery UI; no additional UI is introduced here.
+  window.FABTEXSupplierDB = Object.freeze({
+    exportBackup,
+    restoreBackup,
+    getSchemaVersion: () => DB_VERSION
   });
 
+  form.addEventListener("submit", event => event.preventDefault());
+  saveButton.disabled = false;
+  cancelButton.disabled = true;
+  saveButton.addEventListener("click", saveSupplier);
   cancelButton.addEventListener("click", () => {
     if (state.editingId && !window.confirm("Cancel editing this supplier? Unsaved changes will be discarded.")) return;
     resetForm();
@@ -188,8 +370,18 @@
   searchInput.addEventListener("input", render);
   statusFilter.addEventListener("change", render);
 
-  // Temporary in-memory registry only. IndexedDB schema/persistence is intentionally excluded
-  // until its design, backup and migration plan receive separate Owner approval.
-  note.textContent = "JavaScript enabled. Records are temporary in this browser session and will be cleared when the page is reloaded. IndexedDB storage is pending separate approval.";
-  render();
+  (async () => {
+    setBusy(true);
+    try {
+      state.db = await openDatabase();
+      await loadSuppliers();
+      note.textContent = "Supplier records are stored locally on this device using IndexedDB. Supplier Management is available offline. Cloud synchronization is not enabled.";
+    } catch (error) {
+      saveButton.disabled = true;
+      note.textContent = "Supplier data storage could not be initialized. No records can be saved until the database is available.";
+      notify("Database error: " + error.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  })();
 })();
