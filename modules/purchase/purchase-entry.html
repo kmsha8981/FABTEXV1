@@ -39,16 +39,16 @@
       <section class="content purchase-content">
         <div class="purchase-heading"><div><p class="eyebrow">OPERATIONS / PURCHASE MANAGEMENT</p><h1>Purchase Entry</h1><p class="page-description">Create and manage supplier purchase transactions.</p></div><div class="entry-status"><span class="status-dot"></span> New Entry</div></div>
         <nav class="purchase-actions" aria-label="Purchase entry actions">
-          <button type="button" class="action-button primary-action">＋ <span>Add</span></button>
-          <button type="button" class="action-button">✎ <span>Edit</span></button>
-          <button type="button" class="action-button danger-action">⌫ <span>Delete</span></button>
-          <button type="button" class="action-button">↶ <span>Cancel</span></button>
-          <a class="action-button transaction-action" href="transaction-details.html">▤ <span>Transaction Details</span></a>
+          <button type="button" class="action-button primary-action"><span class="action-icon">＋</span><span>Add</span></button>
+          <button type="button" class="action-button"><span class="action-icon">✎</span><span>Edit</span></button>
+          <button type="button" class="action-button danger-action"><span class="action-icon">⌫</span><span>Delete</span></button>
+          <button type="button" class="action-button"><span class="action-icon">↶</span><span>Cancel</span></button>
+          <a class="action-button transaction-action" href="transaction-details.html"><span class="action-icon">▤</span><span>Transactions</span></a>
         </nav>
         <div class="purchase-layout">
           <div class="purchase-main-column">
             <section class="form-card">
-              <div class="section-heading"><span class="section-number">01</span><div><h2>Purchase Bill Header</h2><p>Purchase order and supplier invoice information</p></div></div>
+              
               <div class="field-grid header-grid">
                 <label>PO Number<input type="text" placeholder="Auto-generated PO number" readonly></label>
                 <label>Purchase Date<input type="date"></label>
@@ -58,7 +58,7 @@
               </div>
             </section>
             <section class="form-card">
-              <div class="section-heading"><span class="section-number">02</span><div><h2>Purchase Line</h2><p>Product, quantity and rate details</p></div></div>
+              
               <div class="field-grid purchase-line-grid">
                 <label>Product<input type="text" placeholder="Select product"></label>
                 <label>Category<input type="text" placeholder="Category" readonly></label>
@@ -71,7 +71,7 @@
               </div>
             </section>
             <section class="form-card table-card">
-              <div class="section-heading table-heading"><span class="section-number">03</span><div><h2>Item Entry Table</h2><p>Review all product lines added to this purchase</p></div></div>
+              
               <div class="table-scroll"><table><thead><tr><th>No.</th><th>Product</th><th>Category</th><th>Generic Code</th><th>Quantity</th><th>Unit</th><th>Purchase Rate</th><th>Item Amount</th><th>Action</th></tr></thead><tbody><tr class="empty-row"><td colspan="9">No items added. Enter a purchase line and use Add Item.</td></tr></tbody></table></div>
             </section>
             <section class="form-card bill-payment-card">
