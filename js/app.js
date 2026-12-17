@@ -185,7 +185,7 @@
         else item.removeAttribute("aria-current");
       });
       const script = document.createElement("script");
-      script.src = "js/supplier-management.js?load=" + Date.now();
+      script.src = "js/business-setup.js?load=" + Date.now();
       script.onerror = () => {
         const notice = document.createElement("p");
         notice.className = "supplier-js-notice";
