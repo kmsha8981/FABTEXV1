@@ -131,6 +131,7 @@
       content.classList.add("purchase-content");
       const transactionLink = content.querySelector(".transaction-action");
       if (transactionLink) transactionLink.href = "modules/purchase/transaction-details.html";
+      delete content.dataset.purchaseJsReady;
       const purchaseScript = document.createElement("script");
       purchaseScript.src = "js/purchase-entry.js?load=" + Date.now();
       purchaseScript.onerror = () => {
