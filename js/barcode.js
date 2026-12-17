@@ -113,6 +113,10 @@
   }
   function showDialog(record) {
     state.pending = record;
+    $("barcodeDialogTitle").textContent = "Confirm Barcode Save";
+    $("barcodeDialog").querySelector("p").textContent = "Review the barcode details before saving.";
+    $("barcodeConfirmActions").hidden = false;
+    $("barcodeSuccessActions").hidden = true;
     const items = [
       ["Generic Code", record.genericCode], ["Product", record.product], ["Category", record.category || "—"],
       ["Size", record.size || "—"], ["Colour", record.colour || "—"], ["Unit", record.unit],
@@ -189,9 +193,19 @@
     const record = { ...state.pending, updatedAt: new Date().toISOString() };
     const index = state.records.findIndex((item) => item.id === record.id);
     if (index >= 0) state.records[index] = record; else state.records.unshift(record);
-    closeDialog(); setForm(null); renderRows(); toast("Barcode Generated Successfully"); changeScreen("transaction");
+    state.pending = null;
+    setForm(null);
+    renderRows();
+    $("barcodeDialogTitle").textContent = "Barcode Generated Successfully";
+    $("barcodeDialog").querySelector("p").textContent = "The barcode record has been created in this browser session.";
+    $("barcodeConfirmationSummary").innerHTML = '<div><dt>Barcode Reference</dt><dd>' + escapeHtml(record.reference) + '</dd></div><div><dt>Product</dt><dd>' + escapeHtml(record.product) + '</dd></div><div><dt>Generic Code</dt><dd>' + escapeHtml(record.genericCode) + '</dd></div>';
+    $("barcodeConfirmActions").hidden = true;
+    $("barcodeSuccessActions").hidden = false;
+    $("barcodeDialog").hidden = false;
   });
   $("cancelBarcodeSave").addEventListener("click", closeDialog);
+  $("generateAnotherBarcode").addEventListener("click", () => { closeDialog(); form.reset(); state.editingId = null; renderPreview(""); changeScreen("generation"); });
+  $("goToBarcodeGeneration").addEventListener("click", () => { closeDialog(); changeScreen("generation"); });
   $("barcodeDialog").addEventListener("click", (event) => { if (event.target === $("barcodeDialog")) closeDialog(); });
   $("clearBarcodeForm").addEventListener("click", () => { form.reset(); state.editingId = null; renderPreview(""); });
   $("cancelBarcodeForm").addEventListener("click", () => {
