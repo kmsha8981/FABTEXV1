@@ -33,8 +33,7 @@
       { label: "Finance Management", icon: "finance" }
     ]},
     { type: "group", label: "Business Setup", icon: "building", items: [
-      { label: "Supplier Management", icon: "building" },
-      { label: "Product Master", icon: "building" }
+      { label: "Business Setup", icon: "building" }
     ] },
     { type: "group", label: "Insights", icon: "insights", items: [
       { label: "Reports & Analytics", icon: "chart" }
@@ -64,7 +63,7 @@
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
     const isBarcodeManagement = item.label === "Barcode Management";
-    const isSupplierManagement = item.label === "Supplier Management" || item.label === "Product Master";
+    const isBusinessSetup = item.label === "Business Setup";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -81,8 +80,8 @@
       });
     } else if (isBarcodeManagement) {
       button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
-    } else if (isSupplierManagement) {
-      button.addEventListener("click", () => loadBusinessSetup(item.label));
+    } else if (isBusinessSetup) {
+      button.addEventListener("click", () => loadBusinessSetup());
     } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
@@ -167,39 +166,33 @@
   }
 
 
-  async function loadBusinessSetup(selectedModule = "Supplier Management") {
+  async function loadBusinessSetup() {
     closeMenu();
     try {
-      const response = await fetch(new URL("./modules/business-setup/business-setup.html", window.location.href).href, { cache: "no-store" });
+      const pageUrl = new URL("./modules/business-setup/business-setup.html", window.location.href);
+      const response = await fetch(pageUrl.href, { cache: "no-store" });
       if (!response.ok) throw new Error("Business Setup HTTP " + response.status);
       const markup = await response.text();
       const page = new DOMParser().parseFromString(markup, "text/html");
       const businessContent = page.querySelector(".business-setup-content");
-      if (!businessContent) throw new Error("Business Setup HTML loaded, but its content container is missing.");
+      if (!businessContent) throw new Error("Business Setup content container is missing.");
       content.innerHTML = businessContent.innerHTML;
       setScreenClass("business-setup-content");
-      const moduleName = selectedModule === "Product Master" ? "product" : "supplier";
-      const activateModule = () => {
-        const moduleTab = content.querySelector('[data-business-module="' + moduleName + '"]');
-        if (moduleTab) moduleTab.click();
-        section.textContent = selectedModule;
-        navRoot.querySelectorAll(".nav-item").forEach((item) => {
-          const active = item.dataset.label === selectedModule;
-          item.classList.toggle("active", active);
-          if (active) item.setAttribute("aria-current", "page");
-          else item.removeAttribute("aria-current");
-        });
-      };
+      section.textContent = "Business Setup";
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
+        const active = item.dataset.label === "Business Setup";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current");
+      });
       const script = document.createElement("script");
-      script.src = new URL("js/business-setup.js?load=" + Date.now(), document.baseURI).href;
-      script.onload = activateModule;
-      script.onerror = () => {
-        content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Unable to initialize Business Setup. Please refresh and try again.</p></div>';
-      };
+      script.src = new URL("./js/business-setup.js?load=" + Date.now(), window.location.href).href;
+      script.onerror = () => console.error("FABTEX Business Setup script failed:", script.src);
       document.body.appendChild(script);
     } catch (error) {
+      console.error("FABTEX Business Setup load failed:", error);
       setScreenClass();
-      content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Business Setup loading failed. Check the browser console for details.</p></div>';
+      content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>' + String(error && error.message ? error.message : "Unable to load Business Setup.") + '</p><button type="button" class="retry-business-setup">Retry</button></div>';
+      content.querySelector(".retry-business-setup")?.addEventListener("click", loadBusinessSetup);
     }
   }
 
