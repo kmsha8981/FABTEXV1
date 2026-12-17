@@ -177,10 +177,46 @@
     }
   }
 
+  function renderNavigationPlaceholder(label) {
+    content.classList.remove("purchase-content", "barcode-content");
+    content.innerHTML = "";
+
+    const heading = document.createElement("div");
+    heading.className = "page-heading";
+    const headingCopy = document.createElement("div");
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "eyebrow";
+    eyebrow.textContent = "FABTEX ERP";
+    const title = document.createElement("h1");
+    title.id = "pageTitle";
+    title.textContent = label;
+    const description = document.createElement("p");
+    description.className = "page-description";
+    description.id = "pageDescription";
+    description.textContent = "This submodule is not available yet.";
+    headingCopy.append(eyebrow, title, description);
+    heading.appendChild(headingCopy);
+
+    const panel = document.createElement("div");
+    panel.className = "placeholder-panel";
+    const panelTitle = document.createElement("h2");
+    panelTitle.textContent = label;
+    const panelText = document.createElement("p");
+    panelText.textContent = "The selected submodule has its own navigation destination. Its screen will be added in the corresponding approved development ticket.";
+    panel.append(panelTitle, panelText);
+
+    const footer = document.createElement("footer");
+    footer.className = "content-footer";
+    footer.textContent = "FABTEX ERP • " + label;
+    content.append(heading, panel, footer);
+  }
+
   function selectItem(label) {
     if (label === "Home") {
       content.innerHTML = homeContent;
       content.classList.remove("purchase-content", "barcode-content");
+    } else {
+      renderNavigationPlaceholder(label);
     }
     navRoot.querySelectorAll(".nav-item").forEach((item) => {
       const active = item.dataset.label === label;
@@ -192,9 +228,9 @@
     const currentDescription = document.getElementById("pageDescription");
     if (currentTitle) currentTitle.textContent = label;
     section.textContent = label;
-    if (currentDescription) currentDescription.textContent = label === "Home"
-      ? "Your workspace navigation is ready."
-      : "Navigation selected. The module content will be provided in its approved development stage.";
+    if (currentDescription && label === "Home") {
+      currentDescription.textContent = "Your workspace navigation is ready.";
+    }
     closeMenu();
   }
 
