@@ -19,7 +19,12 @@
       <div class="supplier-heading-mark" aria-hidden="true">SM</div>
     </div>
 
-    <section class="business-setup-section supplier-content" data-business-section="supplier">
+    <nav class="business-setup-switch" role="tablist" aria-label="Business Setup sections">
+      <button type="button" class="business-setup-switch-tab is-active" role="tab" aria-selected="true" aria-controls="supplierSetupPanel" data-setup-view="supplier">Supplier Management</button>
+      <button type="button" class="business-setup-switch-tab" role="tab" aria-selected="false" aria-controls="productSetupPanel" data-setup-view="product">Product Master</button>
+    </nav>
+
+    <section class="business-setup-section supplier-content" id="supplierSetupPanel" data-business-section="supplier" role="tabpanel">
       <div class="business-setup-section-heading"><h2>Supplier Management</h2><p>Maintain supplier details for Purchase Management.</p></div>
     <section class="supplier-card supplier-form-card" aria-labelledby="supplier-form-title">
       <div class="supplier-card-heading">
@@ -115,7 +120,7 @@
     </section>
 
     </section>
-    <section class="business-setup-section product-master-content" data-business-section="product">
+    <section class="business-setup-section product-master-content" id="productSetupPanel" data-business-section="product" role="tabpanel" hidden>
       <div class="business-setup-section-heading"><h2>Product Master</h2><p>Maintain the five independent master lists.</p></div>
 
 
