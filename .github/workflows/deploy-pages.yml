@@ -3,7 +3,7 @@ name: Deploy FABTEX to GitHub Pages
 on:
   push:
     branches:
-      - kmsha8981/fab-13-fab-ui-impl-001-main-frontend-side-menu
+      - main
   workflow_dispatch:
 
 permissions:
