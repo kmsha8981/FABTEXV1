@@ -423,3 +423,159 @@
     panels.forEach(panel => { panel.hidden = panel.dataset.businessSection !== selected; });
   }));
 })();
+
+
+/* FAB-6 — Product Master IndexedDB functionality. */
+(() => {
+  "use strict";
+  const root = document.querySelector(".business-setup-content");
+  if (!root || root.dataset.productMasterJsReady === "true") return;
+  root.dataset.productMasterJsReady = "true";
+
+  const DB = "FABTEX_PRODUCT_MASTER_DB";
+  const VERSION = 1;
+  const lists = [
+    ["product","products","Product","products"],["category","categories","Category","categories"],
+    ["size","sizes","Size","sizes"],["color","colors","Color","colors"],["brand","brands","Brand","brands"]
+  ];
+  const state = { db:null, records:{}, editing:null, busy:false };
+  const norm = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const req = request => new Promise((resolve,reject) => { request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error || new Error("IndexedDB request failed.")); });
+  const done = tx => new Promise((resolve,reject) => { tx.oncomplete=resolve; tx.onabort=tx.onerror=()=>reject(tx.error || new Error("IndexedDB transaction failed.")); });
+
+  function openDB() {
+    return new Promise((resolve,reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("IndexedDB is unavailable."));
+      const request = indexedDB.open(DB,VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        lists.forEach(([key,store]) => {
+          if (!db.objectStoreNames.contains(store)) {
+            const s=db.createObjectStore(store,{keyPath:"id"});
+            s.createIndex("normalizedName","normalizedName",{unique:true});
+            s.createIndex("status","status",{unique:false});
+          }
+        });
+        if (!db.objectStoreNames.contains("metadata")) db.createObjectStore("metadata",{keyPath:"key"});
+      };
+      request.onsuccess=()=>{request.result.onversionchange=()=>request.result.close();resolve(request.result);};
+      request.onerror=()=>reject(request.error || new Error("Unable to open Product Master database."));
+      request.onblocked=()=>reject(new Error("Close other FABTEX tabs and retry."));
+    });
+  }
+  function notice(key,msg,type="info") {
+    const panel=root.querySelector("#panel-"+key); if(!panel)return;
+    let node=panel.querySelector(".pm-js-notice");
+    if(!node){node=document.createElement("p");node.className="pm-js-notice";node.setAttribute("role","status");panel.querySelector(".product-master-card")?.prepend(node);}
+    node.textContent=msg;node.dataset.type=type;
+  }
+  async function load() {
+    for(const [key,store,label] of lists){
+      const tx=state.db.transaction(store,"readonly");
+      state.records[key]=await req(tx.objectStore(store).getAll());
+      await done(tx); render(key);
+    }
+  }
+  function render(key) {
+    const list=lists.find(x=>x[0]===key), panel=root.querySelector("#panel-"+key);
+    if(!panel)return;
+    const query=(panel.querySelector('input[type="search"]')?.value||"").trim().toLocaleLowerCase();
+    const filter=panel.querySelector("select")?.value||"All Statuses";
+    const rows=state.records[key].filter(r=>(!query||r.name.toLocaleLowerCase().includes(query))&&(filter==="All Statuses"||r.status===filter));
+    const body=panel.querySelector(".pm-table tbody"); body.replaceChildren();
+    if(!rows.length){
+      const tr=document.createElement("tr");tr.className="pm-empty";const td=document.createElement("td");td.colSpan=3;
+      td.innerHTML="<strong>No "+list[3]+" found</strong><span>Add a "+list[2].toLowerCase()+" or change your search and filter.</span>";tr.append(td);body.append(tr);
+    } else rows.sort((a,b)=>a.name.localeCompare(b.name)).forEach(record=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML="<td>"+esc(record.name)+"</td><td>"+esc(record.status)+"</td><td class='pm-row-actions'><button type='button' class='pm-button pm-secondary' data-action='edit'>Edit</button> <button type='button' class='pm-button pm-secondary' data-action='status'>"+(record.status==="Active"?"Set Inactive":"Set Active")+"</button></td>";
+      tr.querySelector('[data-action="edit"]').addEventListener("click",()=>{
+        state.editing={key,id:record.id};panel.querySelector(".product-master-form input").value=record.name;
+        panel.querySelector(".pm-primary").textContent="Update "+list[2];panel.querySelector(".pm-secondary").disabled=false;
+        panel.querySelector(".product-master-form input").focus();
+      });
+      tr.querySelector('[data-action="status"]').addEventListener("click",async()=>{
+        const next=record.status==="Active"?"Inactive":"Active";
+        if(!confirm("Change "+list[2].toLowerCase()+" '"+record.name+"' to "+next+"?"))return;
+        try{const tx=state.db.transaction(list[1],"readwrite"),s=tx.objectStore(list[1]),current=await req(s.get(record.id));
+          if(!current)throw new Error("Record not found.");current.status=next;current.updatedAt=new Date().toISOString();s.put(current);
+          await done(tx);await load();notice(key,"Status updated to "+next+".");
+        }catch(e){notice(key,"Unable to update status: "+e.message,"error");}
+      });
+      body.append(tr);
+    });
+    panel.querySelector(".product-master-count").textContent=state.records[key].length+" Records";
+  }
+  function reset(key) {
+    const panel=root.querySelector("#panel-"+key),list=lists.find(x=>x[0]===key);
+    panel.querySelector(".product-master-form").reset();state.editing=null;
+    panel.querySelector(".pm-primary").textContent="Save "+list[2];panel.querySelector(".pm-secondary").disabled=true;
+  }
+  async function save(key) {
+    if(state.busy)return;
+    const list=lists.find(x=>x[0]===key),panel=root.querySelector("#panel-"+key),form=panel.querySelector(".product-master-form");
+    if(!form.reportValidity())return;
+    const input=form.querySelector("input"),name=input.value.trim(),normalizedName=norm(name);
+    if(!name){notice(key,list[2]+" Name is required.","error");input.focus();return;}
+    const editing=state.editing?.key===key?state.editing:null;
+    if(state.records[key].some(r=>r.normalizedName===normalizedName&&(!editing||r.id!==editing.id))){
+      notice(key,"A "+list[2].toLowerCase()+" with this name already exists.","error");input.focus();return;
+    }
+    const current=editing?state.records[key].find(r=>r.id===editing.id):null;
+    if(editing&&!current){notice(key,"Record not found. Refresh and try again.","error");reset(key);return;}
+    if(!confirm(editing?"Save changes to "+list[2].toLowerCase()+" '"+current.name+"'?":"Save this new "+list[2].toLowerCase()+"?"))return;
+    state.busy=true;lists.forEach(([k])=>{root.querySelector("#panel-"+k+" .pm-primary").disabled=true;});
+    try{
+      const tx=state.db.transaction(list[1],"readwrite"),s=tx.objectStore(list[1]);
+      if(editing){
+        const stored=await req(s.get(editing.id));if(!stored)throw new Error("Record no longer exists.");
+        const duplicate=await req(s.index("normalizedName").get(normalizedName));if(duplicate&&duplicate.id!==editing.id)throw new Error("Duplicate name.");
+        s.put({...stored,name,normalizedName,updatedAt:new Date().toISOString()});
+      }else{
+        const duplicate=await req(s.index("normalizedName").get(normalizedName));if(duplicate)throw new Error("Duplicate name.");
+        const id=crypto.randomUUID?crypto.randomUUID():"pm-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+        s.add({id,name,normalizedName,status:"Active",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+      }
+      await done(tx);reset(key);await load();notice(key,list[2]+(editing?" updated":" saved")+" successfully.");
+    }catch(e){notice(key,"Unable to save "+list[2].toLowerCase()+": "+e.message,"error");}
+    finally{state.busy=false;lists.forEach(([k])=>{root.querySelector("#panel-"+k+" .pm-primary").disabled=false;});}
+  }
+  async function exportBackup() {
+    const stores={};
+    for(const [key,store] of lists){const tx=state.db.transaction(store,"readonly");stores[store]=await req(tx.objectStore(store).getAll());await done(tx);}
+    const tx=state.db.transaction("metadata","readonly");stores.metadata=await req(tx.objectStore("metadata").getAll());await done(tx);
+    return {application:"FABTEX",database:DB,schemaVersion:VERSION,exportedAt:new Date().toISOString(),stores};
+  }
+  async function restoreBackup(backup) {
+    if(!backup||backup.application!=="FABTEX"||backup.database!==DB||backup.schemaVersion!==VERSION||!backup.stores)throw new Error("Unsupported Product Master backup.");
+    for(const [key,store] of lists){
+      const values=backup.stores[store];if(!Array.isArray(values))throw new Error("Backup missing "+store+".");
+      const ids=new Set(),names=new Set();
+      values.forEach(r=>{const n=norm(r?.name);if(!r||typeof r.id!=="string"||!n||!["Active","Inactive"].includes(r.status)||ids.has(r.id)||names.has(n))throw new Error("Invalid or duplicate "+store+" record.");ids.add(r.id);names.add(n);});
+    }
+    if(!confirm("Restore Product Master backup? Existing Product Master records will be replaced."))return false;
+    const names=[...lists.map(x=>x[1]),"metadata"],tx=state.db.transaction(names,"readwrite");
+    names.forEach(name=>tx.objectStore(name).clear());
+    lists.forEach(([key,store])=>backup.stores[store].forEach(r=>tx.objectStore(store).add({...r,normalizedName:norm(r.name)})));
+    (Array.isArray(backup.stores.metadata)?backup.stores.metadata:[]).forEach(r=>{if(r&&typeof r.key==="string")tx.objectStore("metadata").put(r);});
+    await done(tx);await load();return true;
+  }
+
+  lists.forEach(([key,store,label])=>{
+    const panel=root.querySelector("#panel-"+key),form=panel.querySelector(".product-master-form");
+    const saveButton=panel.querySelector(".pm-primary"),cancel=panel.querySelector(".pm-secondary");
+    saveButton.disabled=false;cancel.disabled=true;
+    form.addEventListener("submit",e=>{e.preventDefault();save(key);});
+    saveButton.addEventListener("click",()=>save(key));
+    cancel.addEventListener("click",()=>{if(state.editing?.key===key&&!confirm("Cancel editing? Unsaved changes will be discarded."))return;reset(key);});
+    panel.querySelector('input[type="search"]').addEventListener("input",()=>render(key));
+    panel.querySelector("select").addEventListener("change",()=>render(key));
+  });
+  window.FABTEXProductMasterDB=Object.freeze({
+    exportBackup,restoreBackup,getSchemaVersion:()=>VERSION,
+    getActive:async key=>{const list=lists.find(x=>x[0]===key);if(!list)throw new Error("Unknown master list.");const tx=state.db.transaction(list[1],"readonly");const rows=await req(tx.objectStore(list[1]).getAll());await done(tx);return rows.filter(r=>r.status==="Active");}
+  });
+  (async()=>{try{state.db=await openDB();await load();lists.forEach(([key])=>notice(key,"Product Master is stored locally on this device and works offline."));}
+    catch(e){lists.forEach(([key])=>{root.querySelector("#panel-"+key+" .pm-primary").disabled=true;notice(key,"Product Master database unavailable: "+e.message,"error");});}})();
+})();
