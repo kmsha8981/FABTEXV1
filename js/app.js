@@ -51,6 +51,8 @@
   const sidebar = document.getElementById("sidebar");
   const backdrop = document.getElementById("sidebarBackdrop");
   const menuToggle = document.getElementById("menuToggle");
+  const content = document.querySelector(".content");
+  const homeContent = content.innerHTML;
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
@@ -63,7 +65,12 @@
     button.className = "nav-item" + (nested ? " nested-item" : "");
     button.dataset.label = item.label;
     button.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
-    if (selectable && !isPurchaseEntry) {
+    if (isPurchaseEntry) {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        loadPurchaseEntry();
+      });
+    } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
     return button;
@@ -110,7 +117,36 @@
     navRoot.appendChild(wrapper);
   }
 
+  async function loadPurchaseEntry() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/purchase/purchase-entry.html");
+      if (!response.ok) throw new Error("Unable to load Purchase Entry.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const purchaseContent = page.querySelector(".purchase-content");
+      if (!purchaseContent) throw new Error("Purchase Entry content was not found.");
+      content.innerHTML = purchaseContent.innerHTML;
+      content.classList.add("purchase-content");
+      const transactionLink = content.querySelector(".transaction-action");
+      if (transactionLink) transactionLink.href = "modules/purchase/transaction-details.html";
+      section.textContent = "Purchase Entry";
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
+        const active = item.dataset.label === "Purchase Entry";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+    } catch (error) {
+      content.innerHTML = '<div class="placeholder-panel"><h2>Purchase Entry unavailable</h2><p>Unable to load the Purchase Entry screen. Please try again.</p></div>';
+    }
+  }
+
   function selectItem(label) {
+    if (label === "Home") {
+      content.innerHTML = homeContent;
+      content.classList.remove("purchase-content");
+    }
     navRoot.querySelectorAll(".nav-item").forEach((item) => {
       const active = item.dataset.label === label;
       item.classList.toggle("active", active);
