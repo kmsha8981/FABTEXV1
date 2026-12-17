@@ -116,3 +116,12 @@ table { min-width:850px; }
 .transaction-new { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 14px; border-radius:5px; color:#fff; text-decoration:none; font-size:12px; font-weight:650; }
 @media(max-width:1000px) { .transaction-filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:700px) { .transaction-filter-grid { grid-template-columns:1fr 1fr; } .transaction-filter-grid label:first-child { grid-column:1/-1; } .purchase-actions { display:flex; flex-wrap:wrap; } .action-button { flex:1 1 40%; } .transaction-action { margin-left:0; } }
+
+
+/* FAB-15 — transaction-level actions; entry form keeps Save as its only footer action. */
+.save-panel { justify-content:flex-end; }
+.transaction-row-actions { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.row-action-button { min-height:32px; padding:0 10px; border:1px solid #cfd6e0; border-radius:5px; color:#315fcb; background:#fff; font-size:11px; font-weight:650; cursor:pointer; }
+.row-action-button:hover { background:#f5f7fb; }
+.delete-row-action { border-color:#e7cccc; color:#a33b3b; }
+.delete-row-action:hover { background:#fff7f7; }
