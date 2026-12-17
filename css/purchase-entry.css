@@ -151,3 +151,26 @@ table { min-width:850px; }
 @media (max-width:800px) { .purchase-header-card .header-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:520px) { .purchase-header-card .header-grid { grid-template-columns:minmax(0,1fr); } }
 @media (orientation:portrait) and (min-width:701px) { .purchase-header-card .header-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+
+/* FAB-15 — Product Master dropdown controls; static UI only. */
+.purchase-line-grid select {
+  width:100%;
+  min-width:0;
+  height:42px;
+  padding:0 11px;
+  border:1px solid #cfd6e0;
+  border-radius:5px;
+  outline:none;
+  color:var(--ink);
+  background:#fff;
+  font:500 13px/1.2 inherit;
+}
+.purchase-line-grid select:focus {
+  border-color:#5278c8;
+  box-shadow:0 0 0 2px #315fcb18;
+}
+.purchase-line-grid select:focus-visible {
+  outline:2px solid #315fcb;
+  outline-offset:1px;
+}
