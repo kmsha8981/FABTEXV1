@@ -9,7 +9,7 @@
   const idInput = form?.querySelector(".supplier-id-field input");
   const nameInput = form?.querySelector(".supplier-name-field input");
   const mobileInput = form?.querySelector('input[type="tel"]');
-  const gstInput = form?.querySelectorAll('input[type="text"]')[1];
+  const gstInput = form?.querySelectorAll('input[type="text"]')[2];
   const addressInput = form?.querySelector("textarea");
   const saveButton = root.querySelector(".supplier-button-primary");
   const cancelButton = root.querySelector(".supplier-button-secondary");
