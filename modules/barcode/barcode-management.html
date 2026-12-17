@@ -93,7 +93,8 @@
   <section class="barcode-dialog" role="dialog" aria-modal="true" aria-labelledby="barcodeDialogTitle">
     <div class="barcode-dialog-icon">✓</div><h2 id="barcodeDialogTitle">Confirm Barcode Save</h2>
     <p>Review the barcode details before saving.</p><dl id="barcodeConfirmationSummary" class="barcode-confirmation-summary"></dl>
-    <div class="barcode-dialog-actions"><button type="button" class="barcode-secondary-button" id="cancelBarcodeSave">Cancel</button><button type="button" class="barcode-primary-button" id="confirmBarcodeSave">Confirm Save</button></div>
+    <div class="barcode-dialog-actions" id="barcodeConfirmActions"><button type="button" class="barcode-secondary-button" id="cancelBarcodeSave">Cancel</button><button type="button" class="barcode-primary-button" id="confirmBarcodeSave">Confirm Save</button></div>
+    <div class="barcode-dialog-actions" id="barcodeSuccessActions" hidden><button type="button" class="barcode-secondary-button" id="generateAnotherBarcode">Generate Another</button><button type="button" class="barcode-primary-button" id="goToBarcodeGeneration">Go to Barcode Generation</button></div>
   </section>
 </div>
 <div class="barcode-toast" id="barcodeToast" role="status" aria-live="polite" hidden></div>
