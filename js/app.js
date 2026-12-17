@@ -131,6 +131,16 @@
       content.classList.add("purchase-content");
       const transactionLink = content.querySelector(".transaction-action");
       if (transactionLink) transactionLink.href = "modules/purchase/transaction-details.html";
+      delete content.dataset.purchaseJsReady;
+      const purchaseScript = document.createElement("script");
+      purchaseScript.src = "js/purchase-entry.js?load=" + Date.now();
+      purchaseScript.onerror = () => {
+        const notice = document.createElement("p");
+        notice.className = "purchase-js-notice";
+        notice.textContent = "Purchase Entry functionality could not be loaded. Refresh and try again.";
+        content.prepend(notice);
+      };
+      document.body.appendChild(purchaseScript);
       section.textContent = "Purchase Entry";
       navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Purchase Entry";
