@@ -32,7 +32,9 @@
       { label: "Inventory Management", icon: "inventory" },
       { label: "Finance Management", icon: "finance" }
     ]},
-    { type: "group", label: "Business Setup", icon: "building", items: [\n      { label: "Supplier Management", icon: "building" }\n    ] },
+    { type: "group", label: "Business Setup", icon: "building", items: [
+      { label: "Supplier Management", icon: "building" }
+    ] },
     { type: "group", label: "Insights", icon: "insights", items: [
       { label: "Reports & Analytics", icon: "chart" }
     ]},
@@ -54,7 +56,8 @@
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
-    const isBarcodeManagement = item.label === "Barcode Management";\n    const isSupplierManagement = item.label === "Supplier Management";
+    const isBarcodeManagement = item.label === "Barcode Management";
+    const isSupplierManagement = item.label === "Supplier Management";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
