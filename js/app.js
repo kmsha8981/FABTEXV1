@@ -33,7 +33,8 @@
       { label: "Finance Management", icon: "finance" }
     ]},
     { type: "group", label: "Business Setup", icon: "building", items: [
-      { label: "Supplier Management", icon: "building" },\n      { label: "Product Master", icon: "building" }
+      { label: "Supplier Management", icon: "building" },
+      { label: "Product Master", icon: "building" }
     ] },
     { type: "group", label: "Insights", icon: "insights", items: [
       { label: "Reports & Analytics", icon: "chart" }
