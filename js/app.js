@@ -53,6 +53,12 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content"];
+
+  function setScreenClass(screenClass = null) {
+    content.classList.remove(...screenClasses);
+    if (screenClass) content.classList.add(screenClass);
+  }
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
@@ -133,7 +139,7 @@
       const purchaseContent = page.querySelector(".purchase-content");
       if (!purchaseContent) throw new Error("Purchase Entry content was not found.");
       content.innerHTML = purchaseContent.innerHTML;
-      content.classList.add("purchase-content");
+      setScreenClass("purchase-content");
       const transactionLink = content.querySelector(".transaction-action");
       if (transactionLink) transactionLink.href = "modules/purchase/transaction-details.html";
       delete content.dataset.purchaseJsReady;
@@ -154,6 +160,7 @@
         else item.removeAttribute("aria-current");
       });
     } catch (error) {
+      setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Purchase Entry unavailable</h2><p>Unable to load the Purchase Entry screen. Please try again.</p></div>';
     }
   }
@@ -169,8 +176,7 @@
       const supplierContent = page.querySelector(".supplier-content");
       if (!supplierContent) throw new Error("Supplier Management content was not found.");
       content.innerHTML = supplierContent.innerHTML;
-      content.classList.remove("purchase-content", "barcode-content", "supplier-content");
-      content.classList.add("supplier-content");
+      setScreenClass("supplier-content");
       section.textContent = "Supplier Management";
       navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Supplier Management";
@@ -179,6 +185,7 @@
         else item.removeAttribute("aria-current");
       });
     } catch (error) {
+      setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Supplier Management unavailable</h2><p>Unable to load the Supplier Management screen. Please try again.</p></div>';
     }
   }
@@ -193,8 +200,7 @@
       const barcodeContent = page.querySelector(".barcode-content");
       if (!barcodeContent) throw new Error("Barcode Management content was not found.");
       content.innerHTML = barcodeContent.innerHTML;
-      content.classList.add("barcode-content");
-      content.classList.remove("purchase-content");
+      setScreenClass("barcode-content");
       section.textContent = "Barcode Management";
       navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Barcode Management";
@@ -210,12 +216,13 @@
       };
       document.body.appendChild(script);
     } catch (error) {
+      setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Barcode Management unavailable</h2><p>Unable to load the Barcode Management screen. Please try again.</p></div>';
     }
   }
 
   function renderNavigationPlaceholder(label) {
-    content.classList.remove("purchase-content", "barcode-content");
+    setScreenClass();
     content.innerHTML = "";
 
     const heading = document.createElement("div");
@@ -251,7 +258,7 @@
   function selectItem(label) {
     if (label === "Home") {
       content.innerHTML = homeContent;
-      content.classList.remove("purchase-content", "barcode-content");
+      setScreenClass();
     } else {
       renderNavigationPlaceholder(label);
     }
