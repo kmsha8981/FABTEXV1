@@ -177,19 +177,25 @@
       if (!businessContent) throw new Error("Business Setup content was not found.");
       content.innerHTML = businessContent.innerHTML;
       setScreenClass("business-setup-content");
+      const moduleName = selectedModule === "Product Master" ? "product" : "supplier";
+      const activateModule = () => {
+        const moduleTab = content.querySelector('[data-business-module="' + moduleName + '"]');
+        if (moduleTab) moduleTab.click();
+        section.textContent = selectedModule;
+        navRoot.querySelectorAll(".nav-item").forEach((item) => {
+          const active = item.dataset.label === selectedModule;
+          item.classList.toggle("active", active);
+          if (active) item.setAttribute("aria-current", "page");
+          else item.removeAttribute("aria-current");
+        });
+      };
       const script = document.createElement("script");
       script.src = "js/business-setup.js?load=" + Date.now();
+      script.onload = activateModule;
+      script.onerror = () => {
+        content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Unable to initialize Business Setup. Please refresh and try again.</p></div>';
+      };
       document.body.appendChild(script);
-      const moduleName = selectedModule === "Product Master" ? "product" : "supplier";
-      const moduleTab = content.querySelector('[data-business-module="' + moduleName + '"]');
-      if (moduleTab) moduleTab.click();
-      section.textContent = selectedModule;
-      navRoot.querySelectorAll(".nav-item").forEach((item) => {
-        const active = item.dataset.label === selectedModule;
-        item.classList.toggle("active", active);
-        if (active) item.setAttribute("aria-current", "page");
-        else item.removeAttribute("aria-current");
-      });
     } catch (error) {
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Unable to load the selected Business Setup submodule. Please try again.</p></div>';
