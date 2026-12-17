@@ -81,7 +81,12 @@
     set("Balance Amount", money(t.balance));
   };
   const validateHeader = () => {
-    const required = [["Purchase Date","Purchase Date is required."],["Supplier Name","Supplier Name is required."]];
+    const required = [
+      ["Purchase Date","Purchase Date is required."],
+      ["Supplier Name","Supplier Name is required."],
+      ["Supplier Invoice No.","Supplier Invoice No. is required."],
+      ["Supplier Invoice Date","Supplier Invoice Date is required."]
+    ];
     for (const [name,message] of required) if (!val(name)) { field(name)?.focus(); notify(message,"error"); return false; }
     if (!state.items.length) { notify("Add at least one purchase item before saving.","error"); return false; }
     const t = totals();
@@ -89,12 +94,24 @@
     if (number(val("Bill Discount")) > t.gross) { field("Bill Discount")?.focus(); notify("Bill Discount cannot exceed Gross Amount.","error"); return false; }
     return true;
   };
+  const todayLocal = () => {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0,10);
+  };
+  const setHeaderDefaults = () => {
+    set("Purchase Date", todayLocal());
+    set("Supplier Invoice Date", todayLocal());
+    const po = field("PO Number");
+    if (po && !po.value) po.value = "PO#1000";
+  };
   const resetForm = () => {
-    ["Purchase Date","Supplier Name","Supplier Invoice No.","Supplier Invoice Date","Product","Quantity","Unit","Purchase Rate","Bill Discount","Payment Mode","Paid Amount"].forEach(name => set(name,""));
+    ["Supplier Name","Supplier Invoice No.","Product","Quantity","Unit","Purchase Rate","Bill Discount","Payment Mode","Paid Amount"].forEach(name => set(name,""));
+    set("Supplier Invoice Date", todayLocal());
     set("Category",""); set("Generic Code",""); set("Item Amount",""); set("Balance Amount","");
     state.items = []; state.editingItem = null; state.editingTransaction = null; state.dirty = false;
     addItemButton.textContent = "＋ Add Item";
-    const po = field("PO Number"); if (po) po.value = "";
+    setHeaderDefaults();
     renderItems(); renderTotals();
   };
   const renderTransactions = () => {
@@ -197,5 +214,12 @@
     if (!state.dirty) return;
     event.preventDefault(); event.returnValue="";
   });
+  setHeaderDefaults();
+  field("Purchase Date")?.setAttribute("readonly", "readonly");
+  field("Purchase Date")?.setAttribute("aria-readonly", "true");
+  ["Supplier Name","Supplier Invoice No.","Supplier Invoice Date"].forEach(name => field(name)?.setAttribute("required", "required"));
+  field("Supplier Invoice No.")?.addEventListener("input", () => { state.dirty = true; });
+  field("Supplier Invoice Date")?.addEventListener("change", () => { state.dirty = true; });
+  field("Supplier Name")?.addEventListener("change", () => { state.dirty = true; });
   renderItems(); renderTotals();
 })();
