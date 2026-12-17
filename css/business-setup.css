@@ -66,3 +66,10 @@
   .supplier-card { padding:18px; }
   .supplier-form { gap:12px; }
 }
+
+.supplier-js-notice { margin:0 0 14px; padding:10px 12px; border:1px solid #dce6f8; border-radius:8px; color:#38558c; background:#f5f8ff; font-size:12px; }
+.supplier-js-notice[data-type="error"] { border-color:#f1d5d5; color:#a33e3e; background:#fff7f7; }
+.supplier-row-actions { white-space:nowrap; }
+.supplier-row-actions button { margin:2px 3px 2px 0; padding:6px 8px; border:1px solid #dfe5ee; border-radius:6px; color:#52617a; background:#fff; font:inherit; font-size:10px; cursor:pointer; }
+.supplier-row-actions button:focus-visible { outline:2px solid #315fcb; outline-offset:2px; }
+.supplier-row-actions .delete-row-action { border-color:#f0d8d8; color:#b44747; }
