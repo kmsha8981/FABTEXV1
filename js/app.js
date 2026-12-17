@@ -27,7 +27,7 @@
     { type: "link", label: "Home", icon: "home" },
     { type: "group", label: "Operations", icon: "purchase", items: [
       { label: "Purchase Management", icon: "purchase", children: ["Purchase Entry", "Purchase Returns", "Supplier Payments", "Reports"] },
-      { label: "Barcode Management", icon: "barcode", children: ["Barcode Generation", "Barcode Transaction"] },
+      { label: "Barcode Management", icon: "barcode" },
       { label: "Sales Management", icon: "sales" },
       { label: "Inventory Management", icon: "inventory" },
       { label: "Finance Management", icon: "finance" }
@@ -54,7 +54,7 @@
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
-    const isBarcodeScreen = item.label === "Barcode Generation" || item.label === "Barcode Transaction";
+    const isBarcodeManagement = item.label === "Barcode Management";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -69,8 +69,8 @@
         event.preventDefault();
         loadPurchaseEntry();
       });
-    } else if (isBarcodeScreen) {
-      button.addEventListener("click", () => loadBarcodeScreen(item.label));
+    } else if (isBarcodeManagement) {
+      button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
     } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
@@ -155,19 +155,16 @@
       content.innerHTML = barcodeContent.innerHTML;
       content.classList.add("barcode-content");
       content.classList.remove("purchase-content");
-      section.textContent = screen;
+      section.textContent = "Barcode Management";
       navRoot.querySelectorAll(".nav-item").forEach((item) => {
-        const active = item.dataset.label === screen;
+        const active = item.dataset.label === "Barcode Management";
         item.classList.toggle("active", active);
         if (active) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
       const script = document.createElement("script");
       script.src = "js/barcode.js?load=" + Date.now();
-      script.onload = () => {
-        const target = screen === "Barcode Transaction" ? document.querySelector('.barcode-tab[data-screen="transaction"]') : null;
-        if (target) target.click();
-      };
+      script.onload = () => {};
       script.onerror = () => {
         content.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
       };
