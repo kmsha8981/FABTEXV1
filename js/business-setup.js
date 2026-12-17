@@ -405,25 +405,7 @@
   updateList();
 })();
 
-/* FAB-6 / FAB-18 — Business Setup section switcher. */
-(() => {
-  "use strict";
-  const root = document.querySelector(".business-setup-content");
-  if (!root || root.dataset.setupSwitchReady === "true") return;
-  root.dataset.setupSwitchReady = "true";
-  const tabs = [...root.querySelectorAll("[data-setup-view]")];
-  const panels = [...root.querySelectorAll("[data-business-section]")];
-  tabs.forEach(tab => tab.addEventListener("click", () => {
-    const selected = tab.dataset.setupView;
-    tabs.forEach(item => {
-      const active = item === tab;
-      item.classList.toggle("is-active", active);
-      item.setAttribute("aria-selected", String(active));
-    });
-    panels.forEach(panel => { panel.hidden = panel.dataset.businessSection !== selected; });
-  }));
-})();
-
+/* FAB-6: Business Setup section switching is delegated by the persistent app content node. */
 
 /* FAB-6 — Product Master IndexedDB functionality. */
 (() => {
