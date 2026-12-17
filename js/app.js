@@ -53,12 +53,19 @@
   const menuToggle = document.getElementById("menuToggle");
 
   function makeNavItem(item, nested = false, selectable = true) {
-    const button = document.createElement("button");
-    button.type = "button";
+    const isPurchaseEntry = item.label === "Purchase Entry";
+    const button = document.createElement(isPurchaseEntry ? "a" : "button");
+    if (isPurchaseEntry) {
+      button.href = "modules/purchase/purchase-entry.html";
+    } else {
+      button.type = "button";
+    }
     button.className = "nav-item" + (nested ? " nested-item" : "");
     button.dataset.label = item.label;
     button.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
-    if (selectable) button.addEventListener("click", () => selectItem(item.label));
+    if (selectable && !isPurchaseEntry) {
+      button.addEventListener("click", () => selectItem(item.label));
+    }
     return button;
   }
 
