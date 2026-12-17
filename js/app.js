@@ -65,13 +65,19 @@
     const isBarcodeManagement = item.label === "Barcode Management";
     const isSupplierManagement = item.label === "Supplier Management";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
-    if (isPurchaseEntry) button.href = "modules/purchase/purchase-entry.html";
-    else button.type = "button";
+    if (isPurchaseEntry) {
+      button.href = "modules/purchase/purchase-entry.html";
+    } else {
+      button.type = "button";
+    }
     button.className = "nav-item" + (nested ? " nested-item" : "");
     button.dataset.label = item.label;
     button.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
     if (isPurchaseEntry) {
-      button.addEventListener("click", event => { event.preventDefault(); loadPurchaseEntry(); });
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        loadPurchaseEntry();
+      });
     } else if (isBarcodeManagement) {
       button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
     } else if (isSupplierManagement) {
@@ -92,7 +98,7 @@
     trigger.innerHTML = '<span class="group-label">' + icon(group.icon) + '<span>' + group.label + '</span></span><span class="group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>';
     const items = document.createElement("div");
     items.className = "group-items";
-    group.items.forEach(item => {
+    group.items.forEach((item) => {
       if (item.children) {
         const parent = makeNavItem(item, false, false);
         parent.classList.add("nav-parent");
@@ -108,9 +114,11 @@
           parent.setAttribute("aria-expanded", String(!expanded));
           children.hidden = expanded;
         });
-        item.children.forEach(child => children.appendChild(makeNavItem({ label: child, icon: "report" }, true)));
+        item.children.forEach((child) => children.appendChild(makeNavItem({ label: child, icon: "report" }, true)));
         items.append(parent, children);
-      } else items.appendChild(makeNavItem(item));
+      } else {
+        items.appendChild(makeNavItem(item));
+      }
     });
     trigger.addEventListener("click", () => {
       const expanded = trigger.getAttribute("aria-expanded") === "true";
@@ -126,7 +134,8 @@
     try {
       const response = await fetch("modules/purchase/purchase-entry.html");
       if (!response.ok) throw new Error("Unable to load Purchase Entry.");
-      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
       const purchaseContent = page.querySelector(".purchase-content");
       if (!purchaseContent) throw new Error("Purchase Entry content was not found.");
       content.innerHTML = purchaseContent.innerHTML;
@@ -134,17 +143,17 @@
       const transactionLink = content.querySelector(".transaction-action");
       if (transactionLink) transactionLink.href = "modules/purchase/transaction-details.html";
       delete content.dataset.purchaseJsReady;
-      const script = document.createElement("script");
-      script.src = "js/purchase-entry.js?load=" + Date.now();
-      script.onerror = () => {
+      const purchaseScript = document.createElement("script");
+      purchaseScript.src = "js/purchase-entry.js?load=" + Date.now();
+      purchaseScript.onerror = () => {
         const notice = document.createElement("p");
         notice.className = "purchase-js-notice";
         notice.textContent = "Purchase Entry functionality could not be loaded. Refresh and try again.";
         content.prepend(notice);
       };
-      document.body.appendChild(script);
+      document.body.appendChild(purchaseScript);
       section.textContent = "Purchase Entry";
-      navRoot.querySelectorAll(".nav-item").forEach(item => {
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Purchase Entry";
         item.classList.toggle("active", active);
         if (active) item.setAttribute("aria-current", "page");
@@ -156,18 +165,20 @@
     }
   }
 
+
   async function loadSupplierManagement() {
     closeMenu();
     try {
       const response = await fetch("modules/business-setup/business-setup.html");
       if (!response.ok) throw new Error("Unable to load Supplier Management.");
-      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
       const supplierContent = page.querySelector(".supplier-content");
       if (!supplierContent) throw new Error("Supplier Management content was not found.");
       content.innerHTML = supplierContent.innerHTML;
       setScreenClass("supplier-content");
       section.textContent = "Supplier Management";
-      navRoot.querySelectorAll(".nav-item").forEach(item => {
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Supplier Management";
         item.classList.toggle("active", active);
         if (active) item.setAttribute("aria-current", "page");
@@ -193,13 +204,14 @@
     try {
       const response = await fetch("modules/barcode/barcode-management.html");
       if (!response.ok) throw new Error("Unable to load Barcode Management.");
-      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
       const barcodeContent = page.querySelector(".barcode-content");
       if (!barcodeContent) throw new Error("Barcode Management content was not found.");
       content.innerHTML = barcodeContent.innerHTML;
       setScreenClass("barcode-content");
-      section.textContent = screen;
-      navRoot.querySelectorAll(".nav-item").forEach(item => {
+      section.textContent = "Barcode Management";
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Barcode Management";
         item.classList.toggle("active", active);
         if (active) item.setAttribute("aria-current", "page");
@@ -207,7 +219,10 @@
       });
       const script = document.createElement("script");
       script.src = "js/barcode.js?load=" + Date.now();
-      script.onerror = () => content.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
+      script.onload = () => {};
+      script.onerror = () => {
+        content.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
+      };
       document.body.appendChild(script);
     } catch (error) {
       setScreenClass();
@@ -218,6 +233,7 @@
   function renderNavigationPlaceholder(label) {
     setScreenClass();
     content.innerHTML = "";
+
     const heading = document.createElement("div");
     heading.className = "page-heading";
     const headingCopy = document.createElement("div");
@@ -233,6 +249,7 @@
     description.textContent = "This submodule is not available yet.";
     headingCopy.append(eyebrow, title, description);
     heading.appendChild(headingCopy);
+
     const panel = document.createElement("div");
     panel.className = "placeholder-panel";
     const panelTitle = document.createElement("h2");
@@ -240,6 +257,7 @@
     const panelText = document.createElement("p");
     panelText.textContent = "The selected submodule has its own navigation destination. Its screen will be added in the corresponding approved development ticket.";
     panel.append(panelTitle, panelText);
+
     const footer = document.createElement("footer");
     footer.className = "content-footer";
     footer.textContent = "FABTEX ERP • " + label;
@@ -250,8 +268,10 @@
     if (label === "Home") {
       content.innerHTML = homeContent;
       setScreenClass();
-    } else renderNavigationPlaceholder(label);
-    navRoot.querySelectorAll(".nav-item").forEach(item => {
+    } else {
+      renderNavigationPlaceholder(label);
+    }
+    navRoot.querySelectorAll(".nav-item").forEach((item) => {
       const active = item.dataset.label === label;
       item.classList.toggle("active", active);
       if (active) item.setAttribute("aria-current", "page");
@@ -260,23 +280,42 @@
     const currentTitle = document.getElementById("pageTitle");
     const currentDescription = document.getElementById("pageDescription");
     if (currentTitle) currentTitle.textContent = label;
-    if (currentDescription && label === "Home") currentDescription.textContent = "Your workspace navigation is ready.";
     section.textContent = label;
+    if (currentDescription && label === "Home") {
+      currentDescription.textContent = "Your workspace navigation is ready.";
+    }
     closeMenu();
   }
 
   function openMenu() {
     sidebar.classList.add("is-open");
+    backdrop.hidden = false;
     backdrop.classList.add("is-visible");
     menuToggle.setAttribute("aria-expanded", "true");
   }
   function closeMenu() {
     sidebar.classList.remove("is-open");
     backdrop.classList.remove("is-visible");
+    backdrop.hidden = true;
     menuToggle.setAttribute("aria-expanded", "false");
   }
-  menuToggle.addEventListener("click", () => sidebar.classList.contains("is-open") ? closeMenu() : openMenu());
+
+  navigation.forEach((item, index) => {
+    if (item.type === "link") navRoot.appendChild(makeNavItem(item));
+    else addGroup(item);
+    if (index === 1 || index === 2 || index === 3) {
+      const divider = document.createElement("div");
+      divider.className = "nav-divider";
+      divider.setAttribute("aria-hidden", "true");
+      navRoot.appendChild(divider);
+    }
+  });
+
+  menuToggle.addEventListener("click", openMenu);
+  document.getElementById("closeMenu").addEventListener("click", closeMenu);
   backdrop.addEventListener("click", closeMenu);
-  navigation.forEach(item => item.type === "group" ? addGroup(item) : navRoot.appendChild(makeNavItem(item)));
-  navRoot.querySelector('[data-label="Home"]')?.classList.add("active");
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMenu();
+  });
+  selectItem("Home");
 })();
