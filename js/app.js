@@ -169,8 +169,7 @@
         if (target) target.click();
       };
       script.onerror = () => {
-        const panel = content.querySelector(".barcode-content");
-        if (panel) panel.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
+        content.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
       };
       document.body.appendChild(script);
     } catch (error) {
@@ -181,7 +180,7 @@
   function selectItem(label) {
     if (label === "Home") {
       content.innerHTML = homeContent;
-      content.classList.remove("purchase-content");
+      content.classList.remove("purchase-content", "barcode-content");
     }
     navRoot.querySelectorAll(".nav-item").forEach((item) => {
       const active = item.dataset.label === label;
