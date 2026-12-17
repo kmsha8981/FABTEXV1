@@ -32,7 +32,9 @@
       { label: "Inventory Management", icon: "inventory" },
       { label: "Finance Management", icon: "finance" }
     ]},
-    { type: "link", label: "Business Setup", icon: "building" },
+    { type: "group", label: "Business Setup", icon: "building", items: [
+      { label: "Supplier Management", icon: "building" }
+    ] },
     { type: "group", label: "Insights", icon: "insights", items: [
       { label: "Reports & Analytics", icon: "chart" }
     ]},
@@ -51,10 +53,17 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content"];
+
+  function setScreenClass(screenClass = null) {
+    content.classList.remove(...screenClasses);
+    if (screenClass) content.classList.add(screenClass);
+  }
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
     const isBarcodeManagement = item.label === "Barcode Management";
+    const isSupplierManagement = item.label === "Supplier Management";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -71,6 +80,8 @@
       });
     } else if (isBarcodeManagement) {
       button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
+    } else if (isSupplierManagement) {
+      button.addEventListener("click", loadSupplierManagement);
     } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
@@ -128,7 +139,7 @@
       const purchaseContent = page.querySelector(".purchase-content");
       if (!purchaseContent) throw new Error("Purchase Entry content was not found.");
       content.innerHTML = purchaseContent.innerHTML;
-      content.classList.add("purchase-content");
+      setScreenClass("purchase-content");
       const transactionLink = content.querySelector(".transaction-action");
       if (transactionLink) transactionLink.href = "modules/purchase/transaction-details.html";
       delete content.dataset.purchaseJsReady;
@@ -149,7 +160,33 @@
         else item.removeAttribute("aria-current");
       });
     } catch (error) {
+      setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Purchase Entry unavailable</h2><p>Unable to load the Purchase Entry screen. Please try again.</p></div>';
+    }
+  }
+
+
+  async function loadSupplierManagement() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/business-setup/business-setup.html");
+      if (!response.ok) throw new Error("Unable to load Supplier Management.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const supplierContent = page.querySelector(".supplier-content");
+      if (!supplierContent) throw new Error("Supplier Management content was not found.");
+      content.innerHTML = supplierContent.innerHTML;
+      setScreenClass("supplier-content");
+      section.textContent = "Supplier Management";
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
+        const active = item.dataset.label === "Supplier Management";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+    } catch (error) {
+      setScreenClass();
+      content.innerHTML = '<div class="placeholder-panel"><h2>Supplier Management unavailable</h2><p>Unable to load the Supplier Management screen. Please try again.</p></div>';
     }
   }
 
@@ -163,8 +200,7 @@
       const barcodeContent = page.querySelector(".barcode-content");
       if (!barcodeContent) throw new Error("Barcode Management content was not found.");
       content.innerHTML = barcodeContent.innerHTML;
-      content.classList.add("barcode-content");
-      content.classList.remove("purchase-content");
+      setScreenClass("barcode-content");
       section.textContent = "Barcode Management";
       navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Barcode Management";
@@ -180,12 +216,13 @@
       };
       document.body.appendChild(script);
     } catch (error) {
+      setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Barcode Management unavailable</h2><p>Unable to load the Barcode Management screen. Please try again.</p></div>';
     }
   }
 
   function renderNavigationPlaceholder(label) {
-    content.classList.remove("purchase-content", "barcode-content");
+    setScreenClass();
     content.innerHTML = "";
 
     const heading = document.createElement("div");
@@ -221,7 +258,7 @@
   function selectItem(label) {
     if (label === "Home") {
       content.innerHTML = homeContent;
-      content.classList.remove("purchase-content", "barcode-content");
+      setScreenClass();
     } else {
       renderNavigationPlaceholder(label);
     }
