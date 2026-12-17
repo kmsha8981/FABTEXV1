@@ -54,6 +54,7 @@
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
+    const isBarcodeScreen = item.label === "Barcode Generation" || item.label === "Barcode Transaction";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -68,6 +69,8 @@
         event.preventDefault();
         loadPurchaseEntry();
       });
+    } else if (isBarcodeScreen) {
+      button.addEventListener("click", () => loadBarcodeScreen(item.label));
     } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
@@ -137,6 +140,41 @@
       });
     } catch (error) {
       content.innerHTML = '<div class="placeholder-panel"><h2>Purchase Entry unavailable</h2><p>Unable to load the Purchase Entry screen. Please try again.</p></div>';
+    }
+  }
+
+  async function loadBarcodeScreen(screen) {
+    closeMenu();
+    try {
+      const response = await fetch("modules/barcode/barcode-management.html");
+      if (!response.ok) throw new Error("Unable to load Barcode Management.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const barcodeContent = page.querySelector(".barcode-content");
+      if (!barcodeContent) throw new Error("Barcode Management content was not found.");
+      content.innerHTML = barcodeContent.outerHTML;
+      content.classList.add("barcode-content");
+      content.classList.remove("purchase-content");
+      section.textContent = screen;
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
+        const active = item.dataset.label === screen;
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+      const script = document.createElement("script");
+      script.src = "js/barcode.js?load=" + Date.now();
+      script.onload = () => {
+        const target = screen === "Barcode Transaction" ? document.querySelector('.barcode-tab[data-screen="transaction"]') : null;
+        if (target) target.click();
+      };
+      script.onerror = () => {
+        const panel = content.querySelector(".barcode-content");
+        if (panel) panel.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
+      };
+      document.body.appendChild(script);
+    } catch (error) {
+      content.innerHTML = '<div class="placeholder-panel"><h2>Barcode Management unavailable</h2><p>Unable to load the Barcode Management screen. Please try again.</p></div>';
     }
   }
 
