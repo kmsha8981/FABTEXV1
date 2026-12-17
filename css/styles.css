@@ -34,6 +34,12 @@ button { font: inherit; }
 .group-trigger[aria-expanded="false"] .group-chevron { transform: rotate(-90deg); }
 .group-items { padding: 2px 0 5px 12px; }
 .subnav { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 5px 31px; }
+.nav-parent { justify-content: flex-start; }
+.nav-parent-chevron { display: grid; place-items: center; width: 16px; height: 16px; margin-left: auto; color: #9aa3b3; transition: transform .18s ease; }
+.nav-parent-chevron svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-parent[aria-expanded="true"] .nav-parent-chevron { transform: rotate(90deg); }
+.nav-parent[aria-expanded="false"] .nav-parent-chevron { transform: rotate(0deg); }
+.subnav[hidden] { display: none; }
 .subnav .nav-item { min-height: 39px; padding-left: 12px; font-size: 12px; }
 .nav-divider { height: 1px; margin: 12px 8px; background: var(--line); }
 .sidebar-footer { display: flex; align-items: center; gap: 8px; padding: 14px 9px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
