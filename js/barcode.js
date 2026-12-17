@@ -1,0 +1,187 @@
+/* FAB-12 Barcode Management interactions.
+ * Code 128 pattern table derived from ReportLab's Code128 implementation.
+ * Copyright (c) 2000 Tyler C. Sarna. Redistribution and use permitted under the
+ * original BSD-style conditions; source attribution and disclaimer must be retained.
+ */
+(() => {
+  "use strict";
+  const pattern = {"0":"212222","1":"222122","2":"222221","3":"121223","4":"121322","5":"131222","6":"122213","7":"122312","8":"132212","9":"221213","10":"221312","11":"231212","12":"112232","13":"122132","14":"122231","15":"113222","16":"123122","17":"123221","18":"223211","19":"221132","20":"221231","21":"213212","22":"223112","23":"312131","24":"311222","25":"321122","26":"321221","27":"312212","28":"322112","29":"322211","30":"212123","31":"212321","32":"232121","33":"111323","34":"131123","35":"131321","36":"112313","37":"132113","38":"132311","39":"211313","40":"231113","41":"231311","42":"112133","43":"112331","44":"132131","45":"113123","46":"113321","47":"133121","48":"313121","49":"211331","50":"231131","51":"213113","52":"213311","53":"213131","54":"311123","55":"311321","56":"331121","57":"312113","58":"312311","59":"332111","60":"314111","61":"221411","62":"431111","63":"111224","64":"111422","65":"121124","66":"121421","67":"141122","68":"141221","69":"112214","70":"112412","71":"122114","72":"122411","73":"142112","74":"142211","75":"241211","76":"221114","77":"413111","78":"241112","79":"134111","80":"111242","81":"121142","82":"121241","83":"114212","84":"124112","85":"124211","86":"411212","87":"421112","88":"421211","89":"212141","90":"214121","91":"412121","92":"111143","93":"111341","94":"131141","95":"114113","96":"114311","97":"411113","98":"411311","99":"113141","100":"114131","101":"311141","102":"411131","103":"211412","104":"211214","105":"211232","106":"2331112"};
+  const state = window.FABTEXBarcodeState || (window.FABTEXBarcodeState = { records: [], selectedId: null, editingId: null, pending: null, sequence: 1 });
+  const $ = (id) => document.getElementById(id);
+  const form = $("barcodeGenerationForm");
+  if (!form || form.dataset.bound === "true") return;
+  form.dataset.bound = "true";
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
+  }
+  function money(value) {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? "₹ " + amount.toFixed(2) : "—";
+  }
+  function code128Svg(value) {
+    const chars = Array.from(String(value));
+    if (!chars.length || chars.some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) > 126)) return "";
+    const codes = [104, ...chars.map((char) => char.charCodeAt(0) - 32)];
+    let checksum = 104;
+    for (let i = 1; i < codes.length; i += 1) checksum += codes[i] * i;
+    codes.push(checksum % 103, 106);
+    let x = 10;
+    const rects = [];
+    codes.forEach((code) => {
+      const widths = pattern[String(code)];
+      if (!widths) return;
+      for (let i = 0; i < widths.length; i += 1) {
+        const width = Number(widths[i]) * 2;
+        if (i % 2 === 0) rects.push('<rect x="' + x + '" y="4" width="' + width + '" height="66"/>');
+        x += width;
+      }
+    });
+    return '<svg class="barcode-svg" role="img" aria-label="Code 128 barcode preview" viewBox="0 0 ' + (x + 10) + ' 76" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#fff"/>' + rects.join("") + '</svg>';
+  }
+  function currentValues() {
+    return {
+      genericCode: $("genericCode").value.trim(), product: $("productName").value.trim(),
+      category: $("categoryName").value.trim(), size: $("productSize").value.trim(),
+      colour: $("productColour").value.trim(), unit: $("productUnit").value.trim(),
+      purchaseRate: $("purchaseRate").value.trim(), salesRate: $("salesRate").value.trim()
+    };
+  }
+  function setForm(record) {
+    $("genericCode").value = record?.genericCode || "";
+    $("productName").value = record?.product || "";
+    $("categoryName").value = record?.category || "";
+    $("productSize").value = record?.size || "";
+    $("productColour").value = record?.colour || "";
+    $("productUnit").value = record?.unit || "";
+    $("purchaseRate").value = record?.purchaseRate || "";
+    $("salesRate").value = record?.salesRate || "";
+    state.editingId = record?.id || null;
+    renderPreview(record?.reference || "");
+  }
+  function renderPreview(reference) {
+    const host = $("barcodePreview");
+    if (!reference) {
+      host.innerHTML = '<div class="barcode-preview-empty"><span class="preview-glyph">▥</span><strong>Barcode preview</strong><span>Save confirmation will assign an internal barcode reference.</span></div>';
+      $("previewReference").textContent = "Not generated";
+      return;
+    }
+    host.innerHTML = code128Svg(reference) + '<div class="barcode-preview-reference">' + escapeHtml(reference) + '</div>';
+    $("previewReference").textContent = reference;
+  }
+  function makeReference() {
+    const stamp = Date.now().toString(36).toUpperCase();
+    return ("FTX" + stamp.slice(-7) + String(state.sequence++).padStart(3, "0")).slice(0, 18);
+  }
+  function toast(message, error = false) {
+    const node = $("barcodeToast");
+    node.textContent = message;
+    node.classList.toggle("error", error);
+    node.hidden = false;
+    window.clearTimeout(toast.timer);
+    toast.timer = window.setTimeout(() => { node.hidden = true; }, 3200);
+  }
+  function showDialog(record) {
+    state.pending = record;
+    const items = [
+      ["Generic Code", record.genericCode], ["Product", record.product], ["Category", record.category || "—"],
+      ["Size", record.size || "—"], ["Colour", record.colour || "—"], ["Unit", record.unit],
+      ["Purchase Rate", record.purchaseRate ? money(record.purchaseRate) : "Pending Generic Batch data"],
+      ["Sales Rate", money(record.salesRate)], ["Barcode Preview Reference", record.reference]
+    ];
+    $("barcodeConfirmationSummary").innerHTML = items.map(([label, value]) => '<div><dt>' + escapeHtml(label) + '</dt><dd>' + escapeHtml(value) + '</dd></div>').join("");
+    $("barcodeDialog").hidden = false;
+    $("confirmBarcodeSave").focus();
+  }
+  function closeDialog() { $("barcodeDialog").hidden = true; state.pending = null; }
+  function renderRows() {
+    const search = ($("barcodeSearch")?.value || "").trim().toLowerCase();
+    const category = ($("transactionCategory")?.value || "").trim().toLowerCase();
+    const status = $("transactionStatus")?.value || "all";
+    const records = state.records.filter((record) => {
+      const haystack = [record.reference, record.genericCode, record.product, record.category].join(" ").toLowerCase();
+      return (!search || haystack.includes(search)) && (!category || (record.category || "").toLowerCase().includes(category)) && (status === "all" || record.status === status);
+    });
+    $("barcodeRecordCount").textContent = records.length + (records.length === 1 ? " record" : " records");
+    $("barcodeTransactionRows").innerHTML = records.length ? records.map((record) => {
+      const variant = [record.size, record.colour].filter(Boolean).join(" / ") || "—";
+      return '<tr><td><strong>' + escapeHtml(record.reference) + '</strong></td><td>' + escapeHtml(record.genericCode) + '</td><td>' + escapeHtml(record.product) + '</td><td>' + escapeHtml(variant) + '</td><td>' + escapeHtml(record.unit) + '</td><td>' + money(record.salesRate) + '</td><td><span class="barcode-status ' + (record.status === "inactive" ? "inactive" : "") + '">' + (record.status === "active" ? "Active" : "Inactive") + '</span></td><td><div class="barcode-row-actions"><button type="button" data-action="view" data-id="' + record.id + '">View</button><button type="button" data-action="edit" data-id="' + record.id + '">Edit</button><button type="button" data-action="print" data-id="' + record.id + '">Print</button><button type="button" data-action="deactivate" data-id="' + record.id + '">' + (record.status === "active" ? "Deactivate" : "Activate") + '</button></div></td></tr>';
+    }).join("") : '<tr class="barcode-empty-row"><td colspan="8">No matching barcode transactions.</td></tr>';
+  }
+  function showDetails(record) {
+    $("barcodeRecordDetails").querySelector(".barcode-table-heading p").textContent = "Selected barcode transaction details.";
+    $("barcodeRecordDetails").querySelector(".barcode-detail-empty")?.remove();
+    let grid = $("barcodeRecordDetails").querySelector(".barcode-detail-grid");
+    if (!grid) { grid = document.createElement("div"); grid.className = "barcode-detail-grid"; $("barcodeRecordDetails").appendChild(grid); }
+    const variant = [record.size, record.colour].filter(Boolean).join(" / ") || "—";
+    const items = [["Barcode Reference", record.reference], ["Generic Code", record.genericCode], ["Product", record.product], ["Category", record.category || "—"], ["Variant", variant], ["Unit", record.unit], ["Purchase Rate", record.purchaseRate ? money(record.purchaseRate) : "—"], ["Sales Rate", money(record.salesRate)], ["Status", record.status]];
+    grid.innerHTML = items.map(([label, value]) => '<div><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(value) + '</strong></div>').join("");
+  }
+  function printRecord(record) {
+    const graphic = code128Svg(record.reference);
+    if (!graphic) { toast("Unable to prepare the barcode label.", true); return; }
+    const win = window.open("", "_blank", "width=480,height=360");
+    if (!win) { toast("Allow pop-ups to print the barcode label.", true); return; }
+    win.document.write('<!doctype html><html><head><title>Barcode Label</title><style>body{margin:0;padding:24px;font-family:Arial,sans-serif}.label{width:280px;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:1px solid #ddd;padding:18px}.price{font-size:20px;font-weight:700}.barcode-svg{width:100%;height:70px}</style></head><body><div class="label"><div class="price">' + escapeHtml(money(record.salesRate)) + '</div>' + graphic + '</div><script>window.onload=function(){window.print()}<\/script></body></html>');
+    win.document.close();
+  }
+  function changeScreen(screen) {
+    const generation = screen === "generation";
+    $("barcodeGenerationScreen").hidden = !generation;
+    $("barcodeTransactionScreen").hidden = generation;
+    document.querySelectorAll(".barcode-tab").forEach((tab) => {
+      const active = tab.dataset.screen === screen;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("#navigation .nav-item").forEach((item) => {
+      const active = item.dataset.label === (generation ? "Barcode Generation" : "Barcode Transaction");
+      item.classList.toggle("active", active);
+      if (active) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current");
+    });
+    const current = $("currentSection");
+    if (current) current.textContent = generation ? "Barcode Generation" : "Barcode Transaction";
+  }
+
+  document.querySelectorAll(".barcode-tab").forEach((tab) => tab.addEventListener("click", () => changeScreen(tab.dataset.screen)));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const value = currentValues();
+    if (!value.genericCode || !value.product || !value.unit || value.salesRate === "" || Number(value.salesRate) < 0) {
+      toast("Complete Generic Code, Product, Unit and a valid Sales Rate.", true); return;
+    }
+    const existing = state.records.find((item) => item.id === state.editingId);
+    showDialog({ ...value, id: state.editingId || "rec-" + Date.now(), reference: existing?.reference || makeReference(), status: existing?.status || "active" });
+  });
+  $("confirmBarcodeSave").addEventListener("click", () => {
+    if (!state.pending) return;
+    const record = { ...state.pending, updatedAt: new Date().toISOString() };
+    const index = state.records.findIndex((item) => item.id === record.id);
+    if (index >= 0) state.records[index] = record; else state.records.unshift(record);
+    closeDialog(); setForm(null); renderRows(); toast("Barcode Generated Successfully"); changeScreen("transaction");
+  });
+  $("cancelBarcodeSave").addEventListener("click", closeDialog);
+  $("barcodeDialog").addEventListener("click", (event) => { if (event.target === $("barcodeDialog")) closeDialog(); });
+  $("clearBarcodeForm").addEventListener("click", () => { form.reset(); state.editingId = null; renderPreview(""); });
+  $("cancelBarcodeForm").addEventListener("click", () => {
+    const dirty = Array.from(form.querySelectorAll("input:not([readonly])")).some((input) => input.value.trim());
+    if (dirty && !window.confirm("Discard the unsaved barcode details?")) return;
+    form.reset(); state.editingId = null; renderPreview("");
+  });
+  ["barcodeSearch", "transactionCategory", "transactionStatus"].forEach((id) => $(id).addEventListener("input", renderRows));
+  $("resetBarcodeFilters").addEventListener("click", () => { $("barcodeSearch").value = ""; $("transactionCategory").value = ""; $("transactionStatus").value = "all"; renderRows(); });
+  $("barcodeTransactionRows").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-action]"); if (!button) return;
+    const record = state.records.find((item) => item.id === button.dataset.id); if (!record) return;
+    const action = button.dataset.action;
+    if (action === "view") showDetails(record);
+    if (action === "edit") { setForm(record); changeScreen("generation"); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (action === "print") printRecord(record);
+    if (action === "deactivate") {
+      const next = record.status === "active" ? "inactive" : "active";
+      if (!window.confirm((next === "inactive" ? "Deactivate" : "Activate") + " barcode " + record.reference + "?")) return;
+      record.status = next; renderRows(); showDetails(record); toast("Barcode status updated.");
+    }
+  });
+  renderPreview(""); renderRows(); changeScreen("generation");
+})();
