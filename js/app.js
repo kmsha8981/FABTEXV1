@@ -1,0 +1,142 @@
+(() => {
+  "use strict";
+
+  const icon = (name) => {
+    const paths = {
+      home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+      purchase: '<path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
+      barcode: '<path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/>',
+      sales: '<path d="M4 7h16l-1 13H5L4 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+      inventory: '<path d="m3 7 9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
+      finance: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+      setup: '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/>',
+      insights: '<path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/>',
+      more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+      report: '<path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h8"/>',
+      building: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2m2 0h2M9 11h2m2 0h2M9 15h2m2 0h2M10 21v-3h4v3"/>',
+      chart: '<path d="M4 19V5m0 14h17"/><rect x="7" y="11" width="3" height="5"/><rect x="13" y="7" width="3" height="9"/><rect x="19" y="4" width="2" height="12"/>',
+      backup: '<path d="M4 7V3m0 0h4M4 3l4 4"/><path d="M5 12a7 7 0 1 0 2-5"/><path d="M12 8v4l3 2"/>',
+      sync: '<path d="M20 7h-5V2M4 17h5v5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 1M4 17l2 1a7 7 0 0 0 12.4-3"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/>',
+      help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.2 1.1-1.9 1.4-1.9 3M12 17h.01"/>'
+    };
+    return '<span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + (paths[name] || paths.report) + '</svg></span>';
+  };
+
+  const navigation = [
+    { type: "link", label: "Home", icon: "home" },
+    { type: "group", label: "Operations", icon: "purchase", items: [
+      { label: "Purchase Management", icon: "purchase", children: ["Purchase Entry", "Purchase Returns", "Supplier Payments", "Reports"] },
+      { label: "Barcode Management", icon: "barcode", children: ["Barcode Generation", "Barcode Transaction"] },
+      { label: "Sales Management", icon: "sales" },
+      { label: "Inventory Management", icon: "inventory" },
+      { label: "Finance Management", icon: "finance" }
+    ]},
+    { type: "link", label: "Business Setup", icon: "building" },
+    { type: "group", label: "Insights", icon: "insights", items: [
+      { label: "Reports & Analytics", icon: "chart" }
+    ]},
+    { type: "group", label: "More Menu", icon: "more", items: [
+      { label: "Backup & Recovery", icon: "backup" },
+      { label: "Synchronization Management", icon: "sync" },
+      { label: "Settings", icon: "settings" },
+      { label: "Help / About", icon: "help" }
+    ]}
+  ];
+
+  const navRoot = document.getElementById("navigation");
+  const title = document.getElementById("pageTitle");
+  const section = document.getElementById("currentSection");
+  const description = document.getElementById("pageDescription");
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  const menuToggle = document.getElementById("menuToggle");
+
+  function makeNavItem(item, nested = false) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "nav-item" + (nested ? " nested-item" : "");
+    button.dataset.label = item.label;
+    button.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
+    button.addEventListener("click", () => selectItem(item.label));
+    return button;
+  }
+
+  function addGroup(group) {
+    const wrapper = document.createElement("section");
+    wrapper.className = "nav-group";
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "group-trigger";
+    trigger.setAttribute("aria-expanded", "true");
+    trigger.innerHTML = '<span class="group-label">' + icon(group.icon) + '<span>' + group.label + '</span></span><span class="group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>';
+    const items = document.createElement("div");
+    items.className = "group-items";
+    group.items.forEach((item) => {
+      if (item.children) {
+        const parent = makeNavItem(item);
+        items.appendChild(parent);
+        const children = document.createElement("div");
+        children.className = "subnav";
+        item.children.forEach((child) => children.appendChild(makeNavItem({ label: child, icon: "report" }, true)));
+        items.appendChild(children);
+      } else {
+        items.appendChild(makeNavItem(item));
+      }
+    });
+    trigger.addEventListener("click", () => {
+      const expanded = trigger.getAttribute("aria-expanded") === "true";
+      trigger.setAttribute("aria-expanded", String(!expanded));
+      items.hidden = expanded;
+    });
+    wrapper.append(trigger, items);
+    navRoot.appendChild(wrapper);
+  }
+
+  function selectItem(label) {
+    navRoot.querySelectorAll(".nav-item").forEach((item) => {
+      const active = item.dataset.label === label;
+      item.classList.toggle("active", active);
+      if (active) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    title.textContent = label;
+    section.textContent = label;
+    description.textContent = label === "Home"
+      ? "Your workspace navigation is ready."
+      : "Navigation selected. The module content will be provided in its approved development stage.";
+    closeMenu();
+  }
+
+  function openMenu() {
+    sidebar.classList.add("is-open");
+    backdrop.hidden = false;
+    backdrop.classList.add("is-visible");
+    menuToggle.setAttribute("aria-expanded", "true");
+  }
+  function closeMenu() {
+    sidebar.classList.remove("is-open");
+    backdrop.classList.remove("is-visible");
+    backdrop.hidden = true;
+    menuToggle.setAttribute("aria-expanded", "false");
+  }
+
+  navigation.forEach((item, index) => {
+    if (item.type === "link") navRoot.appendChild(makeNavItem(item));
+    else addGroup(item);
+    if (index === 1 || index === 2 || index === 3) {
+      const divider = document.createElement("div");
+      divider.className = "nav-divider";
+      divider.setAttribute("aria-hidden", "true");
+      navRoot.appendChild(divider);
+    }
+  });
+
+  menuToggle.addEventListener("click", openMenu);
+  document.getElementById("closeMenu").addEventListener("click", closeMenu);
+  backdrop.addEventListener("click", closeMenu);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMenu();
+  });
+  selectItem("Home");
+})();

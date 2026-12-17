@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="FABTEX ERP application navigation shell">
+  <title>FABTEX ERP</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">F</div>
+        <div class="brand-copy"><strong>FABTEX</strong><span>ERP WORKSPACE</span></div>
+        <button class="icon-button sidebar-close" id="closeMenu" type="button" aria-label="Close navigation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <nav class="nav-list" id="navigation" aria-label="Application menu"></nav>
+      <div class="sidebar-footer">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Workspace ready</span>
+        <span class="version">UI SHELL</span>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-separator">/</span><strong id="currentSection">Home</strong></div>
+        <div class="topbar-right"><span class="environment-label">ERP WORKSPACE</span><div class="avatar" aria-label="User profile">M</div></div>
+      </header>
+
+      <section class="content" aria-live="polite">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">FABTEX ERP</p>
+            <h1 id="pageTitle">Home</h1>
+            <p class="page-description" id="pageDescription">Your workspace navigation is ready.</p>
+          </div>
+          <div class="heading-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </div>
+        </div>
+        <div class="placeholder-panel">
+          <div class="placeholder-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 6h14M8 11h8M8 15h5"/></svg>
+          </div>
+          <h2>Content area</h2>
+          <p>This area is reserved for the selected module. Module screens and business functionality are not included in this navigation-shell stage.</p>
+        </div>
+        <footer class="content-footer">FABTEX ERP <span>•</span> Main navigation</footer>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
