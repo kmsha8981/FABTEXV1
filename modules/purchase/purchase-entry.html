@@ -46,13 +46,27 @@
         </div>
         <section class="purchase-tab-panel purchase-entry-panel" id="purchase-entry-panel" role="tabpanel" aria-labelledby="purchase-entry-tab">
           <div class="purchase-layout"><div class="purchase-main-column">
-            <section class="form-card"><div class="field-grid header-grid">
-              <label>PO Number<input type="text" placeholder="Auto-generated PO number" readonly></label>
-              <label>Purchase Date<input type="date"></label>
-              <label>Supplier Name<input type="text" placeholder="Select supplier"></label>
-              <label>Supplier Invoice No.<input type="text" placeholder="Enter supplier invoice number"></label>
-              <label>Supplier Invoice Date<input type="date"></label>
-            </div></section>
+            <section class="form-card purchase-header-card" aria-label="Purchase Bill Header">
+              <div class="field-grid header-grid">
+                <label for="purchase-po-number">PO Number
+                  <input id="purchase-po-number" name="poNumber" type="text" value="PO#1000" readonly aria-readonly="true">
+                </label>
+                <label for="purchase-date">Purchase Date
+                  <input id="purchase-date" name="purchaseDate" type="date" readonly aria-readonly="true" required>
+                </label>
+                <label for="purchase-supplier">Supplier Name
+                  <select id="purchase-supplier" name="supplierId" required>
+                    <option value="">Select supplier</option>
+                  </select>
+                </label>
+                <label for="supplier-invoice-number">Supplier Invoice No.
+                  <input id="supplier-invoice-number" name="supplierInvoiceNo" type="text" placeholder="Enter invoice number" required>
+                </label>
+                <label for="supplier-invoice-date">Supplier Invoice Date
+                  <input id="supplier-invoice-date" name="supplierInvoiceDate" type="date" required>
+                </label>
+              </div>
+            </section>
             <section class="form-card"><div class="field-grid purchase-line-grid">
               <label>Product<input type="text" placeholder="Select product"></label>
               <label>Category<input type="text" placeholder="Category" readonly></label>

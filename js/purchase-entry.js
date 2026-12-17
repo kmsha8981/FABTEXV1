@@ -81,7 +81,13 @@
     set("Balance Amount", money(t.balance));
   };
   const validateHeader = () => {
-    const required = [["Purchase Date","Purchase Date is required."],["Supplier Name","Supplier Name is required."]];
+    const required = [
+      ["PO Number","PO Number is required."],
+      ["Purchase Date","Purchase Date is required."],
+      ["Supplier Name","Supplier Name is required."],
+      ["Supplier Invoice No.","Supplier Invoice No. is required."],
+      ["Supplier Invoice Date","Supplier Invoice Date is required."]
+    ];
     for (const [name,message] of required) if (!val(name)) { field(name)?.focus(); notify(message,"error"); return false; }
     if (!state.items.length) { notify("Add at least one purchase item before saving.","error"); return false; }
     const t = totals();
@@ -89,12 +95,93 @@
     if (number(val("Bill Discount")) > t.gross) { field("Bill Discount")?.focus(); notify("Bill Discount cannot exceed Gross Amount.","error"); return false; }
     return true;
   };
-  const resetForm = () => {
-    ["Purchase Date","Supplier Name","Supplier Invoice No.","Supplier Invoice Date","Product","Quantity","Unit","Purchase Rate","Bill Discount","Payment Mode","Paid Amount"].forEach(name => set(name,""));
+  const todayLocal = () => {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0,10);
+  };
+  const setHeaderDefaults = () => {
+    set("Purchase Date", todayLocal());
+    set("Supplier Invoice Date", todayLocal());
+    const po = field("PO Number");
+    if (po && !po.value) po.value = "PO#1000";
+  };
+  const DB_NAME = "FABTEX_DB";
+  const DB_VERSION = 1;
+  const SUPPLIERS_STORE = "suppliers";
+  const METADATA_STORE = "app_metadata";
+  let purchaseDb = null;
+  let poAllocation = Promise.resolve();
+
+  const requestResult = request => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("IndexedDB request failed."));
+  });
+  const transactionDone = transaction => new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = transaction.onerror = () => reject(transaction.error || new Error("IndexedDB transaction failed."));
+  });
+  const openPurchaseDatabase = () => new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("IndexedDB is not available."));
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onsuccess = () => {
+      purchaseDb = request.result;
+      purchaseDb.onversionchange = () => purchaseDb.close();
+      if (!purchaseDb.objectStoreNames.contains(SUPPLIERS_STORE) ||
+          !purchaseDb.objectStoreNames.contains(METADATA_STORE)) {
+        purchaseDb.close();
+        purchaseDb = null;
+        reject(new Error("Required FABTEX supplier/metadata stores are unavailable. No database schema changes were made."));
+        return;
+      }
+      resolve(purchaseDb);
+    };
+    request.onerror = () => reject(request.error || new Error("Unable to open FABTEX database."));
+    request.onblocked = () => reject(new Error("FABTEX database is blocked by another open tab."));
+  });
+  const loadActiveSuppliers = async () => {
+    const select = field("Supplier Name");
+    if (!select) return;
+    try {
+      if (!purchaseDb) await openPurchaseDatabase();
+      const tx = purchaseDb.transaction(SUPPLIERS_STORE, "readonly");
+      const records = await requestResult(tx.objectStore(SUPPLIERS_STORE).getAll());
+      await transactionDone(tx);
+      const selected = select.value;
+      select.replaceChildren(new Option("Select supplier", ""));
+      records.filter(item => item.status === "Active")
+        .sort((a,b) => String(a.supplierName).localeCompare(String(b.supplierName)))
+        .forEach(item => select.add(new Option(item.supplierName, item.supplierName)));
+      if ([...select.options].some(option => option.value === selected)) select.value = selected;
+      if (!records.some(item => item.status === "Active")) notify("No active suppliers found in Supplier Master.", "error");
+    } catch (error) {
+      select.replaceChildren(new Option("Supplier list unavailable", ""));
+      select.disabled = true;
+      notify("Unable to load suppliers: " + error.message, "error");
+    }
+  };
+  const allocatePurchaseOrderNumber = () => {
+    poAllocation = poAllocation.then(async () => {
+      if (!purchaseDb) await openPurchaseDatabase();
+      const tx = purchaseDb.transaction(METADATA_STORE, "readwrite");
+      const store = tx.objectStore(METADATA_STORE);
+      const counter = await requestResult(store.get("nextPurchaseOrderNumber"));
+      const nextNumber = Math.max(1000, Number(counter?.value) || 1000);
+      store.put({ key: "nextPurchaseOrderNumber", value: nextNumber + 1 });
+      await transactionDone(tx);
+      const po = field("PO Number");
+      if (po && !state.editingTransaction) po.value = "PO#" + nextNumber;
+    }).catch(error => notify("Unable to allocate Purchase Order Number: " + error.message, "error"));
+    return poAllocation;
+  };
+  const resetForm = (assignNewPo = true) => {
+    ["Supplier Name","Supplier Invoice No.","Product","Quantity","Unit","Purchase Rate","Bill Discount","Payment Mode","Paid Amount"].forEach(name => set(name,""));
+    set("Supplier Invoice Date", todayLocal());
     set("Category",""); set("Generic Code",""); set("Item Amount",""); set("Balance Amount","");
     state.items = []; state.editingItem = null; state.editingTransaction = null; state.dirty = false;
     addItemButton.textContent = "＋ Add Item";
-    const po = field("PO Number"); if (po) po.value = "";
+    setHeaderDefaults();
+    if (assignNewPo) allocatePurchaseOrderNumber();
     renderItems(); renderTotals();
   };
   const renderTransactions = () => {
@@ -130,7 +217,7 @@
   };
   const loadTransaction = tx => {
     if (state.dirty && !confirmAction("Discard the unsaved changes and edit this transaction?")) return;
-    resetForm();
+    resetForm(false);
     state.editingTransaction = tx.id;
     set("PO Number",tx.poNumber); set("Purchase Date",tx.purchaseDate); set("Supplier Name",tx.supplierName);
     set("Supplier Invoice No.",tx.invoice); set("Supplier Invoice Date",tx.invoiceDate);
@@ -197,5 +284,14 @@
     if (!state.dirty) return;
     event.preventDefault(); event.returnValue="";
   });
+  setHeaderDefaults();
+  openPurchaseDatabase().then(() => Promise.all([loadActiveSuppliers(), allocatePurchaseOrderNumber()]))
+    .catch(error => notify("Purchase Entry database unavailable: " + error.message, "error"));
+  field("Purchase Date")?.setAttribute("readonly", "readonly");
+  field("Purchase Date")?.setAttribute("aria-readonly", "true");
+  ["Supplier Name","Supplier Invoice No.","Supplier Invoice Date"].forEach(name => field(name)?.setAttribute("required", "required"));
+  field("Supplier Invoice No.")?.addEventListener("input", () => { state.dirty = true; });
+  field("Supplier Invoice Date")?.addEventListener("change", () => { state.dirty = true; });
+  field("Supplier Name")?.addEventListener("change", () => { state.dirty = true; });
   renderItems(); renderTotals();
 })();
