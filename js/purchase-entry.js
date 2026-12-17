@@ -82,6 +82,7 @@
   };
   const validateHeader = () => {
     const required = [
+      ["PO Number","PO Number is required."],
       ["Purchase Date","Purchase Date is required."],
       ["Supplier Name","Supplier Name is required."],
       ["Supplier Invoice No.","Supplier Invoice No. is required."],
