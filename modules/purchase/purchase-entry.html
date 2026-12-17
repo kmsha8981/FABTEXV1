@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Purchase Entry | FABTEX ERP</title>
+  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/purchase-entry.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand"><div class="brand-mark">F</div><div class="brand-copy"><strong>FABTEX</strong><span>ERP WORKSPACE</span></div></div>
+      <nav class="nav-list" aria-label="Application menu">
+        <div class="nav-item">⌂ <span>Home</span></div>
+        <section class="nav-group">
+          <div class="group-trigger">OPERATIONS</div>
+          <div class="group-items">
+            <div class="nav-item active">▣ <span>Purchase Management</span></div>
+            <div class="subnav"><div class="nav-item active">Purchase Entry</div><div class="nav-item">Purchase Returns</div><div class="nav-item">Supplier Payments</div><div class="nav-item">Reports</div></div>
+            <div class="nav-item">▥ <span>Barcode Management</span></div>
+            <div class="nav-item">▤ <span>Sales Management</span></div>
+            <div class="nav-item">▦ <span>Inventory Management</span></div>
+            <div class="nav-item">▧ <span>Finance Management</span></div>
+          </div>
+        </section>
+        <div class="nav-divider"></div>
+        <section class="nav-group"><div class="group-trigger">BUSINESS SETUP</div><div class="group-items"><div class="nav-item">Product Management</div><div class="nav-item">Supplier Management</div><div class="nav-item">Customer Management</div></div></section>
+        <div class="nav-divider"></div>
+        <section class="nav-group"><div class="group-trigger">INSIGHTS</div><div class="group-items"><div class="nav-item">Reports &amp; Analytics</div></div></section>
+        <div class="nav-divider"></div>
+        <section class="nav-group"><div class="group-trigger">MORE MENU</div><div class="group-items"><div class="nav-item">Backup &amp; Recovery</div><div class="nav-item">Synchronization Management</div><div class="nav-item">Settings</div><div class="nav-item">Help / About</div></div></section>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span><span>Workspace ready</span><span class="version">FABTEX</span></div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar"><div class="breadcrumb"><span>Operations</span><span class="breadcrumb-separator">/</span><strong>Purchase Management</strong><span class="breadcrumb-separator">/</span><strong>Purchase Entry</strong></div><div class="topbar-right"><span class="environment-label">ERP WORKSPACE</span><div class="avatar">M</div></div></header>
+      <section class="content purchase-content">
+        <div class="purchase-heading"><div><p class="eyebrow">OPERATIONS / PURCHASE MANAGEMENT</p><h1>Purchase Entry</h1><p class="page-description">Create and manage supplier purchase transactions.</p></div><div class="entry-status"><span class="status-dot"></span> New Entry</div></div>
+        <nav class="purchase-actions" aria-label="Purchase entry actions">
+          <button type="button" class="action-button primary-action">＋ <span>Add</span></button>
+          <button type="button" class="action-button">✎ <span>Edit</span></button>
+          <button type="button" class="action-button danger-action">⌫ <span>Delete</span></button>
+          <button type="button" class="action-button">↶ <span>Cancel</span></button>
+          <a class="action-button transaction-action" href="transaction-details.html">▤ <span>Transaction Details</span></a>
+        </nav>
+        <div class="purchase-layout">
+          <div class="purchase-main-column">
+            <section class="form-card">
+              <div class="section-heading"><span class="section-number">01</span><div><h2>Purchase Bill Header</h2><p>Purchase order and supplier invoice information</p></div></div>
+              <div class="field-grid header-grid">
+                <label>PO Number<input type="text" placeholder="Auto-generated PO number" readonly></label>
+                <label>Purchase Date<input type="date"></label>
+                <label>Supplier Name<input type="text" placeholder="Select supplier"></label>
+                <label>Supplier Invoice No.<input type="text" placeholder="Enter supplier invoice number"></label>
+                <label>Supplier Invoice Date<input type="date"></label>
+              </div>
+            </section>
+            <section class="form-card">
+              <div class="section-heading"><span class="section-number">02</span><div><h2>Product Details</h2><p>Select the product and its master details</p></div></div>
+              <div class="field-grid product-grid">
+                <label>Product<input type="text" placeholder="Select product"></label>
+                <label>Category<input type="text" placeholder="Category" readonly></label>
+                <label>Generic Code<input type="text" placeholder="Generic code" readonly></label>
+              </div>
+            </section>
+            <section class="form-card">
+              <div class="section-heading"><span class="section-number">03</span><div><h2>Quantity Entry</h2><p>Enter purchase quantity and unit</p></div></div>
+              <div class="field-grid quantity-grid">
+                <label>Quantity<input type="number" min="0" step="0.001" placeholder="0.000"></label>
+                <label>Unit<input type="text" placeholder="Select unit"></label>
+              </div>
+            </section>
+            <section class="form-card">
+              <div class="section-heading"><span class="section-number">04</span><div><h2>Purchase Rate &amp; Amount</h2><p>Enter the purchase rate and discount</p></div></div>
+              <div class="field-grid rate-grid">
+                <label>Purchase Rate<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+                <label>Discount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+                <label>Item Amount<input type="text" placeholder="0.00" readonly></label>
+              </div>
+            </section>
+            <section class="form-card table-card">
+              <div class="section-heading table-heading"><span class="section-number">05</span><div><h2>Item Entry Table</h2><p>Review all product lines added to this purchase</p></div><button type="button" class="small-primary">＋ Add Item</button></div>
+              <div class="table-scroll"><table><thead><tr><th>No.</th><th>Product</th><th>Category</th><th>Generic Code</th><th>Quantity</th><th>Unit</th><th>Purchase Rate</th><th>Discount</th><th>Item Amount</th><th>Action</th></tr></thead><tbody><tr class="empty-row"><td colspan="10">No items added. Use Add Item to add a product to this purchase.</td></tr></tbody></table></div>
+            </section>
+          </div>
+          <aside class="purchase-side-column">
+            <section class="form-card summary-card">
+              <div class="section-heading"><span class="section-number">06</span><div><h2>Bill Summary</h2><p>Current purchase totals</p></div></div>
+              <dl class="summary-list"><div><dt>Total Items</dt><dd>0</dd></div><div><dt>Total Quantity</dt><dd>0.000</dd></div><div><dt>Gross Amount</dt><dd>₹ 0.00</dd></div><div><dt>Total Discount</dt><dd>₹ 0.00</dd></div></dl>
+              <div class="net-total"><span>Net Bill Amount</span><strong>₹ 0.00</strong></div>
+            </section>
+            <section class="form-card payment-card">
+              <div class="section-heading"><span class="section-number">07</span><div><h2>Payment Details</h2><p>Purchase bill payment summary</p></div></div>
+              <label>Payment Mode<input type="text" placeholder="Select payment mode"></label>
+              <label>Paid Amount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+              <label>Balance Amount<input type="text" placeholder="0.00" readonly></label>
+            </section>
+            <div class="save-panel"><button type="button" class="save-button">Save</button><button type="button" class="cancel-button">Cancel</button></div>
+          </aside>
+        </div>
+        <footer class="content-footer">FABTEX ERP <span>•</span> Purchase Entry</footer>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
