@@ -58,47 +58,41 @@
               </div>
             </section>
             <section class="form-card">
-              <div class="section-heading"><span class="section-number">02</span><div><h2>Product Details</h2><p>Select the product and its master details</p></div></div>
-              <div class="field-grid product-grid">
+              <div class="section-heading"><span class="section-number">02</span><div><h2>Purchase Line</h2><p>Product, quantity and rate details</p></div></div>
+              <div class="field-grid purchase-line-grid">
                 <label>Product<input type="text" placeholder="Select product"></label>
                 <label>Category<input type="text" placeholder="Category" readonly></label>
                 <label>Generic Code<input type="text" placeholder="Generic code" readonly></label>
-              </div>
-            </section>
-            <section class="form-card">
-              <div class="section-heading"><span class="section-number">03</span><div><h2>Quantity Entry</h2><p>Enter purchase quantity and unit</p></div></div>
-              <div class="field-grid quantity-grid">
                 <label>Quantity<input type="number" min="0" step="0.001" placeholder="0.000"></label>
                 <label>Unit<input type="text" placeholder="Select unit"></label>
-              </div>
-            </section>
-            <section class="form-card">
-              <div class="section-heading"><span class="section-number">04</span><div><h2>Purchase Rate &amp; Amount</h2><p>Enter the purchase rate and discount</p></div></div>
-              <div class="field-grid rate-grid">
                 <label>Purchase Rate<input type="number" min="0" step="0.01" placeholder="0.00"></label>
-                <label>Discount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
                 <label>Item Amount<input type="text" placeholder="0.00" readonly></label>
+                <div class="line-action"><button type="button" class="small-primary">＋ Add Item</button></div>
               </div>
             </section>
             <section class="form-card table-card">
-              <div class="section-heading table-heading"><span class="section-number">05</span><div><h2>Item Entry Table</h2><p>Review all product lines added to this purchase</p></div><button type="button" class="small-primary">＋ Add Item</button></div>
-              <div class="table-scroll"><table><thead><tr><th>No.</th><th>Product</th><th>Category</th><th>Generic Code</th><th>Quantity</th><th>Unit</th><th>Purchase Rate</th><th>Discount</th><th>Item Amount</th><th>Action</th></tr></thead><tbody><tr class="empty-row"><td colspan="10">No items added. Use Add Item to add a product to this purchase.</td></tr></tbody></table></div>
+              <div class="section-heading table-heading"><span class="section-number">03</span><div><h2>Item Entry Table</h2><p>Review all product lines added to this purchase</p></div></div>
+              <div class="table-scroll"><table><thead><tr><th>No.</th><th>Product</th><th>Category</th><th>Generic Code</th><th>Quantity</th><th>Unit</th><th>Purchase Rate</th><th>Item Amount</th><th>Action</th></tr></thead><tbody><tr class="empty-row"><td colspan="9">No items added. Enter a purchase line and use Add Item.</td></tr></tbody></table></div>
             </section>
-          </div>
-          <aside class="purchase-side-column">
-            <section class="form-card summary-card">
-              <div class="section-heading"><span class="section-number">06</span><div><h2>Bill Summary</h2><p>Current purchase totals</p></div></div>
-              <dl class="summary-list"><div><dt>Total Items</dt><dd>0</dd></div><div><dt>Total Quantity</dt><dd>0.000</dd></div><div><dt>Gross Amount</dt><dd>₹ 0.00</dd></div><div><dt>Total Discount</dt><dd>₹ 0.00</dd></div></dl>
-              <div class="net-total"><span>Net Bill Amount</span><strong>₹ 0.00</strong></div>
-            </section>
-            <section class="form-card payment-card">
-              <div class="section-heading"><span class="section-number">07</span><div><h2>Payment Details</h2><p>Purchase bill payment summary</p></div></div>
-              <label>Payment Mode<input type="text" placeholder="Select payment mode"></label>
-              <label>Paid Amount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
-              <label>Balance Amount<input type="text" placeholder="0.00" readonly></label>
+            <section class="form-card bill-payment-card">
+              <div class="section-heading"><span class="section-number">04</span><div><h2>Bill Summary &amp; Payment Details</h2><p>Bill totals, bill discount and payment information</p></div></div>
+              <div class="bill-payment-grid">
+                <div class="bill-summary-fields">
+                  <div class="summary-metric"><span>Total Items</span><strong>0</strong></div>
+                  <div class="summary-metric"><span>Total Quantity</span><strong>0.000</strong></div>
+                  <div class="summary-metric"><span>Gross Amount</span><strong>₹ 0.00</strong></div>
+                  <label>Bill Discount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+                  <div class="net-total"><span>Net Bill Amount</span><strong>₹ 0.00</strong></div>
+                </div>
+                <div class="payment-fields">
+                  <label>Payment Mode<input type="text" placeholder="Select payment mode"></label>
+                  <label>Paid Amount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+                  <label>Balance Amount<input type="text" placeholder="0.00" readonly></label>
+                </div>
+              </div>
             </section>
             <div class="save-panel"><button type="button" class="save-button">Save</button><button type="button" class="cancel-button">Cancel</button></div>
-          </aside>
+          </div>
         </div>
         <footer class="content-footer">FABTEX ERP <span>•</span> Purchase Entry</footer>
       </section>
