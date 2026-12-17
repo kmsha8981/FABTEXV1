@@ -170,12 +170,12 @@
   async function loadBusinessSetup(selectedModule = "Supplier Management") {
     closeMenu();
     try {
-      const response = await fetch(new URL("modules/business-setup/business-setup.html", document.baseURI).href, { cache: "no-store" });
-      if (!response.ok) throw new Error("Unable to load Business Setup.");
+      const response = await fetch(new URL("./modules/business-setup/business-setup.html", window.location.href).href, { cache: "no-store" });
+      if (!response.ok) throw new Error("Business Setup HTTP " + response.status);
       const markup = await response.text();
       const page = new DOMParser().parseFromString(markup, "text/html");
       const businessContent = page.querySelector(".business-setup-content");
-      if (!businessContent) throw new Error("Business Setup content was not found.");
+      if (!businessContent) throw new Error("Business Setup HTML loaded, but its content container is missing.");
       content.innerHTML = businessContent.innerHTML;
       setScreenClass("business-setup-content");
       const moduleName = selectedModule === "Product Master" ? "product" : "supplier";
@@ -199,7 +199,7 @@
       document.body.appendChild(script);
     } catch (error) {
       setScreenClass();
-      content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Unable to load the selected Business Setup submodule. Please try again.</p></div>';
+      content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Business Setup loading failed. Check the browser console for details.</p></div>';
     }
   }
 
