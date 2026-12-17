@@ -147,12 +147,12 @@
           </td>`;
         row.querySelector('[data-action="view"]').addEventListener("click", () => {
           window.alert(
-            "Supplier Details\\n\\nSupplier ID: " + supplier.supplierId +
-            "\\nSupplier Name: " + supplier.supplierName +
-            "\\nMobile Number: " + (supplier.mobileNumber || "—") +
-            "\\nGST Number: " + (supplier.gstNumber || "—") +
-            "\\nAddress: " + supplier.address +
-            "\\nStatus: " + supplier.status
+            "Supplier Details\n\nSupplier ID: " + supplier.supplierId +
+            "\nSupplier Name: " + supplier.supplierName +
+            "\nMobile Number: " + (supplier.mobileNumber || "—") +
+            "\nGST Number: " + (supplier.gstNumber || "—") +
+            "\nAddress: " + supplier.address +
+            "\nStatus: " + supplier.status
           );
         });
         row.querySelector('[data-action="edit"]').addEventListener("click", () => {
@@ -329,7 +329,7 @@
       }
       seenIds.add(item.supplierId);
       seenNames.add(normalized);
-      const match = /^S(\\d+)$/.exec(item.supplierId);
+      const match = /^S(\d+)$/.exec(item.supplierId);
       if (!match) throw new Error("Backup contains an invalid Supplier ID.");
       highestId = Math.max(highestId, Number(match[1]));
       return { ...item, supplierName: item.supplierName.trim(), normalizedName: normalized };
