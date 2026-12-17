@@ -170,6 +170,24 @@
   // FAB-6: retain the last Business Setup section while navigating between modules.
   let lastBusinessSetupView = "supplier";
 
+  // FAB-6: delegate Business Setup tabs from the persistent content node.
+  // This handler survives innerHTML replacement during module navigation.
+  content.addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-setup-view]");
+    if (!tab || !content.contains(tab)) return;
+    const selected = tab.dataset.setupView;
+    const tabs = [...content.querySelectorAll("[data-setup-view]")];
+    const panels = [...content.querySelectorAll("[data-business-section]")];
+    if (!panels.some(panel => panel.dataset.businessSection === selected)) return;
+    lastBusinessSetupView = selected;
+    tabs.forEach(item => {
+      const active = item === tab;
+      item.classList.toggle("is-active", active);
+      item.setAttribute("aria-selected", String(active));
+    });
+    panels.forEach(panel => { panel.hidden = panel.dataset.businessSection !== selected; });
+  });
+
   function loadBusinessSetupScript() {
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
@@ -208,24 +226,15 @@
       // guards before loading fresh Business Setup markup so its listeners and DB
       // connection are initialized for the newly-created DOM on every visit.
       delete content.dataset.productListsReady;
-      delete content.dataset.setupSwitchReady;
       delete content.dataset.productMasterJsReady;
 
       await loadBusinessSetupScript();
       if (requestId !== businessSetupLoadSequence) return;
 
-      // The shared content node is rebuilt on every visit. Reattach the state
-      // tracker to the newly-created tabs, then restore the last selected view.
-      const setupTabs = [...content.querySelectorAll("[data-setup-view]")];
-      setupTabs.forEach(tab => {
-        tab.addEventListener("click", () => {
-          lastBusinessSetupView = tab.dataset.setupView;
-        });
-      });
-      const rememberedTab = setupTabs.find(tab => tab.dataset.setupView === lastBusinessSetupView);
-      if (rememberedTab && !rememberedTab.classList.contains("is-active")) {
-        rememberedTab.click();
-      }
+      // Restore the previously selected section after fresh markup initialization.
+      const rememberedTab = [...content.querySelectorAll("[data-setup-view]")]
+        .find(tab => tab.dataset.setupView === lastBusinessSetupView);
+      if (rememberedTab) rememberedTab.click();
     } catch (error) {
       if (requestId !== businessSetupLoadSequence) return;
       console.error("FABTEX Business Setup load failed:", error);
