@@ -1,0 +1,100 @@
+<section class="content barcode-content">
+  <div class="barcode-heading">
+    <div><p class="eyebrow">OPERATIONS / BARCODE MANAGEMENT</p><h1>Barcode Management</h1><p class="page-description">Generate product barcodes and manage existing barcode transactions.</p></div>
+    <span class="barcode-stage"><span class="status-dot"></span> FAB-12 · Development</span>
+  </div>
+
+  <div class="barcode-tabs" role="tablist" aria-label="Barcode Management screens">
+    <button class="barcode-tab is-active" type="button" role="tab" aria-selected="true" data-screen="generation">Barcode Generation</button>
+    <button class="barcode-tab" type="button" role="tab" aria-selected="false" data-screen="transaction">Barcode Transaction</button>
+  </div>
+
+  <section class="barcode-screen" id="barcodeGenerationScreen" aria-labelledby="generationTitle">
+    <div class="barcode-screen-heading"><div><h2 id="generationTitle">Barcode Generation</h2><p>Create a barcode and associate it with a product and applicable variant.</p></div><span class="screen-index">01 / 02</span></div>
+    <form id="barcodeGenerationForm" novalidate>
+      <div class="barcode-form-layout">
+        <div class="barcode-form-main">
+          <section class="barcode-card">
+            <div class="barcode-section-title"><span>01</span><div><h3>Product Selection</h3><p>Select the generic code and linked product.</p></div></div>
+            <div class="barcode-fields barcode-fields-three">
+              <label>Generic Code <span class="required">*</span><input id="genericCode" name="genericCode" type="text" autocomplete="off" placeholder="Enter or select generic code" required></label>
+              <label>Product <span class="required">*</span><input id="productName" name="productName" type="text" autocomplete="off" placeholder="Select product" required></label>
+              <label>Category <span class="field-hint">Auto display</span><input id="categoryName" name="categoryName" type="text" placeholder="Auto-filled from product" readonly></label>
+            </div>
+          </section>
+
+          <section class="barcode-card">
+            <div class="barcode-section-title"><span>02</span><div><h3>Variant Details</h3><p>Complete only the attributes applicable to the selected product.</p></div></div>
+            <div class="barcode-fields barcode-fields-two">
+              <label>Size <span class="field-hint">If applicable</span><input id="productSize" name="size" type="text" placeholder="Select size (if applicable)"></label>
+              <label>Colour <span class="field-hint">If applicable</span><input id="productColour" name="colour" type="text" placeholder="Select colour (if applicable)"></label>
+            </div>
+          </section>
+
+          <section class="barcode-card">
+            <div class="barcode-section-title"><span>03</span><div><h3>Unit &amp; Rate Details</h3><p>Purchase rate is sourced from the selected Generic Batch.</p></div></div>
+            <div class="barcode-fields barcode-fields-three">
+              <label>Unit <span class="required">*</span><input id="productUnit" name="unit" type="text" placeholder="Select unit" required></label>
+              <label>Purchase Rate <span class="field-hint">From Generic Batch</span><input id="purchaseRate" name="purchaseRate" type="text" placeholder="Auto-filled from batch" readonly></label>
+              <label>Sales Rate <span class="required">*</span><input id="salesRate" name="salesRate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required></label>
+            </div>
+            <p class="barcode-inline-note">Purchase Rate will be populated from Generic Batch data when that master-data connection is available.</p>
+          </section>
+        </div>
+
+        <aside class="barcode-form-side">
+          <section class="barcode-card barcode-preview-card">
+            <div class="barcode-section-title"><span>04</span><div><h3>Barcode Preview</h3><p>On-screen confirmation preview.</p></div></div>
+            <div class="barcode-preview" id="barcodePreview" aria-live="polite">
+              <div class="barcode-preview-empty"><span class="preview-glyph">▥</span><strong>Barcode preview</strong><span>Complete the required product details to preview.</span></div>
+            </div>
+            <div class="barcode-preview-meta"><span>Format</span><strong>Code 128</strong></div>
+            <div class="barcode-preview-meta"><span>Preview reference</span><strong id="previewReference">Not generated</strong></div>
+          </section>
+          <div class="barcode-action-panel">
+            <button class="barcode-primary-button" type="submit">Save Barcode</button>
+            <button class="barcode-secondary-button" id="clearBarcodeForm" type="button">Clear</button>
+            <button class="barcode-text-button" id="cancelBarcodeForm" type="button">Cancel</button>
+          </div>
+        </aside>
+      </div>
+    </form>
+    <p class="barcode-session-note">Development mode: records are held in the current browser session only. Database integration is not enabled.</p>
+  </section>
+
+  <section class="barcode-screen" id="barcodeTransactionScreen" hidden aria-labelledby="transactionTitle">
+    <div class="barcode-screen-heading"><div><h2 id="transactionTitle">Barcode Transaction</h2><p>Search, review, edit, deactivate and print existing barcode records.</p></div><span class="screen-index">02 / 02</span></div>
+    <section class="barcode-card barcode-filter-card">
+      <div class="barcode-fields barcode-filter-fields">
+        <label>Search <input id="barcodeSearch" type="search" placeholder="Search by barcode reference, product or generic code"></label>
+        <label>Category <input id="transactionCategory" type="text" placeholder="All categories"></label>
+        <label>Status <select id="transactionStatus"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+        <button class="barcode-secondary-button" id="resetBarcodeFilters" type="button">Reset Filters</button>
+      </div>
+    </section>
+    <section class="barcode-card">
+      <div class="barcode-table-heading"><div><h3>Barcode Records</h3><p id="barcodeRecordCount">0 records</p></div><span class="table-caption">Session records</span></div>
+      <div class="barcode-table-wrap">
+        <table class="barcode-table">
+          <thead><tr><th>Reference</th><th>Generic Code</th><th>Product</th><th>Variant</th><th>Unit</th><th>Sales Rate</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="barcodeTransactionRows"><tr class="barcode-empty-row"><td colspan="8">No barcode transactions available in this session.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="barcode-card barcode-detail-card" id="barcodeRecordDetails">
+      <div class="barcode-table-heading"><div><h3>Barcode Details</h3><p>Select a record from the table to view its details.</p></div></div>
+      <div class="barcode-detail-empty">No record selected.</div>
+    </section>
+  </section>
+  <footer class="content-footer">FABTEX ERP <span>•</span> Barcode Management <span>•</span> FAB-12</footer>
+</section>
+
+<div class="barcode-dialog-backdrop" id="barcodeDialog" hidden>
+  <section class="barcode-dialog" role="dialog" aria-modal="true" aria-labelledby="barcodeDialogTitle">
+    <div class="barcode-dialog-icon">✓</div><h2 id="barcodeDialogTitle">Confirm Barcode Save</h2>
+    <p>Review the barcode details before saving.</p><dl id="barcodeConfirmationSummary" class="barcode-confirmation-summary"></dl>
+    <div class="barcode-dialog-actions" id="barcodeConfirmActions"><button type="button" class="barcode-secondary-button" id="cancelBarcodeSave">Cancel</button><button type="button" class="barcode-primary-button" id="confirmBarcodeSave">Confirm Save</button></div>
+    <div class="barcode-dialog-actions" id="barcodeSuccessActions" hidden><button type="button" class="barcode-secondary-button" id="generateAnotherBarcode">Generate Another</button><button type="button" class="barcode-primary-button" id="goToBarcodeGeneration">Go to Barcode Generation</button></div>
+  </section>
+</div>
+<div class="barcode-toast" id="barcodeToast" role="status" aria-live="polite" hidden></div>
