@@ -68,3 +68,23 @@ td { padding:12px 9px; border-top:1px solid #edf0f3; color:#344054; font-size:12
 @media (min-width:701px) and (max-width:1100px) { .header-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .product-grid,.rate-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (orientation:portrait) and (min-width:901px) { .purchase-content { padding:26px 20px 18px; } .purchase-layout { grid-template-columns:1fr; } .purchase-side-column { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto!important; transition:none!important; } }
+
+/* FAB-15 — horizontal layout across all Purchase Entry sections. */
+.purchase-layout,.purchase-main-column { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; }
+.header-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.purchase-line-grid { grid-template-columns:2fr 1.1fr 1.2fr 1fr .85fr 1fr 1fr auto; align-items:end; }
+.line-action { display:flex; align-items:end; }
+.table-card .table-scroll { width:100%; overflow-x:auto; }
+table { min-width:850px; }
+.bill-payment-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:20px; align-items:end; }
+.bill-summary-fields { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; align-items:end; }
+.summary-metric { display:flex; flex-direction:column; gap:7px; min-width:0; padding:10px 0; border-bottom:1px solid #edf0f3; }
+.summary-metric span { color:#667085; font-size:11px; }
+.summary-metric strong { color:#263247; font-size:14px; font-variant-numeric:tabular-nums; }
+.bill-summary-fields .net-total { grid-column:1/-1; display:flex; flex-direction:row; justify-content:space-between; padding-top:12px; border-top:1px solid #dfe4eb; }
+.payment-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.save-panel { display:flex; justify-content:flex-end; gap:8px; }
+@media (max-width:1200px) { .header-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .purchase-line-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } .bill-summary-fields { grid-template-columns:repeat(3,minmax(0,1fr)); } .payment-fields { grid-template-columns:1fr; } }
+@media (max-width:800px) { .bill-payment-grid { grid-template-columns:1fr; } .payment-fields { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:700px) { .header-grid,.purchase-line-grid,.bill-summary-fields,.payment-fields { grid-template-columns:1fr; } .purchase-content { padding:22px 14px 18px; } }
+@media (orientation:portrait) and (min-width:701px) { .header-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .purchase-line-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .bill-payment-grid { grid-template-columns:1fr; } .payment-fields { grid-template-columns:repeat(3,minmax(0,1fr)); } }
