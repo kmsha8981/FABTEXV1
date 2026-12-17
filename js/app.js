@@ -166,29 +166,46 @@
   }
 
 
+  let businessSetupLoadSequence = 0;
+
+  function loadBusinessSetupScript() {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.async = false;
+      script.src = new URL("./js/business-setup.js?load=" + Date.now(), document.baseURI).href;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Business Setup JavaScript could not be loaded."));
+      document.head.appendChild(script);
+    });
+  }
+
   async function loadBusinessSetup() {
+    const requestId = ++businessSetupLoadSequence;
     closeMenu();
     try {
-      const pageUrl = new URL("./modules/business-setup/business-setup.html", window.location.href);
+      const pageUrl = new URL("./modules/business-setup/business-setup.html", document.baseURI);
       const response = await fetch(pageUrl.href, { cache: "no-store" });
       if (!response.ok) throw new Error("Business Setup HTTP " + response.status);
       const markup = await response.text();
+      if (requestId !== businessSetupLoadSequence) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const businessContent = page.querySelector(".business-setup-content");
       if (!businessContent) throw new Error("Business Setup content container is missing.");
+
       content.innerHTML = businessContent.innerHTML;
       setScreenClass("business-setup-content");
       section.textContent = "Business Setup";
       navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Business Setup";
         item.classList.toggle("active", active);
-        if (active) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current");
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
       });
-      const script = document.createElement("script");
-      script.src = new URL("./js/business-setup.js?load=" + Date.now(), window.location.href).href;
-      script.onerror = () => console.error("FABTEX Business Setup script failed:", script.src);
-      document.body.appendChild(script);
+
+      await loadBusinessSetupScript();
+      if (requestId !== businessSetupLoadSequence) return;
     } catch (error) {
+      if (requestId !== businessSetupLoadSequence) return;
       console.error("FABTEX Business Setup load failed:", error);
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>' + String(error && error.message ? error.message : "Unable to load Business Setup.") + '</p><button type="button" class="retry-business-setup">Retry</button></div>';
