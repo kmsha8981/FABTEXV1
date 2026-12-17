@@ -13,7 +13,7 @@
 .supplier-form { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
 .supplier-field { display:flex; min-width:0; flex-direction:column; gap:7px; color:#46536a; font-size:11px; font-weight:650; }
 .supplier-field span em,.supplier-required-note em { color:#d34d4d; font-style:normal; }
-.supplier-field input,.supplier-field textarea,.supplier-filters input,.supplier-filters select { width:100%; min-width:0; min-height:42px; padding:10px 12px; border:1px solid #dfe5ee; border-radius:8px; outline:none; color:#263248; background:#fff; font:500 12px/1.4 inherit; }
+.supplier-field input,.supplier-field textarea,.supplier-filters input,.supplier-filters select { width:100%; min-width:0; min-height:42px; padding:10px 12px; border:1px solid #dfe5ee; border-radius:8px; outline:none; color:#263248; background:#fff; font:inherit; font-size:12px; font-weight:500; }
 .supplier-field textarea { min-height:66px; resize:vertical; }
 .supplier-field input::placeholder,.supplier-field textarea::placeholder,.supplier-filters input::placeholder { color:#a0a9b8; font-weight:400; }
 .supplier-field input:focus,.supplier-field textarea:focus,.supplier-filters input:focus,.supplier-filters select:focus { border-color:#8aa6e8; box-shadow:0 0 0 3px rgba(49,95,203,.09); }
