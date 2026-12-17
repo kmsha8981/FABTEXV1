@@ -152,7 +152,7 @@
       const page = new DOMParser().parseFromString(markup, "text/html");
       const barcodeContent = page.querySelector(".barcode-content");
       if (!barcodeContent) throw new Error("Barcode Management content was not found.");
-      content.innerHTML = barcodeContent.outerHTML;
+      content.innerHTML = barcodeContent.innerHTML;
       content.classList.add("barcode-content");
       content.classList.remove("purchase-content");
       section.textContent = screen;
