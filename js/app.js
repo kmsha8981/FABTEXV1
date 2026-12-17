@@ -52,13 +52,13 @@
   const backdrop = document.getElementById("sidebarBackdrop");
   const menuToggle = document.getElementById("menuToggle");
 
-  function makeNavItem(item, nested = false) {
+  function makeNavItem(item, nested = false, selectable = true) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "nav-item" + (nested ? " nested-item" : "");
     button.dataset.label = item.label;
     button.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
-    button.addEventListener("click", () => selectItem(item.label));
+    if (selectable) button.addEventListener("click", () => selectItem(item.label));
     return button;
   }
 
@@ -74,7 +74,7 @@
     items.className = "group-items";
     group.items.forEach((item) => {
       if (item.children) {
-        const parent = makeNavItem(item);
+        const parent = makeNavItem(item, false, false);
         parent.classList.add("nav-parent");
         parent.setAttribute("aria-expanded", "false");
         const children = document.createElement("div");
