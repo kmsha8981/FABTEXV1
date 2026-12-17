@@ -75,11 +75,21 @@
     group.items.forEach((item) => {
       if (item.children) {
         const parent = makeNavItem(item);
-        items.appendChild(parent);
+        parent.classList.add("nav-parent");
+        parent.setAttribute("aria-expanded", "false");
         const children = document.createElement("div");
         children.className = "subnav";
+        children.id = "subnav-" + item.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        children.hidden = true;
+        parent.setAttribute("aria-controls", children.id);
+        parent.insertAdjacentHTML("beforeend", '<span class="nav-parent-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>');
+        parent.addEventListener("click", () => {
+          const expanded = parent.getAttribute("aria-expanded") === "true";
+          parent.setAttribute("aria-expanded", String(!expanded));
+          children.hidden = expanded;
+        });
         item.children.forEach((child) => children.appendChild(makeNavItem({ label: child, icon: "report" }, true)));
-        items.appendChild(children);
+        items.append(parent, children);
       } else {
         items.appendChild(makeNavItem(item));
       }
