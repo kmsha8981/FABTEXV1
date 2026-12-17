@@ -71,6 +71,8 @@
       });
     } else if (isBarcodeManagement) {
       button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
+    } else if (isSupplierManagement) {
+      button.addEventListener("click", loadSupplierManagement);
     } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
@@ -157,7 +159,7 @@
   async function loadSupplierManagement() {
     closeMenu();
     try {
-      const response = await fetch("modules/business-setup/supplier-management.html");
+      const response = await fetch("modules/business-setup/business-setup.html");
       if (!response.ok) throw new Error("Unable to load Supplier Management.");
       const markup = await response.text();
       const page = new DOMParser().parseFromString(markup, "text/html");
