@@ -92,3 +92,10 @@
 .business-setup-section-heading h2{margin:0;color:#202b40;font-size:19px;letter-spacing:-.25px}
 .business-setup-section-heading p{margin:0;color:#778196;font-size:12px}
 @media(max-width:760px){.business-setup-section{margin-bottom:22px;padding-bottom:20px}.business-setup-section-heading h2{font-size:17px}}
+
+/* Business Setup switch tabs — same tab interaction pattern as Barcode Management */
+.business-setup-switch{display:flex;gap:7px;margin:0 0 22px;padding:6px;border:1px solid #e7ebf2;border-radius:12px;background:#fff}
+.business-setup-switch-tab{min-height:42px;padding:0 20px;border:0;border-radius:8px;color:#667188;background:transparent;font-size:12px;font-weight:750;cursor:pointer;touch-action:manipulation}
+.business-setup-switch-tab.is-active{color:#315fcb;background:#edf3ff}
+.business-setup-section[hidden]{display:none!important}
+@media(max-width:600px){.business-setup-switch{display:grid;grid-template-columns:1fr 1fr}.business-setup-switch-tab{padding:0 8px;font-size:11px}}
