@@ -23,7 +23,7 @@
       <button type="button" class="business-submodule-tab is-active" data-business-module="supplier">Supplier Management</button>
       <button type="button" class="business-submodule-tab" data-business-module="product">Product Master</button>
     </nav>
-    <section class="business-submodule-panel" data-business-panel="supplier">
+    <section class="business-submodule-panel supplier-content" data-business-panel="supplier">
     <section class="supplier-card supplier-form-card" aria-labelledby="supplier-form-title">
       <div class="supplier-card-heading">
         <div>
@@ -117,14 +117,12 @@
       <p class="supplier-ui-note">Static UI preview — supplier actions and data storage are not enabled in this stage.</p>
     </section>
 
-
     </section>
     <section class="business-submodule-panel product-master-content" data-business-panel="product" hidden>
       <div class="product-master-heading"><div><p class="supplier-section-kicker">BUSINESS SETUP / PRODUCT MASTER</p><h2>Product Master</h2><p class="page-description">Maintain the five independent master lists.</p></div><div class="supplier-heading-mark" aria-hidden="true">PM</div></div>
-      <div class="product-master-mark" aria-hidden="true">PM</div>
-    </div>
 
-    <div class="product-master-tabs" role="tablist" aria-label="Product Master lists">
+
+      <div class="product-master-tabs" role="tablist" aria-label="Product Master lists">
       <input type="radio" name="product-master-view" id="pm-product" checked>
       <label for="pm-product" role="tab" aria-controls="panel-product">Product</label>
       <input type="radio" name="product-master-view" id="pm-category">
