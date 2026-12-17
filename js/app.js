@@ -202,6 +202,13 @@
         else item.removeAttribute("aria-current");
       });
 
+      // The .content element is reused across module navigation. Clear initialization
+      // guards before loading fresh Business Setup markup so its listeners and DB
+      // connection are initialized for the newly-created DOM on every visit.
+      delete content.dataset.productListsReady;
+      delete content.dataset.setupSwitchReady;
+      delete content.dataset.productMasterJsReady;
+
       await loadBusinessSetupScript();
       if (requestId !== businessSetupLoadSequence) return;
     } catch (error) {
