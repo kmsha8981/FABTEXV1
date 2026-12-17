@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
-  <title>Purchase Entry | FABTEX ERP</title>
+  <title>Purchase Management | FABTEX ERP</title>
   <link rel="stylesheet" href="../../css/styles.css">
   <link rel="stylesheet" href="../../css/purchase-entry.css">
 </head>
@@ -35,59 +35,84 @@
       <div class="sidebar-footer"><span class="status-dot"></span><span>Workspace ready</span><span class="version">FABTEX</span></div>
     </aside>
     <main class="main-area">
-      <header class="topbar"><div class="breadcrumb"><span>Operations</span><span class="breadcrumb-separator">/</span><strong>Purchase Management</strong><span class="breadcrumb-separator">/</span><strong>Purchase Entry</strong></div><div class="topbar-right"><span class="environment-label">ERP WORKSPACE</span><div class="avatar">M</div></div></header>
+      <header class="topbar"><div class="breadcrumb"><span>Operations</span><span class="breadcrumb-separator">/</span><strong>Purchase Management</strong></div><div class="topbar-right"><span class="environment-label">ERP WORKSPACE</span><div class="avatar">M</div></div></header>
       <section class="content purchase-content">
-        <div class="purchase-heading"><div><p class="eyebrow">OPERATIONS / PURCHASE MANAGEMENT</p><h1>Purchase Entry</h1><p class="page-description">Create and manage supplier purchase transactions.</p></div><div class="entry-status"><span class="status-dot"></span> New Entry</div></div>
-        <div class="purchase-layout">
-          <div class="purchase-main-column">
-            <section class="form-card">
-              
-              <div class="field-grid header-grid">
-                <label>PO Number<input type="text" placeholder="Auto-generated PO number" readonly></label>
-                <label>Purchase Date<input type="date"></label>
-                <label>Supplier Name<input type="text" placeholder="Select supplier"></label>
-                <label>Supplier Invoice No.<input type="text" placeholder="Enter supplier invoice number"></label>
-                <label>Supplier Invoice Date<input type="date"></label>
-              </div>
-            </section>
-            <section class="form-card">
-              
-              <div class="field-grid purchase-line-grid">
-                <label>Product<input type="text" placeholder="Select product"></label>
-                <label>Category<input type="text" placeholder="Category" readonly></label>
-                <label>Generic Code<input type="text" placeholder="Generic code" readonly></label>
-                <label>Quantity<input type="number" min="0" step="0.001" placeholder="0.000"></label>
-                <label>Unit<input type="text" placeholder="Select unit"></label>
-                <label>Purchase Rate<input type="number" min="0" step="0.01" placeholder="0.00"></label>
-                <label>Item Amount<input type="text" placeholder="0.00" readonly></label>
-                <div class="line-action"><button type="button" class="small-primary">＋ Add Item</button></div>
-              </div>
-            </section>
-            <section class="form-card table-card">
-              
-              <div class="table-scroll"><table><thead><tr><th>No.</th><th>Product</th><th>Category</th><th>Generic Code</th><th>Quantity</th><th>Unit</th><th>Purchase Rate</th><th>Item Amount</th><th>Action</th></tr></thead><tbody><tr class="empty-row"><td colspan="9">No items added. Enter a purchase line and use Add Item.</td></tr></tbody></table></div>
-            </section>
-            <section class="form-card bill-payment-card">
-              <div class="section-heading"><span class="section-number">04</span><div><h2>Bill Summary &amp; Payment Details</h2><p>Bill totals, bill discount and payment information</p></div></div>
-              <div class="bill-payment-grid">
-                <div class="bill-summary-fields">
-                  <div class="summary-metric"><span>Total Items</span><strong>0</strong></div>
-                  <div class="summary-metric"><span>Total Quantity</span><strong>0.000</strong></div>
-                  <div class="summary-metric"><span>Gross Amount</span><strong>₹ 0.00</strong></div>
-                  <label>Bill Discount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
-                  <div class="net-total"><span>Net Bill Amount</span><strong>₹ 0.00</strong></div>
-                </div>
-                <div class="payment-fields">
-                  <label>Payment Mode<input type="text" placeholder="Select payment mode"></label>
-                  <label>Paid Amount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
-                  <label>Balance Amount<input type="text" placeholder="0.00" readonly></label>
-                </div>
-              </div>
-            </section>
-            <div class="save-panel"><button type="button" class="save-button">Save</button></div>
-          </div>
+        <div class="purchase-heading"><div><p class="eyebrow">OPERATIONS / PURCHASE MANAGEMENT</p><h1>Purchase Management</h1><p class="page-description">Create purchases and review purchase transactions.</p></div><div class="entry-status"><span class="status-dot"></span> Workspace</div></div>
+
+        <div class="purchase-tab-control" role="tablist" aria-label="Purchase Management">
+          <input type="radio" name="purchase-view" id="purchase-entry-tab" checked>
+          <label for="purchase-entry-tab" role="tab" aria-controls="purchase-entry-panel">Purchase Entry</label>
+          <input type="radio" name="purchase-view" id="purchase-transaction-tab">
+          <label for="purchase-transaction-tab" role="tab" aria-controls="purchase-transaction-panel">Purchase Transaction</label>
         </div>
-        <footer class="content-footer">FABTEX ERP <span>•</span> Purchase Entry</footer>
+
+        <section class="purchase-tab-panel purchase-entry-panel" id="purchase-entry-panel" role="tabpanel" aria-labelledby="purchase-entry-tab">
+          <div class="purchase-layout">
+            <div class="purchase-main-column">
+              <section class="form-card">
+                <div class="field-grid header-grid">
+                  <label>PO Number<input type="text" placeholder="Auto-generated PO number" readonly></label>
+                  <label>Purchase Date<input type="date"></label>
+                  <label>Supplier Name<input type="text" placeholder="Select supplier"></label>
+                  <label>Supplier Invoice No.<input type="text" placeholder="Enter supplier invoice number"></label>
+                  <label>Supplier Invoice Date<input type="date"></label>
+                </div>
+              </section>
+              <section class="form-card">
+                <div class="field-grid purchase-line-grid">
+                  <label>Product<input type="text" placeholder="Select product"></label>
+                  <label>Category<input type="text" placeholder="Category" readonly></label>
+                  <label>Generic Code<input type="text" placeholder="Generic code" readonly></label>
+                  <label>Quantity<input type="number" min="0" step="0.001" placeholder="0.000"></label>
+                  <label>Unit<input type="text" placeholder="Select unit"></label>
+                  <label>Purchase Rate<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+                  <label>Item Amount<input type="text" placeholder="0.00" readonly></label>
+                  <div class="line-action"><button type="button" class="small-primary">＋ Add Item</button></div>
+                </div>
+              </section>
+              <section class="form-card table-card">
+                <div class="table-scroll"><table><thead><tr><th>No.</th><th>Product</th><th>Category</th><th>Generic Code</th><th>Quantity</th><th>Unit</th><th>Purchase Rate</th><th>Item Amount</th><th>Action</th></tr></thead><tbody><tr class="empty-row"><td colspan="9">No items added. Enter a purchase line and use Add Item.</td></tr></tbody></table></div>
+              </section>
+              <section class="form-card bill-payment-card">
+                <div class="section-heading"><span class="section-number">04</span><div><h2>Bill Summary &amp; Payment Details</h2><p>Bill totals, bill discount and payment information</p></div></div>
+                <div class="bill-payment-grid">
+                  <div class="bill-summary-fields">
+                    <div class="summary-metric"><span>Total Items</span><strong>0</strong></div>
+                    <div class="summary-metric"><span>Total Quantity</span><strong>0.000</strong></div>
+                    <div class="summary-metric"><span>Gross Amount</span><strong>₹ 0.00</strong></div>
+                    <label>Bill Discount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+                    <div class="net-total"><span>Net Bill Amount</span><strong>₹ 0.00</strong></div>
+                  </div>
+                  <div class="payment-fields">
+                    <label>Payment Mode<input type="text" placeholder="Select payment mode"></label>
+                    <label>Paid Amount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
+                    <label>Balance Amount<input type="text" placeholder="0.00" readonly></label>
+                  </div>
+                </div>
+              </section>
+              <div class="save-panel"><button type="button" class="save-button">Save</button></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="purchase-tab-panel purchase-transaction-panel" id="purchase-transaction-panel" role="tabpanel" aria-labelledby="purchase-transaction-tab" hidden>
+          <section class="transaction-filter-panel">
+            <div class="transaction-filter-grid">
+              <label>Search<input type="search" placeholder="PO number, supplier or invoice"></label>
+              <label>From Date<input type="date"></label>
+              <label>To Date<input type="date"></label>
+              <label>Supplier<input type="search" placeholder="Select supplier"></label>
+              <button type="button" class="transaction-filter-button">Search</button>
+              <button type="button" class="transaction-reset-button">Reset</button>
+            </div>
+          </section>
+          <section class="transaction-results">
+            <div class="transaction-results-heading"><div><h2>Purchase Records</h2><p>Transaction history</p></div><span class="transaction-count">0 Records</span></div>
+            <template id="purchase-transaction-row-template"><tr><td data-field="poNumber"></td><td data-field="purchaseDate"></td><td data-field="supplierName"></td><td data-field="supplierInvoiceNo"></td><td data-field="totalItems"></td><td data-field="netBillAmount"></td><td data-field="paidAmount"></td><td data-field="balanceAmount"></td><td class="transaction-row-actions"><button type="button" class="row-action-button edit-row-action" data-action="edit">Edit</button><button type="button" class="row-action-button delete-row-action" data-action="delete">Delete</button></td></tr></template>
+            <div class="table-scroll"><table><thead><tr><th>PO Number</th><th>Purchase Date</th><th>Supplier Name</th><th>Supplier Invoice No.</th><th>Total Items</th><th>Net Bill Amount</th><th>Paid Amount</th><th>Balance Amount</th><th>Actions</th></tr></thead><tbody><tr class="empty-row"><td colspan="9">No purchase transactions found.</td></tr></tbody></table></div>
+          </section>
+        </section>
+        <footer class="content-footer">FABTEX ERP <span>•</span> Purchase Management</footer>
       </section>
     </main>
   </div>
