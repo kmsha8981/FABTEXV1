@@ -170,7 +170,7 @@
   async function loadBusinessSetup(selectedModule = "Supplier Management") {
     closeMenu();
     try {
-      const response = await fetch("modules/business-setup/business-setup.html");
+      const response = await fetch(new URL("modules/business-setup/business-setup.html", document.baseURI).href, { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load Business Setup.");
       const markup = await response.text();
       const page = new DOMParser().parseFromString(markup, "text/html");
@@ -191,7 +191,7 @@
         });
       };
       const script = document.createElement("script");
-      script.src = "js/business-setup.js?load=" + Date.now();
+      script.src = new URL("js/business-setup.js?load=" + Date.now(), document.baseURI).href;
       script.onload = activateModule;
       script.onerror = () => {
         content.innerHTML = '<div class="placeholder-panel"><h2>Business Setup unavailable</h2><p>Unable to initialize Business Setup. Please refresh and try again.</p></div>';
