@@ -167,22 +167,16 @@
 
 
   let businessSetupLoadSequence = 0;
-  let businessSetupScriptPromise = null;
 
   function loadBusinessSetupScript() {
-    if (!businessSetupScriptPromise) {
-      businessSetupScriptPromise = new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = new URL("./js/business-setup.js", document.baseURI).href;
-        script.onload = () => resolve();
-        script.onerror = () => {
-          businessSetupScriptPromise = null;
-          reject(new Error("Business Setup JavaScript could not be loaded."));
-        };
-        document.head.appendChild(script);
-      });
-    }
-    return businessSetupScriptPromise;
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.async = false;
+      script.src = new URL("./js/business-setup.js?load=" + Date.now(), document.baseURI).href;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Business Setup JavaScript could not be loaded."));
+      document.head.appendChild(script);
+    });
   }
 
   async function loadBusinessSetup() {
@@ -210,11 +204,6 @@
 
       await loadBusinessSetupScript();
       if (requestId !== businessSetupLoadSequence) return;
-      // The shared script binds to the newly injected Business Setup DOM after it is present.
-      // Re-run the script's idempotent initializers for each newly-created content root.
-      const initializer = document.createElement("script");
-      initializer.textContent = "void 0;";
-      document.head.appendChild(initializer);
     } catch (error) {
       if (requestId !== businessSetupLoadSequence) return;
       console.error("FABTEX Business Setup load failed:", error);
