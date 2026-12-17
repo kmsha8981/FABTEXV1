@@ -423,4 +423,3 @@
     panels.forEach(panel => { panel.hidden = panel.dataset.businessSection !== selected; });
   }));
 })();
-
