@@ -32,7 +32,7 @@
       { label: "Inventory Management", icon: "inventory" },
       { label: "Finance Management", icon: "finance" }
     ]},
-    { type: "link", label: "Business Setup", icon: "building" },
+    { type: "group", label: "Business Setup", icon: "building", items: [\n      { label: "Supplier Management", icon: "building" }\n    ] },
     { type: "group", label: "Insights", icon: "insights", items: [
       { label: "Reports & Analytics", icon: "chart" }
     ]},
@@ -54,7 +54,7 @@
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
-    const isBarcodeManagement = item.label === "Barcode Management";
+    const isBarcodeManagement = item.label === "Barcode Management";\n    const isSupplierManagement = item.label === "Supplier Management";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -150,6 +150,31 @@
       });
     } catch (error) {
       content.innerHTML = '<div class="placeholder-panel"><h2>Purchase Entry unavailable</h2><p>Unable to load the Purchase Entry screen. Please try again.</p></div>';
+    }
+  }
+
+
+  async function loadSupplierManagement() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/business-setup/supplier-management.html");
+      if (!response.ok) throw new Error("Unable to load Supplier Management.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const supplierContent = page.querySelector(".supplier-content");
+      if (!supplierContent) throw new Error("Supplier Management content was not found.");
+      content.innerHTML = supplierContent.innerHTML;
+      content.classList.remove("purchase-content", "barcode-content", "supplier-content");
+      content.classList.add("supplier-content");
+      section.textContent = "Supplier Management";
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
+        const active = item.dataset.label === "Supplier Management";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+    } catch (error) {
+      content.innerHTML = '<div class="placeholder-panel"><h2>Supplier Management unavailable</h2><p>Unable to load the Supplier Management screen. Please try again.</p></div>';
     }
   }
 
