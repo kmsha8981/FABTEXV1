@@ -167,6 +167,8 @@
 
 
   let businessSetupLoadSequence = 0;
+  // FAB-6: retain the last Business Setup section while navigating between modules.
+  let lastBusinessSetupView = "supplier";
 
   function loadBusinessSetupScript() {
     return new Promise((resolve, reject) => {
@@ -211,6 +213,19 @@
 
       await loadBusinessSetupScript();
       if (requestId !== businessSetupLoadSequence) return;
+
+      // The shared content node is rebuilt on every visit. Reattach the state
+      // tracker to the newly-created tabs, then restore the last selected view.
+      const setupTabs = [...content.querySelectorAll("[data-setup-view]")];
+      setupTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          lastBusinessSetupView = tab.dataset.setupView;
+        });
+      });
+      const rememberedTab = setupTabs.find(tab => tab.dataset.setupView === lastBusinessSetupView);
+      if (rememberedTab && !rememberedTab.classList.contains("is-active")) {
+        rememberedTab.click();
+      }
     } catch (error) {
       if (requestId !== businessSetupLoadSequence) return;
       console.error("FABTEX Business Setup load failed:", error);
