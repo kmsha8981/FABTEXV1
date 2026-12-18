@@ -20,7 +20,7 @@
   const note = root.querySelector(".supplier-ui-note");
 
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const SUPPLIERS_STORE = "suppliers";
   const METADATA_STORE = "app_metadata";
   const state = { suppliers: [], editingId: null, db: null, busy: false };
@@ -63,14 +63,30 @@
       const request = indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = event => {
         const db = request.result;
+        const transaction = request.transaction;
+        let supplierStore;
         if (!db.objectStoreNames.contains(SUPPLIERS_STORE)) {
-          const store = db.createObjectStore(SUPPLIERS_STORE, { keyPath: "supplierId" });
-          store.createIndex("supplierName", "supplierName", { unique: false });
-          store.createIndex("normalizedName", "normalizedName", { unique: true });
-          store.createIndex("status", "status", { unique: false });
+          supplierStore = db.createObjectStore(SUPPLIERS_STORE, { keyPath: "supplierId" });
+        } else {
+          supplierStore = transaction.objectStore(SUPPLIERS_STORE);
+          if (supplierStore.keyPath !== "supplierId") {
+            transaction.abort();
+            return;
+          }
+        }
+        if (!supplierStore.indexNames.contains("supplierName")) {
+          supplierStore.createIndex("supplierName", "supplierName", { unique: false });
+        }
+        if (!supplierStore.indexNames.contains("normalizedName")) {
+          supplierStore.createIndex("normalizedName", "normalizedName", { unique: true });
+        }
+        if (!supplierStore.indexNames.contains("status")) {
+          supplierStore.createIndex("status", "status", { unique: false });
         }
         if (!db.objectStoreNames.contains(METADATA_STORE)) {
           db.createObjectStore(METADATA_STORE, { keyPath: "key" });
+        } else if (transaction.objectStore(METADATA_STORE).keyPath !== "key") {
+          transaction.abort();
         }
       };
       request.onsuccess = () => {
