@@ -107,7 +107,7 @@
     if (po && !po.value) po.value = "PO#1000";
   };
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const SUPPLIERS_STORE = "suppliers";
   const METADATA_STORE = "app_metadata";
 
@@ -224,7 +224,7 @@
       // Purchase Entry must never create an empty FABTEX_DB. Supplier Master owns
       // initialization of the suppliers and app_metadata stores.
       try { request.transaction.abort(); } catch (_) {}
-      reject(new Error("Supplier Master database is not initialized on this device. Open Business Setup → Supplier Master, then return to Purchase Entry. No database schema changes were made."));
+      reject(new Error("Supplier Master must initialize or repair the local database first. Open Business Setup → Supplier Management, then return to Purchase Entry. No database schema changes were made by Purchase Entry."));
     };
     request.onsuccess = () => {
       purchaseDb = request.result;
