@@ -220,6 +220,12 @@
   const openPurchaseDatabase = () => new Promise((resolve, reject) => {
     if (!("indexedDB" in window)) return reject(new Error("IndexedDB is not available."));
     const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      // Purchase Entry must never create an empty FABTEX_DB. Supplier Master owns
+      // initialization of the suppliers and app_metadata stores.
+      try { request.transaction.abort(); } catch (_) {}
+      reject(new Error("Supplier Master database is not initialized on this device. Open Business Setup → Supplier Master, then return to Purchase Entry. No database schema changes were made."));
+    };
     request.onsuccess = () => {
       purchaseDb = request.result;
       purchaseDb.onversionchange = () => purchaseDb.close();
