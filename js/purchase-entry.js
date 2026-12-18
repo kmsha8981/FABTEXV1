@@ -38,7 +38,7 @@
     product: val("Product"), category: val("Category"), genericCode: val("Generic Code"),
     quantity: number(val("Quantity")), unit: val("Unit"), rate: number(val("Purchase Rate"))
   });
-  const clearLine = () => ["Product","Quantity","Unit","Purchase Rate"].forEach(name => set(name, ""));
+  const clearLine = () => { ["Product","Category","Quantity","Unit","Purchase Rate"].forEach(name => set(name, "")); clearHistoricalMasterOptions(); };
   const updateLineAmount = () => {
     const amount = number(val("Quantity")) * number(val("Purchase Rate"));
     set("Item Amount", money(amount));
@@ -65,7 +65,7 @@
       });
       const action = document.createElement("td");
       const edit = document.createElement("button"); edit.type = "button"; edit.className = "row-action-button"; edit.textContent = "Edit";
-      edit.addEventListener("click", () => { state.editingItem = index; set("Product",item.product); set("Category",item.category); set("Generic Code",item.genericCode); set("Quantity",item.quantity); set("Unit",item.unit); set("Purchase Rate",item.rate); updateLineAmount(); addItemButton.textContent = "Update Item"; });
+      edit.addEventListener("click", () => { state.editingItem = index; clearHistoricalMasterOptions(); setMasterSelection("Product",item.product,true); setMasterSelection("Category",item.category,true); set("Generic Code",item.genericCode); set("Quantity",item.quantity); set("Unit",item.unit); set("Purchase Rate",item.rate); updateLineAmount(); addItemButton.textContent = "Update Item"; });
       const del = document.createElement("button"); del.type = "button"; del.className = "row-action-button delete-row-action"; del.textContent = "Delete";
       del.addEventListener("click", () => { if (confirmAction("Delete this purchase item?")) { state.items.splice(index,1); state.dirty=true; renderItems(); renderTotals(); } });
       action.append(edit, document.createTextNode(" "), del); row.append(action); itemBody.append(row);
@@ -110,6 +110,102 @@
   const DB_VERSION = 1;
   const SUPPLIERS_STORE = "suppliers";
   const METADATA_STORE = "app_metadata";
+
+  const PRODUCT_MASTER_DB = "FABTEX_PRODUCT_MASTER_DB";
+  const PRODUCT_MASTER_VERSION = 1;
+  const PRODUCT_MASTER_STORES = { Product: "products", Category: "categories" };
+  let productMasterDb = null;
+
+  const openExistingProductMasterDatabase = async () => {
+    if (!(window.indexedDB && typeof indexedDB.databases === "function")) {
+      throw new Error("This browser cannot safely verify whether Product Master exists. Open Product Master once, then return to Purchase Entry.");
+    }
+    const databases = await indexedDB.databases();
+    const existing = databases.find(database => database.name === PRODUCT_MASTER_DB);
+    if (!existing) throw new Error("Product Master has not been initialized on this device. Open Business Setup → Product Master, then return to Purchase Entry.");
+    if (existing.version !== PRODUCT_MASTER_VERSION) throw new Error("Product Master database version is not the expected version. No database changes were made.");
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(PRODUCT_MASTER_DB, PRODUCT_MASTER_VERSION);
+      request.onupgradeneeded = () => {
+        request.transaction.abort();
+        reject(new Error("Product Master requires a schema upgrade. Purchase Entry will not change its database."));
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        const required = Object.values(PRODUCT_MASTER_STORES);
+        if (required.some(store => !db.objectStoreNames.contains(store))) {
+          db.close();
+          reject(new Error("Product Master Product/Category stores are unavailable."));
+          return;
+        }
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
+      request.onerror = () => reject(request.error || new Error("Unable to open Product Master database."));
+      request.onblocked = () => reject(new Error("Product Master database is blocked by another open tab."));
+    });
+  };
+
+  const readActiveMasterRecords = async (storeName) => {
+    const tx = productMasterDb.transaction(storeName, "readonly");
+    const records = await requestResult(tx.objectStore(storeName).getAll());
+    await transactionDone(tx);
+    return records.filter(record => record.status === "Active" && String(record.name || "").trim())
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  };
+
+  const clearHistoricalMasterOptions = () => {
+    ["Product", "Category"].forEach(name => {
+      const select = field(name);
+      if (select) select.querySelectorAll('option[data-historical="true"]').forEach(option => option.remove());
+    });
+  };
+
+  const setMasterSelection = (name, value, preserveHistorical = false) => {
+    const select = field(name);
+    if (!select) return;
+    const target = String(value ?? "");
+    if (target && ![...select.options].some(option => option.value === target) && preserveHistorical) {
+      const option = new Option(target + " (Existing value)", target);
+      option.dataset.historical = "true";
+      select.add(option);
+    }
+    select.value = target;
+  };
+
+  const loadProductMasterDropdowns = async () => {
+    const productSelect = field("Product");
+    const categorySelect = field("Category");
+    if (!productSelect || !categorySelect) return;
+    productSelect.disabled = true;
+    categorySelect.disabled = true;
+    try {
+      productMasterDb = await openExistingProductMasterDatabase();
+      const [products, categories] = await Promise.all([
+        readActiveMasterRecords(PRODUCT_MASTER_STORES.Product),
+        readActiveMasterRecords(PRODUCT_MASTER_STORES.Category)
+      ]);
+      const populate = (select, records, placeholder) => {
+        const selected = select.value;
+        select.replaceChildren(new Option(placeholder, ""));
+        records.forEach(record => select.add(new Option(record.name, record.name)));
+        if (selected && [...select.options].some(option => option.value === selected)) select.value = selected;
+        select.disabled = false;
+      };
+      populate(productSelect, products, "Select product");
+      populate(categorySelect, categories, "Select category");
+      if (!products.length || !categories.length) {
+        const missing = !products.length && !categories.length ? "products or categories" : !products.length ? "products" : "categories";
+        notify("Product Master loaded. No active " + missing + " are available.", "error");
+      }
+    } catch (error) {
+      productSelect.replaceChildren(new Option("Product list unavailable", ""));
+      categorySelect.replaceChildren(new Option("Category list unavailable", ""));
+      productSelect.disabled = true;
+      categorySelect.disabled = true;
+      notify("Unable to load Product Master lists: " + error.message, "error");
+    }
+  };
   let purchaseDb = null;
   let poAllocation = Promise.resolve();
 
@@ -124,6 +220,12 @@
   const openPurchaseDatabase = () => new Promise((resolve, reject) => {
     if (!("indexedDB" in window)) return reject(new Error("IndexedDB is not available."));
     const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      // Purchase Entry must never create an empty FABTEX_DB. Supplier Master owns
+      // initialization of the suppliers and app_metadata stores.
+      try { request.transaction.abort(); } catch (_) {}
+      reject(new Error("Supplier Master database is not initialized on this device. Open Business Setup → Supplier Master, then return to Purchase Entry. No database schema changes were made."));
+    };
     request.onsuccess = () => {
       purchaseDb = request.result;
       purchaseDb.onversionchange = () => purchaseDb.close();
@@ -177,7 +279,7 @@
   const resetForm = (assignNewPo = true) => {
     ["Supplier Name","Supplier Invoice No.","Product","Quantity","Unit","Purchase Rate","Bill Discount","Payment Mode","Paid Amount"].forEach(name => set(name,""));
     set("Supplier Invoice Date", todayLocal());
-    set("Category",""); set("Generic Code",""); set("Item Amount",""); set("Balance Amount","");
+    set("Category",""); clearHistoricalMasterOptions(); set("Generic Code",""); set("Item Amount",""); set("Balance Amount","");
     state.items = []; state.editingItem = null; state.editingTransaction = null; state.dirty = false;
     addItemButton.textContent = "＋ Add Item";
     setHeaderDefaults();
@@ -244,6 +346,13 @@
     renderItems(); renderTotals();
   });
   ["Quantity","Purchase Rate"].forEach(name => field(name)?.addEventListener("input", updateLineAmount));
+
+  ["Product","Category"].forEach(name => field(name)?.addEventListener("change", () => {
+    const select = field(name);
+    if (select) select.querySelectorAll('option[data-historical="true"]').forEach(option => { if (option.value !== select.value) option.remove(); });
+    state.dirty = true;
+  }));
+
   ["Bill Discount","Paid Amount"].forEach(name => field(name)?.addEventListener("input", () => { state.dirty=true; renderTotals(); }));
   root.querySelectorAll(".purchase-tab-control input").forEach(input => input.addEventListener("change", () => {
     if (input.id === "purchase-transaction-tab") renderTransactions();
@@ -287,6 +396,7 @@
   setHeaderDefaults();
   openPurchaseDatabase().then(() => Promise.all([loadActiveSuppliers(), allocatePurchaseOrderNumber()]))
     .catch(error => notify("Purchase Entry database unavailable: " + error.message, "error"));
+  loadProductMasterDropdowns();
   field("Purchase Date")?.setAttribute("readonly", "readonly");
   field("Purchase Date")?.setAttribute("aria-readonly", "true");
   ["Supplier Name","Supplier Invoice No.","Supplier Invoice Date"].forEach(name => field(name)?.setAttribute("required", "required"));
