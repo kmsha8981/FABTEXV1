@@ -17,7 +17,7 @@
   const searchInput = root.querySelector('.transaction-filter-grid input[type="search"]');
   const dateInputs = root.querySelectorAll('.transaction-filter-grid input[type="date"]');
   const supplierSearch = root.querySelectorAll('.transaction-filter-grid input[type="search"]')[1];
-  const state = { items: [], transactions: [], editingItem: null, editingTransaction: null, dirty: false, sequence: 1 };
+  const state = { items: [], transactions: [], editingItem: null, editingTransaction: null, dirty: false, sequence: 1, nextLineSequence: 1 };
   const money = n => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0);
   const number = n => Number.isFinite(Number(n)) ? Number(n) : 0;
   const val = name => field(name)?.value?.trim() || "";
@@ -38,7 +38,32 @@
     product: val("Product"), category: val("Category"), genericCode: val("Generic Code"),
     quantity: number(val("Quantity")), unit: val("Unit"), rate: number(val("Purchase Rate"))
   });
-  const clearLine = () => { ["Product","Category","Quantity","Unit","Purchase Rate"].forEach(name => set(name, "")); clearHistoricalMasterOptions(); };
+  const buildGenericCode = (product, category, poNumber, lineNumber) => {
+    const initials = value => String(value || "").normalize("NFKD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+    const productCode = initials(product);
+    const categoryCode = initials(category);
+    const poDigits = String(poNumber || "").replace(/\D/g, "");
+    if (productCode.length !== 2) throw new Error("Product name must contain at least two English letters to create Generic Code.");
+    if (categoryCode.length !== 2) throw new Error("Category name must contain at least two English letters to create Generic Code.");
+    if (poDigits.length < 3) throw new Error("PO Number must contain at least three digits to create Generic Code.");
+    return productCode + categoryCode + poDigits.slice(-3) + "-" + String(lineNumber).padStart(3, "0");
+  };
+  const genericLineNumber = code => {
+    const match = String(code || "").match(/-(\d+)$/);
+    return match ? Number(match[1]) : 0;
+  };
+  const updateGenericCodePreview = () => {
+    const lineNumber = state.editingItem === null
+      ? state.nextLineSequence
+      : (genericLineNumber(state.items[state.editingItem]?.genericCode) || state.editingItem + 1);
+    try {
+      const product = val("Product"), category = val("Category"), poNumber = val("PO Number");
+      set("Generic Code", product && category && poNumber ? buildGenericCode(product, category, poNumber, lineNumber) : "");
+    } catch (_) {
+      set("Generic Code", "");
+    }
+  };
+  const clearLine = () => { ["Product","Category","Generic Code","Quantity","Unit","Purchase Rate"].forEach(name => set(name, "")); clearHistoricalMasterOptions(); };
   const updateLineAmount = () => {
     const amount = number(val("Quantity")) * number(val("Purchase Rate"));
     set("Item Amount", money(amount));
@@ -273,6 +298,7 @@
       await transactionDone(tx);
       const po = field("PO Number");
       if (po && !state.editingTransaction) po.value = "PO#" + nextNumber;
+      updateGenericCodePreview();
     }).catch(error => notify("Unable to allocate Purchase Order Number: " + error.message, "error"));
     return poAllocation;
   };
@@ -280,7 +306,7 @@
     ["Supplier Name","Supplier Invoice No.","Product","Quantity","Unit","Purchase Rate","Bill Discount","Payment Mode","Paid Amount"].forEach(name => set(name,""));
     set("Supplier Invoice Date", todayLocal());
     set("Category",""); clearHistoricalMasterOptions(); set("Generic Code",""); set("Item Amount",""); set("Balance Amount","");
-    state.items = []; state.editingItem = null; state.editingTransaction = null; state.dirty = false;
+    state.items = []; state.editingItem = null; state.editingTransaction = null; state.dirty = false; state.nextLineSequence = 1;
     addItemButton.textContent = "＋ Add Item";
     setHeaderDefaults();
     if (assignNewPo) allocatePurchaseOrderNumber();
@@ -324,7 +350,15 @@
     set("PO Number",tx.poNumber); set("Purchase Date",tx.purchaseDate); set("Supplier Name",tx.supplierName);
     set("Supplier Invoice No.",tx.invoice); set("Supplier Invoice Date",tx.invoiceDate);
     set("Bill Discount",tx.discount); set("Payment Mode",tx.paymentMode); set("Paid Amount",tx.paid);
-    state.items = tx.items.map(item => ({...item})); state.dirty=false;
+    state.items = tx.items.map((item, index) => {
+      const copy = {...item};
+      if (!copy.genericCode) {
+        try { copy.genericCode = buildGenericCode(copy.product, copy.category, tx.poNumber, index + 1); } catch (_) {}
+      }
+      return copy;
+    });
+    state.nextLineSequence = Math.max(1, ...state.items.map((item, index) => (genericLineNumber(item.genericCode) || index + 1) + 1));
+    state.dirty=false;
     renderItems(); renderTotals();
     root.querySelector("#purchase-entry-tab").checked=true;
     showTab("entry");
@@ -341,7 +375,21 @@
     if (!(item.quantity > 0)) { field("Quantity")?.focus(); notify("Quantity must be greater than zero.","error"); return; }
     if (!item.unit) { field("Unit")?.focus(); notify("Unit is required.","error"); return; }
     if (!(item.rate >= 0)) { field("Purchase Rate")?.focus(); notify("Enter a valid Purchase Rate.","error"); return; }
-    if (state.editingItem === null) state.items.push(item); else state.items[state.editingItem] = item;
+    const lineNumber = state.editingItem === null
+      ? state.nextLineSequence
+      : (genericLineNumber(state.items[state.editingItem]?.genericCode) || state.editingItem + 1);
+    try {
+      item.genericCode = buildGenericCode(item.product, item.category, val("PO Number"), lineNumber);
+    } catch (error) {
+      notify(error.message, "error");
+      return;
+    }
+    if (state.editingItem === null) {
+      state.items.push(item);
+      state.nextLineSequence = Math.max(state.nextLineSequence, lineNumber + 1);
+    } else {
+      state.items[state.editingItem] = item;
+    }
     state.editingItem=null; addItemButton.textContent="＋ Add Item"; clearLine(); set("Item Amount",""); state.dirty=true;
     renderItems(); renderTotals();
   });
@@ -351,6 +399,7 @@
     const select = field(name);
     if (select) select.querySelectorAll('option[data-historical="true"]').forEach(option => { if (option.value !== select.value) option.remove(); });
     state.dirty = true;
+    updateGenericCodePreview();
   }));
 
   ["Bill Discount","Paid Amount"].forEach(name => field(name)?.addEventListener("input", () => { state.dirty=true; renderTotals(); }));
@@ -394,6 +443,7 @@
     event.preventDefault(); event.returnValue="";
   });
   setHeaderDefaults();
+  updateGenericCodePreview();
   openPurchaseDatabase().then(() => Promise.all([loadActiveSuppliers(), allocatePurchaseOrderNumber()]))
     .catch(error => notify("Purchase Entry database unavailable: " + error.message, "error"));
   loadProductMasterDropdowns();
