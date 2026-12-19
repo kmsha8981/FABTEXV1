@@ -39,6 +39,29 @@
   if (!form || form.dataset.bound === "true") return;
   form.dataset.bound = "true";
 
+  // TEMPORARY FAB-12 runtime diagnostic. Remove after the Generic Code issue is resolved.
+  const runtimeDiagnostic = (() => {
+    const panel = document.createElement("section");
+    panel.id = "fab12RuntimeDiagnostic";
+    panel.setAttribute("aria-live", "polite");
+    panel.style.cssText = "margin:12px 0;padding:12px 14px;border:1px solid #d5a84b;border-radius:10px;background:#fffaf0;color:#332b1d;font:13px/1.45 system-ui,sans-serif";
+    panel.innerHTML = '<strong>Temporary Runtime Diagnostic · FAB-12</strong><p id="fab12RuntimeSummary" style="margin:6px 0">Initializing…</p><pre id="fab12RuntimeDetails" style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+    const heading = document.querySelector(".barcode-heading");
+    if (heading) heading.insertAdjacentElement("afterend", panel);
+    const checks = [];
+    const update = (stage, status, detail = "") => {
+      const entry = { stage, status, detail, at: new Date().toISOString() };
+      checks.push(entry);
+      const summary = document.getElementById("fab12RuntimeSummary");
+      const details = document.getElementById("fab12RuntimeDetails");
+      if (summary) summary.textContent = stage + ": " + status + (detail ? " — " + detail : "");
+      if (details) details.textContent = checks.map(item => item.stage + " [" + item.status + "]" + (item.detail ? " — " + item.detail : "")).join("\n");
+      window.FABTEX_FAB12_RUNTIME_DIAGNOSTIC = { generatedAt: new Date().toISOString(), checks: checks.slice() };
+    };
+    return { update, panel };
+  })();
+  runtimeDiagnostic.update("Barcode JavaScript initialization", "PASS", "Module script executed and form handlers are being initialized.");
+
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
   }
@@ -244,6 +267,7 @@
     const [records, balanceRows, purchases] = await Promise.all([
       readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
     ]);
+    runtimeDiagnostic.update("Barcode, balance and purchase store reads", "PASS", records.length + " barcode record(s), " + balanceRows.length + " balance row(s), " + purchases.length + " purchase transaction(s).");
     state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     balances = balanceRows;
     purchaseLines = normalizePurchaseLines(purchases);
@@ -672,5 +696,9 @@
     }
   });
   renderPreview(""); renderRows(); renderSelectedCodeRows(); changeScreen("generation");
-  loadBarcodeData().catch(error => toast("Barcode database unavailable: " + error.message, true));
+  loadBarcodeData().catch(error => {
+    runtimeDiagnostic.update("Barcode data initialization", "FAILED", error && error.message ? error.message : String(error));
+    console.error("FAB-12 Barcode Management runtime diagnostic:", error);
+    toast("Barcode database unavailable: " + error.message, true);
+  });
 })();
