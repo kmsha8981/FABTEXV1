@@ -1,24 +1,51 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FABTEX – Google Sheets Read-only Test</title><style>
-:root{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033}*{box-sizing:border-box}body{margin:0;padding:24px 14px}main{max-width:900px;margin:auto}.card{background:#fff;border:1px solid #dfe5ef;border-radius:14px;padding:20px}h1{font-size:23px}p{color:#58657a;line-height:1.5}label{display:block;font-weight:bold;margin:18px 0 7px}input{width:100%;min-height:46px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}button{margin-top:12px;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#174ea6;color:white;font-weight:bold}#status{margin-top:16px;padding:12px;border-radius:8px;background:#eef2f7;white-space:pre-wrap}#status.success{background:#e8f5ed;color:#17633a}#status.error{background:#fff0f0;color:#9b2525}.table-wrap{overflow-x:auto;margin-top:18px}table{border-collapse:collapse;width:100%;min-width:480px}th,td{border:1px solid #e1e6ef;padding:10px;text-align:left;font-size:14px}th{background:#f0f4fa}.note{font-size:13px}</style></head><body><main><section class="card">
-<h1>FABTEX – Google Sheets Read-only Test</h1><p>This isolated test page reads rows from the Google Sheets <strong>Products</strong> tab. It does not write to Google Sheets or modify FABTEX IndexedDB.</p>
-<label for="endpoint">Google Apps Script Web App URL</label><input id="endpoint" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
-<button id="testButton" type="button">Test Read-only Connection</button><div id="status" role="status" aria-live="polite">Not connected. Paste your Web App URL and run the test.</div><div class="table-wrap" id="results"></div>
-<p class="note"><strong>Safety:</strong> GET request only; no data is sent to the sheet. Use sample data only.</p></section></main>
-<script>
-(() => {
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FABTEX – Google Sheets Mapping Test</title>
+<style>
+:root{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033}*{box-sizing:border-box}body{margin:0;padding:22px 14px}main{max-width:1000px;margin:auto}.card{background:#fff;border:1px solid #dfe5ef;border-radius:14px;padding:20px;margin-bottom:16px}h1{font-size:23px;margin-top:0}h2{font-size:18px;margin:0 0 12px}p{color:#58657a;line-height:1.5}label{display:block;font-weight:bold;margin:18px 0 7px}input{width:100%;min-height:46px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}button{margin-top:12px;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#174ea6;color:white;font-weight:bold}button:disabled{opacity:.6}#status{margin-top:14px;padding:12px;border-radius:8px;background:#eef2f7}#status.success{background:#e8f5ed;color:#17633a}#status.error{background:#fff0f0;color:#9b2525}.note{font-size:13px}.table-wrap{overflow-x:auto;margin-top:14px}table{border-collapse:collapse;width:100%;min-width:570px}th,td{border:1px solid #e1e6ef;padding:10px;text-align:left;font-size:14px}th{background:#f0f4fa}.tag{font-weight:bold}.match{color:#17633a}.missing{color:#9b2525}.warn{color:#946200}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.stat{background:#f0f4fa;padding:10px 14px;border-radius:8px}
+</style></head><body><main>
+<section class="card"><h1>FABTEX – Google Sheets Product Mapping Test</h1>
+<p>Read-only comparison using temporary sample FABTEX master records. This page does not access or modify the actual FABTEX IndexedDB.</p>
+<label for="endpoint">Google Apps Script Web App URL</label><input id="endpoint" type="url" inputmode="url" value="https://script.google.com/macros/s/AKfycbwLS7PN3Ghn-imHSPcDjwcYl9vR22GxPbhh5-mT3OBlizuwHeVxCmIg7yjC04Qq39ZDxA/exec">
+<button id="testButton" type="button">Read & Compare Products</button><div id="status" role="status">Ready for read-only comparison.</div>
+</section>
+<section class="card"><h2>Temporary FABTEX Sample Master</h2><p class="note">Demonstration records only. They are not stored in FABTEX.</p><div class="table-wrap"><table><thead><tr><th>Product Name</th><th>Category</th><th>Purchase Rate</th></tr></thead><tbody><tr><td>Sample Shirt</td><td>Shirt</td><td>450</td></tr><tr><td>Sample Pant</td><td>Pant</td><td>650</td></tr></tbody></table></div></section>
+<section class="card"><h2>Matching Results</h2><div id="stats" class="stats"></div><div class="table-wrap" id="results">Run the comparison to see results.</div></section>
+</main><script>
+(()=>{
 "use strict";
-const input=document.getElementById("endpoint"),button=document.getElementById("testButton"),status=document.getElementById("status"),results=document.getElementById("results");let requestCounter=0;
-function showStatus(message,type){status.textContent=message;status.className=type||"";}
-function readProducts(endpoint){
-let url;try{url=new URL(String(endpoint||"").trim());}catch{throw new Error("Enter a valid Google Apps Script Web App URL.");}
-if(url.protocol!=="https:"||url.origin!=="https://script.google.com"||!/^\/macros\/s\/[^/]+\/exec$/.test(url.pathname)||url.search||url.hash)throw new Error("Only a standard https://script.google.com/macros/s/.../exec URL is allowed.");
-const callbackName="__fabtexSheetsCallback"+(++requestCounter),script=document.createElement("script");
-return new Promise((resolve,reject)=>{let settled=false,timeoutId;function cleanup(){if(timeoutId)clearTimeout(timeoutId);script.remove();try{delete window[callbackName];}catch{window[callbackName]=undefined;}}
-function fail(error){if(settled)return;settled=true;cleanup();reject(error);}
-window[callbackName]=payload=>{if(settled)return;settled=true;cleanup();if(!Array.isArray(payload)){reject(new Error("Unexpected response. Expected a JSON array from the Products sheet."));return;}resolve(payload);};
-url.searchParams.set("callback",callbackName);script.async=true;script.src=url.toString();script.onerror=()=>fail(new Error("Could not load the Google Apps Script response. Check deployment access and the Web App URL."));timeoutId=setTimeout(()=>fail(new Error("Request timed out. Check your connection and Apps Script deployment.")),15000);document.head.appendChild(script);});
+const endpoint=document.getElementById("endpoint"),button=document.getElementById("testButton"),status=document.getElementById("status"),results=document.getElementById("results"),stats=document.getElementById("stats");
+const sampleMaster=[{product:"Sample Shirt",category:"Shirt",purchaseRate:450},{product:"Sample Pant",category:"Pant",purchaseRate:650}];
+let serial=0;
+function normalize(v){return String(v??"").trim().normalize("NFKC").toLocaleLowerCase();}
+function readRows(value){
+let url;try{url=new URL(String(value||"").trim());}catch{throw Error("Enter a valid Apps Script Web App URL.");}
+if(url.protocol!=="https:"||url.origin!=="https://script.google.com"||!/^\\/macros\\/s\\/[^/]+\\/exec$/.test(url.pathname)||url.search||url.hash)throw Error("Invalid Apps Script Web App URL.");
+const callback="__fabtexMap"+(++serial),script=document.createElement("script");
+return new Promise((resolve,reject)=>{let done=false,timer;function clean(){clearTimeout(timer);script.remove();try{delete window[callback];}catch{window[callback]=undefined;}}
+function fail(e){if(done)return;done=true;clean();reject(e);}
+window[callback]=data=>{if(done)return;done=true;clean();if(!Array.isArray(data)){reject(Error("Unexpected response format."));return;}resolve(data);};
+url.searchParams.set("callback",callback);script.src=url.toString();script.async=true;script.onerror=()=>fail(Error("Could not load Apps Script response."));timer=setTimeout(()=>fail(Error("Request timed out.")),15000);document.head.appendChild(script);});
 }
-function renderTable(rows){results.replaceChildren();if(!rows.length){showStatus("Connected, but the sheet is empty.","success");return;}const table=document.createElement("table"),body=document.createElement("tbody");rows.forEach((row,rowIndex)=>{if(!Array.isArray(row))throw new Error("Invalid row format in JSON response.");const tr=document.createElement("tr");row.forEach(cell=>{const td=document.createElement(rowIndex===0?"th":"td");td.textContent=cell==null?"":String(cell);tr.appendChild(td);});body.appendChild(tr);});table.appendChild(body);results.appendChild(table);}
-button.addEventListener("click",async()=>{button.disabled=true;results.replaceChildren();showStatus("Connecting…","");try{const rows=await readProducts(input.value);renderTable(rows);showStatus("Connection successful. Read "+Math.max(rows.length-1,0)+" product row(s). No data was changed.","success");}catch(error){showStatus(error.message||"Connection failed.","error");}finally{button.disabled=false;}});
+function render(rows){
+const headerIndex=rows.findIndex(row=>Array.isArray(row)&&row.some(v=>normalize(v)==="product code")&&row.some(v=>normalize(v)==="product name")&&row.some(v=>normalize(v)==="category")&&row.some(v=>normalize(v)==="rate"));
+if(headerIndex<0)throw Error("Could not find a header row containing Product Code, Product Name, Category and Rate.");
+const headers=rows[headerIndex].map(v=>normalize(v));const ix={code:headers.indexOf("product code"),product:headers.indexOf("product name"),category:headers.indexOf("category"),rate:headers.indexOf("rate")};
+const data=rows.slice(headerIndex+1).filter(r=>Array.isArray(r)&&String(r[ix.product]??"").trim());
+let matched=0,missing=0,rateMismatch=0,categoryMismatch=0;
+const body=data.map(row=>{
+const product=String(row[ix.product]??"").trim(),category=String(row[ix.category]??"").trim(),rate=Number(row[ix.rate]);
+const found=sampleMaster.find(x=>normalize(x.product)===normalize(product));
+let result="Matched";
+if(!found){missing++;result="Missing Product";}
+else if(normalize(found.category)!==normalize(category)){categoryMismatch++;result="Category Mismatch";}
+else if(Number(found.purchaseRate)!==rate){rateMismatch++;result="Purchase Rate Mismatch";}
+else matched++;
+const tr=document.createElement("tr");[row[ix.code],product,category,row[ix.rate],found?found.product:"—",found?found.category:"—",found?found.purchaseRate:"—",result].forEach((v,i)=>{const td=document.createElement("td");td.textContent=String(v??"");if(i===7)td.className=result==="Matched"?"match":result==="Missing Product"?"missing":"warn";tr.appendChild(td);});return tr;
+});
+results.replaceChildren();const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
+["Sheet Code","Sheet Product","Sheet Category","Sheet Rate","Sample Master Product","Master Category","Master Purchase Rate","Result"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.appendChild(th);});thead.appendChild(hr);const tbody=document.createElement("tbody");body.forEach(r=>tbody.appendChild(r));table.append(thead,tbody);results.appendChild(table);
+stats.replaceChildren();[["Sheet Rows",data.length],["Matched",matched],["Missing",missing],["Category Mismatch",categoryMismatch],["Rate Mismatch",rateMismatch]].forEach(([k,v])=>{const d=document.createElement("div");d.className="stat";d.textContent=k+": "+v;stats.appendChild(d);});
+}
+button.addEventListener("click",async()=>{button.disabled=true;status.className="";status.textContent="Reading Google Sheets…";results.textContent="";stats.replaceChildren();try{const rows=await readRows(endpoint.value);render(rows);status.className="success";status.textContent="Read-only comparison completed. No Google Sheets or FABTEX data was changed.";}catch(e){status.className="error";status.textContent=e.message||"Comparison failed.";}finally{button.disabled=false;}});
 })();
 </script></body></html>
