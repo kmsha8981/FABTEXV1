@@ -1,11 +1,10 @@
+
 name: Deploy FABTEX to GitHub Pages
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches:
       - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,28 +17,27 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true)
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout merged main
+      - name: Checkout main branch
         uses: actions/checkout@v4
         with:
           ref: main
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
-      - name: Upload static site
+      - name: Upload FABTEX website
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy FABTEX to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
         with:
