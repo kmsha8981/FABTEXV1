@@ -53,7 +53,7 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
-  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content"];
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content"];
 
   function setScreenClass(screenClass = null) {
     content.classList.remove(...screenClasses);
@@ -63,6 +63,7 @@
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
     const isBarcodeManagement = item.label === "Barcode Management";
+    const isSalesManagement = item.label === "Sales Management";
     const isBusinessSetup = item.label === "Business Setup";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
@@ -80,6 +81,8 @@
       });
     } else if (isBarcodeManagement) {
       button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
+    } else if (isSalesManagement) {
+      button.addEventListener("click", () => loadSalesManagement());
     } else if (isBusinessSetup) {
       button.addEventListener("click", () => loadBusinessSetup());
     } else if (selectable) {
@@ -165,6 +168,37 @@
     }
   }
 
+
+  async function loadSalesManagement() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/sales/sales-management.html", { cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to load Sales Management.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const salesContent = page.querySelector(".sales-content");
+      if (!salesContent) throw new Error("Sales Management content was not found.");
+      content.innerHTML = salesContent.outerHTML;
+      setScreenClass("sales-content");
+      section.textContent = "Sales Management";
+      navRoot.querySelectorAll(".nav-item").forEach(item => {
+        const active = item.dataset.label === "Sales Management";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+      const script = document.createElement("script");
+      script.src = "js/sales-entry.js?load=" + Date.now();
+      script.onerror = () => {
+        content.insertAdjacentHTML("afterbegin", '<p class="sales-status is-error">Sales Entry functionality could not be loaded. Refresh and try again.</p>');
+      };
+      document.body.appendChild(script);
+    } catch (error) {
+      console.error("FABTEX Sales Management load failed:", error);
+      setScreenClass();
+      content.innerHTML = '<div class="placeholder-panel"><h2>Sales Management unavailable</h2><p>Unable to load Sales Management. Please try again.</p></div>';
+    }
+  }
 
   let businessSetupLoadSequence = 0;
   // FAB-6: retain the last Business Setup section while navigating between modules.
