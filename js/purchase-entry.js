@@ -265,12 +265,12 @@
   const allocatePurchaseOrderNumber = () => {
     poAllocation = poAllocation.then(async () => {
       if (!purchaseDb) await openPurchaseDatabase();
-      const tx = purchaseDb.transaction(METADATA_STORE, "readwrite");
-      const store = tx.objectStore(METADATA_STORE);
-      const counter = await requestResult(store.get("nextPurchaseOrderNumber"));
-      const nextNumber = Math.max(1000, Number(counter?.value) || 1000);
-      store.put({ key: "nextPurchaseOrderNumber", value: nextNumber + 1 });
+      // Reading the next number must not consume it. A page reload should
+      // continue showing the same unsaved PO number.
+      const tx = purchaseDb.transaction(METADATA_STORE, "readonly");
+      const counter = await requestResult(tx.objectStore(METADATA_STORE).get("nextPurchaseOrderNumber"));
       await transactionDone(tx);
+      const nextNumber = Math.max(1000, Number(counter?.value) || 1000);
       const po = field("PO Number");
       if (po && !state.editingTransaction) po.value = "PO#" + nextNumber;
       updateGenericCodePreview();
@@ -303,7 +303,7 @@
   };
   const persistPurchaseTransaction = transactionRecord => new Promise((resolve, reject) => {
     if (!purchaseDb) { reject(new Error("Shared FABTEX database is not ready.")); return; }
-    const names = ["purchase_transactions", "generic_code_balances", "barcode_records"];
+    const names = ["purchase_transactions", "generic_code_balances", "barcode_records", METADATA_STORE];
     if (names.some(name => !purchaseDb.objectStoreNames.contains(name))) {
       reject(new Error("Required Purchase/Generic Code database stores are missing."));
       return;
@@ -312,7 +312,8 @@
     const purchases = transaction.objectStore("purchase_transactions");
     const balances = transaction.objectStore("generic_code_balances");
     const barcodes = transaction.objectStore("barcode_records");
-    let oldRecord = null, allBalances = null, allBarcodes = null, completedReads = 0, failed = false;
+    const metadata = transaction.objectStore(METADATA_STORE);
+    let oldRecord = null, allBalances = null, allBarcodes = null, counterRecord = null, completedReads = 0, failed = false;
     const fail = error => {
       if (failed) return;
       failed = true;
@@ -320,9 +321,17 @@
       reject(error instanceof Error ? error : new Error("Unable to update purchase inventory."));
     };
     const apply = () => {
-      if (failed || ++completedReads !== 3) return;
+      if (failed || ++completedReads !== 4) return;
       try {
         const before = lineContributions(oldRecord);
+        if (!oldRecord) {
+          const nextNumber = Math.max(1000, Number(counterRecord?.value) || 1000);
+          const submittedNumber = Number(String(transactionRecord.poNumber || "").replace(/\\D/g, ""));
+          if (submittedNumber !== nextNumber) {
+            throw new Error("This Purchase No. is no longer current. Reload Purchase Entry to get the next available number.");
+          }
+          metadata.put({ key: "nextPurchaseOrderNumber", value: nextNumber + 1 });
+        }
         const after = lineContributions(transactionRecord);
         const codes = new Set([...before.keys(), ...after.keys()]);
         const balanceByCode = new Map(allBalances.map(item => [item.genericCode, item]));
@@ -365,6 +374,9 @@
     const barcodeRequest = barcodes.getAll();
     barcodeRequest.onsuccess = () => { allBarcodes = barcodeRequest.result || []; apply(); };
     barcodeRequest.onerror = () => fail(barcodeRequest.error);
+    const counterRequest = metadata.get("nextPurchaseOrderNumber");
+    counterRequest.onsuccess = () => { counterRecord = counterRequest.result || null; apply(); };
+    counterRequest.onerror = () => fail(counterRequest.error);
     transaction.oncomplete = () => { if (!failed) resolve(oldRecord); };
     transaction.onabort = transaction.onerror = () => {
       if (!failed) reject(transaction.error || new Error("Purchase transaction could not be saved."));
