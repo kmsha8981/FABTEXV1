@@ -158,8 +158,9 @@
     body.innerHTML = visible.length ? visible.map((r,i) => {
       const quantity = Number(r.quantity) || 1;
       const total = Number(r.amount) || Number(r.salesRate || 0) * quantity;
+      const checked = state.selectedIds.has(r.id) ? " checked" : "";
       return "<tr>" +
-        '<td class="barcode-check-column"><input type="checkbox" data-select-barcode="' + escapeHtml(r.id) + '" aria-label="Select barcode record"></td>' +
+        '<td class="barcode-check-column"><input type="checkbox" data-select-barcode="' + escapeHtml(r.id) + '"' + checked + ' aria-label="Select barcode record"></td>' +
         "<td>" + ((selectedPage - 1) * PAGE_SIZE + i + 1) + "</td>" +
         "<td>" + escapeHtml(r.reference) + "</td><td>" + escapeHtml(r.genericCode) + "</td>" +
         "<td>" + escapeHtml(r.product) + "</td><td>" + escapeHtml(r.category || "—") + "</td>" +
@@ -405,6 +406,9 @@
   form.addEventListener("submit", event => { event.preventDefault(); prepareBarcodeRecord("form"); });
   $("generateProductBarcode").addEventListener("click", () => {
     if (state.editingId) { toast("Use Generate & Save to update the selected barcode record.", true); return; }
+    state.generatedRecord = null;
+    $("printProductBarcode").hidden = true;
+    $("printProductBarcode").disabled = true;
     prepareBarcodeRecord("product");
   });
   $("printProductBarcode").addEventListener("click", () => {
