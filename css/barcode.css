@@ -5,3 +5,14 @@
 @media(orientation:portrait) and (min-width:701px){.barcode-form-layout{grid-template-columns:1fr}.barcode-form-side{grid-template-columns:minmax(0,1fr) minmax(240px,.7fr)}}
 @media(orientation:landscape) and (max-height:650px){.barcode-card{padding:15px}.barcode-preview{min-height:145px}.barcode-content{padding-top:24px}}
 @media(prefers-reduced-motion:reduce){.barcode-content *{scroll-behavior:auto!important;transition:none!important}}
+
+/* FAB-12 — Owner-approved eight-field Barcode Generation layout. */
+.barcode-fields-eight{grid-template-columns:repeat(8,minmax(0,1fr));gap:9px}
+.barcode-fields-eight label{gap:6px;font-size:10px}
+.barcode-fields-eight input,.barcode-fields-eight select{height:40px;padding:0 8px;font-size:10px}
+.barcode-selected-records{margin-top:0}
+.barcode-pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:12px;color:var(--muted);font-size:10px}
+.barcode-pagination .barcode-secondary-button{min-height:34px;padding:0 12px;font-size:10px}
+.barcode-pagination .barcode-secondary-button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:1100px){.barcode-fields-eight{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.barcode-fields-eight{grid-template-columns:repeat(2,minmax(0,1fr))}}
