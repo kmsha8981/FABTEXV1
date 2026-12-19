@@ -127,14 +127,14 @@
     select.value = selected;
   }
   async function loadMasterVariants() {
-        try {
+    try {
       const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
       activeSizes = sizes.filter(item => item.status === "Active");
       activeColours = colours.filter(item => item.status === "Active");
       populateVariantSelect("productSize", activeSizes, "Select Size");
       populateVariantSelect("productColour", activeColours, "Select Colour");
-          } catch (error) {
-            throw error;
+    } catch (error) {
+      throw error;
     }
   }
   async function rebuildMissingGenericCodeBalances() {
@@ -246,26 +246,22 @@
   }
 
   async function loadBarcodeData() {
-        try {
-      await openDatabase();
-          } catch (error) {
-            throw error;
-    }
+    await openDatabase();
 
-        let reconstruction;
-    try {
+    const reconstruction = await rebuildMissingGenericCodeBalances();
+    /*
       reconstruction = await rebuildMissingGenericCodeBalances();
           } catch (error) {
             throw error;
     }
 
-        let records, balanceRows, purchases;
+    let records, balanceRows, purchases;
     try {
       [records, balanceRows, purchases] = await Promise.all([
         readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
       ]);
-          } catch (error) {
-            throw error;
+    } catch (error) {
+      throw error;
     }
 
     state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
@@ -274,16 +270,12 @@
     
     await loadMasterVariants();
 
-        try {
-      renderGenericCodes();
-    } catch (error) {
-            throw error;
-    }
-        try {
+    renderGenericCodes();
+    try {
       renderRows();
       renderSelectedCodeRows();
-          } catch (error) {
-            throw error;
+    } catch (error) {
+      throw error;
     }
     if (reconstruction.skipped.length) {
       toast("Some legacy Generic Codes were skipped because their historical quantities need review.", true);
@@ -707,7 +699,7 @@
   });
     renderPreview(""); renderRows(); renderSelectedCodeRows(); changeScreen("generation");
     loadBarcodeData().catch(error => {
-        console.error("FAB-12 Barcode Management runtime diagnostic:", error);
+        console.error("FABTEX Barcode Management initialization failed:", error);
     toast("Barcode database unavailable: " + error.message, true);
   });
 })();
