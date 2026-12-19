@@ -110,7 +110,7 @@
       };
       request.onsuccess = () => {
         const db = request.result;
-        db.onversionchange = () => db.close();
+        db.onversionchange = () => { db.close(); openPromise = null; };
         resolve(db);
       };
       request.onerror = () => reject(request.error || new Error("Unable to open FABTEX_DB."));
