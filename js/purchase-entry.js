@@ -288,6 +288,143 @@
     if (assignNewPo) allocatePurchaseOrderNumber();
     renderItems(); renderTotals();
   };
+  const createLineId = () => (window.crypto && typeof window.crypto.randomUUID === "function")
+    ? window.crypto.randomUUID()
+    : "line-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+  const lineContributions = transaction => {
+    const result = new Map();
+    (transaction?.items || []).forEach((item, index) => {
+      const code = String(item.genericCode || "").trim();
+      const quantity = Number(item.quantity);
+      if (!code || !Number.isFinite(quantity) || quantity <= 0) throw new Error("Every purchase line must have a valid Generic Code and positive Quantity.");
+      result.set(code, (result.get(code) || 0) + quantity);
+    });
+    return result;
+  };
+  const persistPurchaseTransaction = transactionRecord => new Promise((resolve, reject) => {
+    if (!purchaseDb) { reject(new Error("Shared FABTEX database is not ready.")); return; }
+    const names = ["purchase_transactions", "generic_code_balances", "barcode_records"];
+    if (names.some(name => !purchaseDb.objectStoreNames.contains(name))) {
+      reject(new Error("Required Purchase/Generic Code database stores are missing."));
+      return;
+    }
+    const transaction = purchaseDb.transaction(names, "readwrite");
+    const purchases = transaction.objectStore("purchase_transactions");
+    const balances = transaction.objectStore("generic_code_balances");
+    const barcodes = transaction.objectStore("barcode_records");
+    let oldRecord = null, allBalances = null, allBarcodes = null, completedReads = 0, failed = false;
+    const fail = error => {
+      if (failed) return;
+      failed = true;
+      try { transaction.abort(); } catch (_) {}
+      reject(error instanceof Error ? error : new Error("Unable to update purchase inventory."));
+    };
+    const apply = () => {
+      if (failed || ++completedReads !== 3) return;
+      try {
+        const before = lineContributions(oldRecord);
+        const after = lineContributions(transactionRecord);
+        const codes = new Set([...before.keys(), ...after.keys()]);
+        const balanceByCode = new Map(allBalances.map(item => [item.genericCode, item]));
+        const updates = [];
+        codes.forEach(code => {
+          const current = balanceByCode.get(code) || {
+            genericCode: code, availableQuantity: 0, purchaseContributions: {}
+          };
+          const contributions = { ...(current.purchaseContributions || {}) };
+          const oldQty = before.get(code) || 0;
+          const newQty = after.get(code) || 0;
+          const delta = newQty - oldQty;
+          const nextAvailable = Number(current.availableQuantity || 0) + delta;
+          if (!Number.isFinite(nextAvailable) || nextAvailable < -0.000001) {
+            throw new Error("Cannot reduce Generic Code " + code + " because some purchased units have already been consumed by Barcode Management.");
+          }
+          const nextContributionKey = transactionRecord
+            ? transactionRecord.id
+            : null;
+          if (oldRecord) delete contributions[oldRecord.id];
+          if (transactionRecord && newQty > 0) contributions[transactionRecord.id] = newQty;
+          updates.push({
+            genericCode: code,
+            availableQuantity: Math.max(0, nextAvailable),
+            purchaseContributions: contributions,
+            updatedAt: new Date().toISOString()
+          });
+        });
+        updates.forEach(item => balances.put(item));
+        if (transactionRecord) purchases.put(transactionRecord);
+        else if (oldRecord) purchases.delete(oldRecord.id);
+      } catch (error) { fail(error); }
+    };
+    const oldRequest = purchases.get(transactionRecord?.id || "");
+    oldRequest.onsuccess = () => { oldRecord = oldRequest.result || null; apply(); };
+    oldRequest.onerror = () => fail(oldRequest.error);
+    const balanceRequest = balances.getAll();
+    balanceRequest.onsuccess = () => { allBalances = balanceRequest.result || []; apply(); };
+    balanceRequest.onerror = () => fail(balanceRequest.error);
+    const barcodeRequest = barcodes.getAll();
+    barcodeRequest.onsuccess = () => { allBarcodes = barcodeRequest.result || []; apply(); };
+    barcodeRequest.onerror = () => fail(barcodeRequest.error);
+    transaction.oncomplete = () => { if (!failed) resolve(oldRecord); };
+    transaction.onabort = transaction.onerror = () => {
+      if (!failed) reject(transaction.error || new Error("Purchase transaction could not be saved."));
+    };
+  });
+  const loadPurchaseTransactions = async () => {
+    if (!purchaseDb) await openPurchaseDatabase();
+    const tx = purchaseDb.transaction("purchase_transactions", "readonly");
+    const records = await requestResult(tx.objectStore("purchase_transactions").getAll());
+    await transactionDone(tx);
+    state.transactions = records.sort((a, b) =>
+      String(b.purchaseDate || "").localeCompare(String(a.purchaseDate || "")) ||
+      String(b.poNumber || "").localeCompare(String(a.poNumber || ""))
+    );
+    renderTransactions();
+  };
+  const deletePurchaseTransaction = id => new Promise((resolve, reject) => {
+    if (!purchaseDb) { reject(new Error("Shared FABTEX database is not ready.")); return; }
+    const names = ["purchase_transactions", "generic_code_balances", "barcode_records"];
+    const transaction = purchaseDb.transaction(names, "readwrite");
+    const purchases = transaction.objectStore("purchase_transactions");
+    const balances = transaction.objectStore("generic_code_balances");
+    const request = purchases.get(id);
+    let record = null, allBalances = null, readCount = 0, failed = false;
+    const fail = error => {
+      if (failed) return;
+      failed = true;
+      try { transaction.abort(); } catch (_) {}
+      reject(error instanceof Error ? error : new Error("Unable to delete purchase transaction."));
+    };
+    const apply = () => {
+      if (failed || ++readCount !== 2) return;
+      try {
+        if (!record) throw new Error("Purchase transaction was not found.");
+        const before = lineContributions(record);
+        const balanceByCode = new Map(allBalances.map(item => [item.genericCode, item]));
+        const updates = [];
+        before.forEach((quantity, code) => {
+          const current = balanceByCode.get(code) || { genericCode: code, availableQuantity: 0, purchaseContributions: {} };
+          const nextAvailable = Number(current.availableQuantity || 0) - quantity;
+          if (nextAvailable < -0.000001) {
+            throw new Error("Cannot delete this purchase. Barcode Management has already consumed units from Generic Code " + code + ".");
+          }
+          const contributions = { ...(current.purchaseContributions || {}) };
+          delete contributions[record.id];
+          updates.push({ genericCode: code, availableQuantity: Math.max(0, nextAvailable), purchaseContributions: contributions, updatedAt: new Date().toISOString() });
+        });
+        updates.forEach(item => balances.put(item));
+        purchases.delete(id);
+      } catch (error) { fail(error); }
+    };
+    request.onsuccess = () => { record = request.result || null; apply(); };
+    request.onerror = () => fail(request.error);
+    const balanceRequest = balances.getAll();
+    balanceRequest.onsuccess = () => { allBalances = balanceRequest.result || []; apply(); };
+    balanceRequest.onerror = () => fail(balanceRequest.error);
+    transaction.oncomplete = () => { if (!failed) resolve(record); };
+    transaction.onabort = transaction.onerror = () => { if (!failed) reject(transaction.error || new Error("Purchase transaction could not be deleted.")); };
+  });
+
   const renderTransactions = () => {
     const query = (searchInput?.value || "").toLowerCase();
     const supplier = (supplierSearch?.value || "").toLowerCase();
@@ -306,11 +443,14 @@
       const values = {poNumber:tx.poNumber,purchaseDate:tx.purchaseDate,supplierName:tx.supplierName,supplierInvoiceNo:tx.invoice,totalItems:tx.items.length,netBillAmount:"₹ "+money(tx.net),paidAmount:"₹ "+money(tx.paid),balanceAmount:"₹ "+money(tx.balance)};
       row.querySelectorAll("[data-field]").forEach(cell => cell.textContent = values[cell.dataset.field] ?? "");
       row.querySelector('[data-action="edit"]').addEventListener("click", () => loadTransaction(tx));
-      row.querySelector('[data-action="delete"]').addEventListener("click", () => {
-        if (confirmAction("Delete purchase transaction " + tx.poNumber + " from this session?")) {
-          state.transactions = state.transactions.filter(item => item.id !== tx.id); renderTransactions();
-          notify("Transaction removed from this session. It is not stored permanently.");
-        }
+      row.querySelector('[data-action="delete"]').addEventListener("click", async () => {
+        if (!confirmAction("Delete purchase transaction " + tx.poNumber + "?")) return;
+        try {
+          await deletePurchaseTransaction(tx.id);
+          state.transactions = state.transactions.filter(item => item.id !== tx.id);
+          renderTransactions();
+          notify("Purchase transaction deleted successfully.");
+        } catch (error) { notify(error.message, "error"); }
       });
       const view = document.createElement("button"); view.type="button"; view.className="row-action-button"; view.textContent="View";
       view.addEventListener("click", () => { notify(tx.poNumber + " • " + tx.supplierName + " • " + tx.items.length + " items • Net ₹ " + money(tx.net)); });
@@ -339,7 +479,7 @@
     renderItems(); renderTotals();
     root.querySelector("#purchase-entry-tab").checked=true;
     showTab("entry");
-    notify("Transaction loaded for editing. Changes remain temporary until saved.");
+    notify("Transaction loaded. Save changes to update the stored Purchase Entry.");
   };
   const showTab = tab => {
     root.querySelector("#purchase-entry-tab").checked = tab === "entry";
@@ -415,25 +555,31 @@
   });
   [searchInput,supplierSearch,...dateInputs].filter(Boolean).forEach(input => input.addEventListener("input", renderTransactions));
 
-  saveButton.addEventListener("click", () => {
+  saveButton.addEventListener("click", async () => {
     if (!validateHeader()) return;
-    if (!confirmAction(state.editingTransaction ? "Save changes to this purchase transaction for this session?" : "Save this purchase entry for this session?")) return;
+    if (!confirmAction(state.editingTransaction ? "Save changes to this purchase transaction?" : "Save this purchase entry?")) return;
     const t = totals();
     const tx = {
-      id: state.editingTransaction || "purchase-" + state.sequence++,
+      id: state.editingTransaction || "purchase-" + createLineId(),
       poNumber: val("PO Number") || "PO-" + String(state.sequence).padStart(5,"0"),
       purchaseDate: val("Purchase Date"), supplierName: val("Supplier Name"),
       invoice: val("Supplier Invoice No."), invoiceDate: val("Supplier Invoice Date"),
       discount: number(val("Bill Discount")), paymentMode: val("Payment Mode"),
-      items: state.items.map(item => ({...item})), net:t.net, paid:t.paid, balance:t.balance
+      items: state.items.map(item => ({...item, lineId: item.lineId || createLineId()})),
+      net:t.net, paid:t.paid, balance:t.balance,
+      updatedAt: new Date().toISOString()
     };
-    if (state.editingTransaction) {
-      const index=state.transactions.findIndex(item=>item.id===state.editingTransaction);
-      if(index>=0) state.transactions[index]=tx; else state.transactions.push(tx);
-    } else state.transactions.push(tx);
-    const po=field("PO Number"); if(po) po.value=tx.poNumber;
-    state.dirty=false; state.editingTransaction=null; renderTransactions();
-    notify("Purchase entry saved in this browser session only. It will be lost when this page is reloaded.");
+    saveButton.disabled = true;
+    try {
+      await persistPurchaseTransaction(tx);
+      const index = state.transactions.findIndex(item => item.id === tx.id);
+      if (index >= 0) state.transactions[index] = tx; else state.transactions.unshift(tx);
+      const po=field("PO Number"); if(po) po.value=tx.poNumber;
+      state.dirty=false; state.editingTransaction=null; renderTransactions();
+      notify("Purchase entry saved successfully and stored on this device.");
+    } catch (error) {
+      notify("Purchase entry was not saved: " + error.message, "error");
+    } finally { saveButton.disabled = false; }
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && state.dirty && confirmAction("Discard unsaved Purchase Entry changes?")) resetForm();
@@ -444,7 +590,7 @@
   });
   setHeaderDefaults();
   updateGenericCodePreview();
-  openPurchaseDatabase().then(() => Promise.all([loadActiveSuppliers(), allocatePurchaseOrderNumber()]))
+  openPurchaseDatabase().then(() => Promise.all([loadActiveSuppliers(), allocatePurchaseOrderNumber(), loadPurchaseTransactions()]))
     .catch(error => notify("Purchase Entry database unavailable: " + error.message, "error"));
   loadProductMasterDropdowns();
   field("Purchase Date")?.setAttribute("readonly", "readonly");
