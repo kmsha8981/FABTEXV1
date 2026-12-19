@@ -116,7 +116,7 @@
       });
     if (current && [...select.options].some(option => option.value === current)) select.value = current;
     select.disabled = Boolean(state.editingId);
-      }
+  }
   function populateVariantSelect(id, records, placeholder, selected = "") {
     const select = $(id);
     select.replaceChildren(new Option(placeholder, ""));
@@ -247,36 +247,17 @@
 
   async function loadBarcodeData() {
     await openDatabase();
-
     const reconstruction = await rebuildMissingGenericCodeBalances();
-    /*
-      reconstruction = await rebuildMissingGenericCodeBalances();
-          } catch (error) {
-            throw error;
-    }
-
-    let records, balanceRows, purchases;
-    try {
-      [records, balanceRows, purchases] = await Promise.all([
-        readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
-      ]);
-    } catch (error) {
-      throw error;
-    }
-
+    const [records, balanceRows, purchases] = await Promise.all([
+      readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
+    ]);
     state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     balances = balanceRows;
     purchaseLines = normalizePurchaseLines(purchases);
-    
     await loadMasterVariants();
-
     renderGenericCodes();
-    try {
-      renderRows();
-      renderSelectedCodeRows();
-    } catch (error) {
-      throw error;
-    }
+    renderRows();
+    renderSelectedCodeRows();
     if (reconstruction.skipped.length) {
       toast("Some legacy Generic Codes were skipped because their historical quantities need review.", true);
     }
