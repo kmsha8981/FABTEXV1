@@ -15,30 +15,31 @@
       <div class="barcode-form-layout">
         <div class="barcode-form-main">
           <section class="barcode-card">
-            <div class="barcode-section-title"><span>01</span><div><h3>Product Selection</h3><p>Select the generic code and linked product.</p></div></div>
-            <div class="barcode-fields barcode-fields-three">
-              <label>Generic Code <span class="required">*</span><input id="genericCode" name="genericCode" type="text" autocomplete="off" placeholder="Enter or select generic code" required></label>
-              <label>Product <span class="required">*</span><input id="productName" name="productName" type="text" autocomplete="off" placeholder="Select product" required></label>
-              <label>Category <span class="field-hint">Auto display</span><input id="categoryName" name="categoryName" type="text" placeholder="Auto-filled from product" readonly></label>
-            </div>
-          </section>
-
-          <section class="barcode-card">
-            <div class="barcode-section-title"><span>02</span><div><h3>Variant Details</h3><p>Complete only the attributes applicable to the selected product.</p></div></div>
-            <div class="barcode-fields barcode-fields-two">
-              <label>Size <span class="field-hint">If applicable</span><input id="productSize" name="size" type="text" placeholder="Select size (if applicable)"></label>
-              <label>Colour <span class="field-hint">If applicable</span><input id="productColour" name="colour" type="text" placeholder="Select colour (if applicable)"></label>
-            </div>
-          </section>
-
-          <section class="barcode-card">
-            <div class="barcode-section-title"><span>03</span><div><h3>Unit &amp; Rate Details</h3><p>Purchase rate is sourced from the selected Generic Batch.</p></div></div>
-            <div class="barcode-fields barcode-fields-three">
-              <label>Unit <span class="required">*</span><input id="productUnit" name="unit" type="text" placeholder="Select unit" required></label>
-              <label>Purchase Rate <span class="field-hint">From Generic Batch</span><input id="purchaseRate" name="purchaseRate" type="text" placeholder="Auto-filled from batch" readonly></label>
+            <div class="barcode-fields barcode-fields-eight">
+              <label>Generic Code <span class="required">*</span><select id="genericCode" name="genericCode" required><option value="">Select Generic Code</option></select></label>
+              <label>Product <input id="productName" name="productName" type="text" placeholder="Auto-filled" readonly required></label>
+              <label>Category <input id="categoryName" name="categoryName" type="text" placeholder="Auto-filled" readonly></label>
+              <label>Size <select id="productSize" name="size"><option value="">Select Size</option></select></label>
+              <label>Colour <select id="productColour" name="colour"><option value="">Select Colour</option></select></label>
+              <label>Unit <input id="productUnit" name="unit" type="text" placeholder="Auto-filled" readonly required></label>
+              <label>Purchase Rate <input id="purchaseRate" name="purchaseRate" type="text" placeholder="Auto-filled" readonly></label>
               <label>Sales Rate <span class="required">*</span><input id="salesRate" name="salesRate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required></label>
             </div>
-            <p class="barcode-inline-note">Purchase Rate will be populated from Generic Batch data when that master-data connection is available.</p>
+          </section>
+
+          <section class="barcode-card barcode-selected-records">
+            <div class="barcode-table-heading"><div><h3>Barcode Records</h3><p id="selectedBarcodeRecordCount">Select a Generic Code to view its barcode records.</p></div></div>
+            <div class="barcode-table-wrap">
+              <table class="barcode-table">
+                <thead><tr><th>Reference</th><th>Size</th><th>Colour</th><th>Sales Rate</th><th>Status</th></tr></thead>
+                <tbody id="selectedGenericCodeRows"><tr class="barcode-empty-row"><td colspan="5">No Generic Code selected.</td></tr></tbody>
+              </table>
+            </div>
+            <div class="barcode-pagination" id="selectedGenericCodePagination">
+              <button class="barcode-secondary-button" id="previousGenericCodePage" type="button" disabled>Previous</button>
+              <span id="selectedGenericCodePageLabel">Page 1 of 1</span>
+              <button class="barcode-secondary-button" id="nextGenericCodePage" type="button" disabled>Next</button>
+            </div>
           </section>
         </div>
 
@@ -59,7 +60,7 @@
         </aside>
       </div>
     </form>
-    <p class="barcode-session-note">Development mode: records are held in the current browser session only. Database integration is not enabled.</p>
+    <p class="barcode-session-note">Select a Generic Code to view its available quantity and existing barcode records.</p>
   </section>
 
   <section class="barcode-screen" id="barcodeTransactionScreen" hidden aria-labelledby="transactionTitle">
