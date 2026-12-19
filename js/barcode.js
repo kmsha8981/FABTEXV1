@@ -144,22 +144,35 @@
     const previous = $("previousGenericCodePage");
     const next = $("nextGenericCodePage");
     if (!body || !label || !pageLabel || !previous || !next) return;
-    const records = state.records.filter(record => record.genericCode === code)
-      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    const records = state.records.filter(record => record.genericCode === code).sort((a,b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     const pages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
     selectedPage = Math.min(selectedPage, pages);
     const visible = records.slice((selectedPage - 1) * PAGE_SIZE, selectedPage * PAGE_SIZE);
     label.textContent = code ? records.length + (records.length === 1 ? " barcode record" : " barcode records") : "Select a Generic Code to view its barcode records.";
-    body.innerHTML = visible.length ? visible.map(record =>
-      "<tr><td>" + escapeHtml(record.reference) + "</td><td>" + escapeHtml(record.size || "—") +
-      "</td><td>" + escapeHtml(record.colour || "—") + "</td><td>" + money(record.salesRate) +
-      "</td><td>" + (record.status === "active" ? "Active" : "Inactive") + "</td></tr>"
-    ).join("") : '<tr class="barcode-empty-row"><td colspan="5">' + (code ? "No barcode records for this Generic Code." : "No Generic Code selected.") + "</td></tr>";
+    $("selectedGenericCodeLabel").textContent = code ? "(" + code + ")" : "(—)";
+    const qty = records.reduce((sum,r) => sum + (Number(r.quantity) || 1), 0);
+    const amount = records.reduce((sum,r) => sum + (Number(r.amount) || Number(r.salesRate || 0) * (Number(r.quantity) || 1)), 0);
+    $("barcodeTotalRecords").textContent = String(records.length);
+    $("barcodeTotalQuantity").textContent = String(qty);
+    $("barcodeTotalAmount").textContent = money(amount);
+    body.innerHTML = visible.length ? visible.map((r,i) => {
+      const quantity = Number(r.quantity) || 1;
+      const total = Number(r.amount) || Number(r.salesRate || 0) * quantity;
+      return "<tr>" +
+        '<td class="barcode-check-column"><input type="checkbox" data-select-barcode="' + escapeHtml(r.id) + '" aria-label="Select barcode record"></td>' +
+        "<td>" + ((selectedPage - 1) * PAGE_SIZE + i + 1) + "</td>" +
+        "<td>" + escapeHtml(r.reference) + "</td><td>" + escapeHtml(r.genericCode) + "</td>" +
+        "<td>" + escapeHtml(r.product) + "</td><td>" + escapeHtml(r.category || "—") + "</td>" +
+        "<td>" + escapeHtml(r.size || "—") + "</td><td>" + escapeHtml(r.colour || "—") + "</td>" +
+        "<td>" + escapeHtml(r.unit || "—") + "</td><td>" + money(r.purchaseRate) + "</td>" +
+        "<td>" + money(r.salesRate) + "</td><td>" + quantity + "</td><td>" + money(total) + "</td>" +
+        '<td><div class="barcode-row-actions"><button type="button" data-record-action="edit" data-id="' + escapeHtml(r.id) + '">Edit</button><button type="button" data-record-action="delete" data-id="' + escapeHtml(r.id) + '">Delete</button></div></td></tr>';
+    }).join("") : '<tr class="barcode-empty-row"><td colspan="14">' + (code ? "No barcode records for this Generic Code." : "No Generic Code selected.") + "</td></tr>";
     pageLabel.textContent = "Page " + selectedPage + " of " + pages;
     previous.disabled = selectedPage <= 1;
     next.disabled = selectedPage >= pages;
   }
-  function persistBarcodeRecord(record) {
+    function persistBarcodeRecord(record) {
     return new Promise((resolve, reject) => {
       if (!db) { reject(new Error("Shared FABTEX database is not ready.")); return; }
       const isEdit = Boolean(record.id && state.records.some(item => item.id === record.id));
