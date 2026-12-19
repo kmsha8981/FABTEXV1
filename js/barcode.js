@@ -163,42 +163,53 @@
     return new Promise((resolve, reject) => {
       if (!db) { reject(new Error("Shared FABTEX database is not ready.")); return; }
       const isEdit = Boolean(record.id && state.records.some(item => item.id === record.id));
-      const tx = db.transaction(isEdit ? ["barcode_records"] : ["barcode_records", "generic_code_balances"], "readwrite");
+      const tx = db.transaction(["barcode_records", "generic_code_balances"], "readwrite");
       const records = tx.objectStore("barcode_records");
+      const balancesStore = tx.objectStore("generic_code_balances");
       let failed = false;
-      const fail = error => {
-        if (failed) return;
-        failed = true;
-        try { tx.abort(); } catch (_) {}
-        reject(error instanceof Error ? error : new Error("Unable to save barcode record."));
-      };
+      const fail = error => { if (failed) return; failed = true; try { tx.abort(); } catch (_) {} reject(error instanceof Error ? error : new Error("Unable to save barcode record.")); };
       if (isEdit) {
-        const get = records.get(record.id);
-        get.onsuccess = () => {
-          if (!get.result) { fail(new Error("Barcode record no longer exists. Refresh and try again.")); return; }
-          records.put({ ...get.result, ...record, genericCode: get.result.genericCode, updatedAt: new Date().toISOString() });
+        const recordRequest = records.get(record.id);
+        const balanceRequest = balancesStore.get(record.genericCode);
+        let currentRecord, currentBalance, reads = 0;
+        const apply = () => {
+          if (failed || ++reads !== 2) return;
+          if (!currentRecord || !currentBalance) { fail(new Error("Barcode record or Generic Code balance was not found.")); return; }
+          if (String(currentRecord.genericCode) !== String(record.genericCode)) { fail(new Error("Changing the Generic Code of an existing barcode is not permitted.")); return; }
+          const oldQty = Number(currentRecord.quantity) || 1;
+          const newQty = Number(record.quantity);
+          const delta = newQty - oldQty;
+          const available = Number(currentBalance.availableQuantity || 0);
+          if (!Number.isInteger(newQty) || newQty < 1) { fail(new Error("Quantity must be a positive whole number.")); return; }
+          if (delta > 0 && (!Number.isFinite(available) || available < delta)) { fail(new Error("Insufficient available quantity. Available: " + available + ".")); return; }
+          if (!Number.isFinite(available - delta) || available - delta < 0) { fail(new Error("Generic Code stock balance is invalid.")); return; }
+          const now = new Date().toISOString();
+          balancesStore.put({ ...currentBalance, availableQuantity: available - delta, updatedAt: now });
+          records.put({ ...currentRecord, ...record, quantity: newQty, amount: Number(record.salesRate) * newQty, updatedAt: now });
         };
-        get.onerror = () => fail(get.error);
+        recordRequest.onsuccess = () => { currentRecord = recordRequest.result; apply(); };
+        recordRequest.onerror = () => fail(recordRequest.error);
+        balanceRequest.onsuccess = () => { currentBalance = balanceRequest.result; apply(); };
+        balanceRequest.onerror = () => fail(balanceRequest.error);
       } else {
-        const balancesStore = tx.objectStore("generic_code_balances");
-        const get = balancesStore.get(record.genericCode);
-        get.onsuccess = () => {
-          const current = get.result;
+        const request = balancesStore.get(record.genericCode);
+        request.onsuccess = () => {
+          const current = request.result;
           const available = Number(current?.availableQuantity || 0);
-          if (!current || !Number.isFinite(available) || available < 1) {
-            fail(new Error("No available quantity remains for this Generic Code. Refresh the list and select another code."));
-            return;
-          }
-          balancesStore.put({ ...current, availableQuantity: available - 1, updatedAt: new Date().toISOString() });
-          records.add({ ...record, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+          const quantity = Number(record.quantity);
+          if (!Number.isInteger(quantity) || quantity < 1) { fail(new Error("Quantity must be a positive whole number.")); return; }
+          if (!current || !Number.isFinite(available) || available < quantity) { fail(new Error("Insufficient available quantity. Available: " + (Number.isFinite(available) ? available : 0) + ".")); return; }
+          const now = new Date().toISOString();
+          balancesStore.put({ ...current, availableQuantity: available - quantity, updatedAt: now });
+          records.add({ ...record, quantity, amount: Number(record.salesRate) * quantity, createdAt: now, updatedAt: now });
         };
-        get.onerror = () => fail(get.error);
+        request.onerror = () => fail(request.error);
       }
       tx.oncomplete = () => { if (!failed) resolve(); };
       tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Barcode save transaction failed.")); };
     });
   }
-  function code128Svg(value) {
+    function code128Svg(value) {
     const chars = Array.from(String(value));
     if (!chars.length || chars.some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) > 126)) return "";
     const codes = [104, ...chars.map((char) => char.charCodeAt(0) - 32)];
