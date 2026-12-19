@@ -104,6 +104,13 @@
     return "Due";
   };
   const renderTotals = () => {
+    const paidField = field("Paid Amount");
+    if (val("Payment Mode") === "Credit") {
+      if (number(val("Paid Amount")) !== 0) set("Paid Amount", "0.00");
+      if (paidField) paidField.disabled = true;
+    } else if (paidField) {
+      paidField.disabled = false;
+    }
     const t = totals();
     const metrics = root.querySelectorAll(".summary-metric strong");
     if (metrics[0]) metrics[0].textContent = String(state.items.length);
@@ -111,8 +118,6 @@
     if (metrics[2]) metrics[2].textContent = "₹ " + money(t.gross);
     const net = root.querySelector(".net-total strong"); if (net) net.textContent = "₹ " + money(t.net);
     set("Balance Amount", money(t.balance));
-    const paidField = field("Paid Amount");
-    if (paidField) paidField.disabled = val("Payment Mode") === "Credit";
     const paymentStatus = root.querySelector("#payment-status");
     if (paymentStatus) paymentStatus.textContent = getPaymentStatus(t);
   };
