@@ -4,7 +4,7 @@
   <base target="_top">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FAB-20 · Apps Script HTML Service POC</title>
+  <title>FAB-20 · Server-side Allow-list POC</title>
   <style>
     :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     * { box-sizing: border-box; }
@@ -30,17 +30,17 @@
 </head>
 <body>
 <main>
-  <h1>FAB-20 · Apps Script HTML Service POC</h1>
-  <p class="notice">Restricted-access technical test only. This page does not access FABTEX data, Google Sheets, Drive, or IndexedDB.</p>
-  <p class="warning">Use only the owner's restricted test deployment. Do not share the deployment URL publicly or enter passwords, tokens, or business data here.</p>
+  <h1>FAB-20 · Server-side Allow-list POC</h1>
+  <p class="notice">Restricted-access security test only. This page does not access FABTEX data, Google Sheets, Drive, or IndexedDB.</p>
+  <p class="warning">Server access is denied by default. Only the server-configured email allow-list is accepted. A blank or unavailable active-user identity is denied.</p>
 
   <div class="actions">
-    <button id="sessionButton" type="button">Check Session</button>
-    <button id="pingButton" class="secondary" type="button">Run Server Ping</button>
+    <button id="sessionButton" type="button">Check Access</button>
+    <button id="pingButton" class="secondary" type="button">Run Protected Server Ping</button>
   </div>
 
   <h2>Test Result</h2>
-  <pre id="result" role="status" aria-live="polite">Ready. Run a test to check the Apps Script server bridge.</pre>
+  <pre id="result" role="status" aria-live="polite">Ready. Check the active Google account and server-side allow-list.</pre>
 </main>
 <script>
 (() => {
@@ -58,11 +58,11 @@
 
   document.getElementById("sessionButton").addEventListener("click", () => {
     busy(true);
-    output.textContent = "Checking session…";
+    output.textContent = "Checking account identity and server allow-list…";
     google.script.run
       .withSuccessHandler(result => { show(result); busy(false); })
       .withFailureHandler(error => {
-        show({ ok: false, test: "session-check", error: error && error.message ? error.message : String(error) });
+        show({ ok: false, test: "session-and-allowlist-diagnostic", error: error && error.message ? error.message : String(error) });
         busy(false);
       })
       .getPocSessionInfo();
@@ -71,11 +71,11 @@
   document.getElementById("pingButton").addEventListener("click", () => {
     busy(true);
     const marker = new Date().toISOString();
-    output.textContent = "Calling Apps Script server…";
+    output.textContent = "Checking authorization and calling protected server function…";
     google.script.run
       .withSuccessHandler(result => { show(result); busy(false); })
       .withFailureHandler(error => {
-        show({ ok: false, test: "server-ping", error: error && error.message ? error.message : String(error) });
+        show({ ok: false, test: "allowlisted-server-ping", deniedOrFailed: true, error: error && error.message ? error.message : String(error) });
         busy(false);
       })
       .runPocServerPing(marker);
