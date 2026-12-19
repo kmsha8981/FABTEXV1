@@ -345,14 +345,20 @@
       runtimeDiagnostic.update("Generic Code dropdown rendering", "FAILED", error && error.message ? error.message : String(error));
       throw error;
     }
-    runtimeDiagnostic.update(
-      "Barcode screen rendering",
-      "PASS",
-      state.records.length + " barcode record(s); " + $("genericCode").options.length +
-        " total dropdown option(s), including the placeholder."
-    );
-    renderRows();
-    renderSelectedCodeRows();
+    runtimeDiagnostic.update("Barcode screen rendering", "RUNNING", "Rendering barcode records and selected-code details.");
+    try {
+      renderRows();
+      renderSelectedCodeRows();
+      runtimeDiagnostic.update(
+        "Barcode screen rendering",
+        "PASS",
+        state.records.length + " barcode record(s); " + $("genericCode").options.length +
+          " total dropdown option(s), including the placeholder."
+      );
+    } catch (error) {
+      runtimeDiagnostic.update("Barcode screen rendering", "FAILED", error && error.message ? error.message : String(error));
+      throw error;
+    }
     if (reconstruction.skipped.length) {
       toast("Some legacy Generic Codes were skipped because their historical quantities need review.", true);
     }
