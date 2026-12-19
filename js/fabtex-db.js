@@ -95,6 +95,10 @@
     if (!knownNames.has(name)) return Promise.resolve(null);
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(name);
+      request.onupgradeneeded = () => {
+        request.transaction.abort();
+        reject(new Error(name + " was not present during the safe database check. Migration stopped."));
+      };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error("Unable to inspect " + name + "."));
       request.onblocked = () => reject(new Error("Close other FABTEX tabs before database backup and migration."));
@@ -205,8 +209,11 @@
       verifyTx.oncomplete = () => resolve({ sales: verifySales.result || [], metadata: verifyMetadata.result || [] });
       verifyTx.onabort = verifyTx.onerror = () => reject(verifyTx.error || new Error("Unable to verify migrated Sales data."));
     });
-    const migratedIds = new Set(verified.sales.map(row => String(row.id)));
-    const allTransactionsPresent = sourceTransactions.every(row => migratedIds.has(String(row.id)));
+    const migratedTransactions = new Map(verified.sales.map(row => [String(row.id), row]));
+    const allTransactionsPresent = sourceTransactions.every(row =>
+      migratedTransactions.has(String(row.id)) &&
+      JSON.stringify(migratedTransactions.get(String(row.id))) === JSON.stringify(row)
+    );
     const migratedMetadata = new Map(verified.metadata.map(row => [String(row.key), row]));
     const allMetadataPresent = sourceMetadata.every(row =>
       migratedMetadata.has(String(row.key)) &&
