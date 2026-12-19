@@ -127,15 +127,11 @@
     select.value = selected;
   }
   async function loadMasterVariants() {
-    try {
-      const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
-      activeSizes = sizes.filter(item => item.status === "Active");
-      activeColours = colours.filter(item => item.status === "Active");
-      populateVariantSelect("productSize", activeSizes, "Select Size");
-      populateVariantSelect("productColour", activeColours, "Select Colour");
-    } catch (error) {
-      throw error;
-    }
+    const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
+    activeSizes = sizes.filter(item => item.status === "Active");
+    activeColours = colours.filter(item => item.status === "Active");
+    populateVariantSelect("productSize", activeSizes, "Select Size");
+    populateVariantSelect("productColour", activeColours, "Select Colour");
   }
   async function rebuildMissingGenericCodeBalances() {
     return new Promise((resolve, reject) => {
