@@ -8,26 +8,13 @@
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const requestResult = request => new Promise((resolve,reject) => { request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error || new Error("Database request failed.")); });
   const transactionDone = tx => new Promise((resolve,reject) => { tx.oncomplete=resolve; tx.onabort=tx.onerror=()=>reject(tx.error || new Error("Database transaction failed.")); });
-  const state = { db:null, salesDb:null, products:[], items:[], transactions:[], selectedProduct:null, editingId:null, dirty:false, nextNumber:1000, scannerStream:null, scannerFrame:null };
+  const state = { db:null, products:[], items:[], transactions:[], selectedProduct:null, editingId:null, dirty:false, nextNumber:1000, scannerStream:null, scannerFrame:null };
   const today = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
   const notify = (message,error=false) => { const node=$("salesStatus"); node.textContent=message; node.classList.toggle("is-error",error); };
   const total = () => state.items.reduce((sum,item)=>sum + Number(item.salesRate||0)*Number(item.quantity||0),0);
   const paid = () => Math.max(0,Number($("salesPaidAmount").value)||0);
   const outstanding = () => Math.max(0,total()-paid());
 
-  async function openSalesDb() {
-    return new Promise((resolve,reject)=>{
-      const request=indexedDB.open("FABTEX_SALES_DB",1);
-      request.onupgradeneeded=()=>{
-        const db=request.result;
-        if(!db.objectStoreNames.contains("sales_transactions")) db.createObjectStore("sales_transactions",{keyPath:"id"});
-        if(!db.objectStoreNames.contains("metadata")) db.createObjectStore("metadata",{keyPath:"key"});
-      };
-      request.onsuccess=()=>resolve(request.result);
-      request.onerror=()=>reject(request.error||new Error("Unable to open Sales database."));
-      request.onblocked=()=>reject(new Error("Close other FABTEX tabs and reload to open Sales database."));
-    });
-  }
   async function readStore(db,name) {
     const tx=db.transaction(name,"readonly");
     const rows=await requestResult(tx.objectStore(name).getAll());
@@ -35,8 +22,8 @@
     return rows||[];
   }
   async function allocateNumber() {
-    const tx=state.salesDb.transaction("metadata","readonly");
-    const row=await requestResult(tx.objectStore("metadata").get("nextSalesNumber"));
+    const tx=state.db.transaction("sales_metadata","readonly");
+    const row=await requestResult(tx.objectStore("sales_metadata").get("nextSalesNumber"));
     await transactionDone(tx);
     state.nextNumber=Math.max(1000,Number(row?.value)||1000);
     $("saleNumber").value="SLS-"+String(state.nextNumber).padStart(6,"0");
@@ -167,7 +154,7 @@
     if($("salesPaymentMode").value==="Credit" && $("salesPaidAmount").value==="") $("salesPaidAmount").value="0.00";
   }
   async function loadTransactions(){
-    state.transactions=(await readStore(state.salesDb,"sales_transactions")).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+    state.transactions=(await readStore(state.db,"sales_transactions")).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
     renderTransactions();
   }
   function renderTransactions(){
@@ -202,8 +189,8 @@
     if(!String($("saleCustomer").value).trim()){notify("Enter or select a customer.",true);$("saleCustomer").focus();return;}
     const button=$("salesSaveButton");button.disabled=true;
     const isNew=!state.editingId;
-    const tx=state.salesDb.transaction(["sales_transactions","metadata"],"readwrite");
-    const store=tx.objectStore("sales_transactions"),metadata=tx.objectStore("metadata");
+    const tx=state.db.transaction(["sales_transactions","sales_metadata"],"readwrite");
+    const store=tx.objectStore("sales_transactions"),metadata=tx.objectStore("sales_metadata");
     const salesNo=$("saleNumber").value||"SLS-"+String(state.nextNumber).padStart(6,"0");
     const record={
       id:state.editingId||"sale-"+(window.crypto?.randomUUID?crypto.randomUUID():Date.now()),
@@ -295,8 +282,8 @@
   document.addEventListener("click",event=>{if(!event.target.closest(".sales-search-row"))$("salesSearchResults").hidden=true;});
   window.addEventListener("beforeunload",event=>{if(state.dirty){event.preventDefault();event.returnValue="";}});
   $("saleDate").value=today();$("salesEditButton").disabled=true;
-  Promise.all([openSalesDb()]).then(async([db])=>{
-    state.salesDb=db;await Promise.all([loadProducts(),loadTransactions(),allocateNumber()]);
+  window.FABTEXDB.open().then(async db=>{
+    state.db=db;await Promise.all([loadProducts(),loadTransactions(),allocateNumber()]);
     $("salesPaidAmount").value="0.00";renderItems();renderTotals();
     notify("Sales Entry ready. Product search is available from saved barcode and purchase records.");
   }).catch(error=>notify("Sales module initialization failed: "+error.message,true));
