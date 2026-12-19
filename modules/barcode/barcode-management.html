@@ -61,7 +61,7 @@
         </div>
         <div class="barcode-pagination" id="selectedGenericCodePagination">
           <button class="barcode-secondary-button" id="previousGenericCodePage" type="button" disabled>Previous</button>
-          <span id="selectedGenericCodeRecordCount">0 records</span>
+          <span id="selectedBarcodeRecordCount">0 records</span>
           <span id="selectedGenericCodePageLabel">Page 1 of 1</span>
           <button class="barcode-secondary-button" id="nextGenericCodePage" type="button" disabled>Next</button>
         </div>
@@ -76,6 +76,7 @@
       </div>
     </form>
     <p class="barcode-session-note">Select a Generic Code to view its available quantity and generated barcode records.</p>
+    <div id="barcodePreview" hidden aria-hidden="true"></div><span id="previewReference" hidden aria-hidden="true"></span>
   </section>
 
   <section class="barcode-screen" id="barcodeTransactionScreen" hidden aria-labelledby="transactionTitle">
