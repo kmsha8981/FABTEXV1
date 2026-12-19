@@ -44,6 +44,159 @@
   function money(value) {
     const amount = Number(value);
     return Number.isFinite(amount) ? "₹ " + amount.toFixed(2) : "—";
+  } 
+  const DB_STORES = ["barcode_records", "generic_code_balances", "purchase_transactions", "sizes", "colors"];
+  let db = null;
+  let purchaseLines = [];
+  let balances = [];
+  let activeSizes = [];
+  let activeColours = [];
+  let selectedPage = 1;
+  const PAGE_SIZE = 10;
+  const requestResult = request => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("IndexedDB request failed."));
+  });
+  const transactionDone = tx => new Promise((resolve, reject) => {
+    tx.oncomplete = resolve;
+    tx.onabort = tx.onerror = () => reject(tx.error || new Error("IndexedDB transaction failed."));
+  });
+  async function openDatabase() {
+    if (!window.FABTEXDB) throw new Error("Shared FABTEX database service is unavailable.");
+    db = await window.FABTEXDB.open();
+    const missing = DB_STORES.filter(name => !db.objectStoreNames.contains(name));
+    if (missing.length) throw new Error("Required shared database stores are missing: " + missing.join(", "));
+    return db;
+  }
+  async function readStore(name) {
+    const tx = db.transaction(name, "readonly");
+    const rows = await requestResult(tx.objectStore(name).getAll());
+    await transactionDone(tx);
+    return rows || [];
+  }
+  function purchaseLineFor(code) {
+    for (const purchase of purchaseLines) {
+      const line = (purchase.items || []).find(item => String(item.genericCode || "") === String(code));
+      if (line) return { ...line, purchaseId: purchase.id, poNumber: purchase.poNumber };
+    }
+    return null;
+  }
+  function renderGenericCodes(selectedValue = "") {
+    const select = $("genericCode");
+    const current = selectedValue || select.value;
+    select.replaceChildren(new Option("Select Generic Code", ""));
+    balances.filter(item => Number(item.availableQuantity) > 0)
+      .sort((a, b) => String(a.genericCode).localeCompare(String(b.genericCode)))
+      .forEach(item => {
+        if (!purchaseLineFor(item.genericCode)) return;
+        select.add(new Option(item.genericCode + " (Available: " + Number(item.availableQuantity) + ")", item.genericCode));
+      });
+    if (current && [...select.options].some(option => option.value === current)) select.value = current;
+    select.disabled = Boolean(state.editingId);
+  }
+  function populateVariantSelect(id, records, placeholder, selected = "") {
+    const select = $(id);
+    select.replaceChildren(new Option(placeholder, ""));
+    records.filter(item => item.status === "Active" && String(item.name || "").trim())
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+      .forEach(item => select.add(new Option(item.name, item.name)));
+    if (selected && ![...select.options].some(option => option.value === selected)) select.add(new Option(selected + " (Existing value)", selected));
+    select.value = selected;
+  }
+  async function loadMasterVariants() {
+    const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
+    activeSizes = sizes.filter(item => item.status === "Active");
+    activeColours = colours.filter(item => item.status === "Active");
+    populateVariantSelect("productSize", activeSizes, "Select Size");
+    populateVariantSelect("productColour", activeColours, "Select Colour");
+  }
+  async function loadBarcodeData() {
+    await openDatabase();
+    const [records, balanceRows, purchases] = await Promise.all([
+      readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
+    ]);
+    state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    balances = balanceRows;
+    purchaseLines = purchases;
+    await loadMasterVariants();
+    renderGenericCodes();
+    renderRows();
+    renderSelectedCodeRows();
+  }
+  function populateFromGenericCode(code) {
+    const line = purchaseLineFor(code);
+    if (!line) {
+      ["productName", "categoryName", "productUnit", "purchaseRate"].forEach(id => $(id).value = "");
+      toast("Purchase details for this Generic Code could not be found.", true);
+      return;
+    }
+    $("productName").value = line.product || "";
+    $("categoryName").value = line.category || "";
+    $("productUnit").value = line.unit || "";
+    $("purchaseRate").value = Number(line.rate || 0).toFixed(2);
+    renderSelectedCodeRows();
+  }
+  function renderSelectedCodeRows() {
+    const code = $("genericCode").value;
+    const body = $("selectedGenericCodeRows");
+    const label = $("selectedBarcodeRecordCount");
+    const pageLabel = $("selectedGenericCodePageLabel");
+    const previous = $("previousGenericCodePage");
+    const next = $("nextGenericCodePage");
+    if (!body || !label || !pageLabel || !previous || !next) return;
+    const records = state.records.filter(record => record.genericCode === code)
+      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    const pages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
+    selectedPage = Math.min(selectedPage, pages);
+    const visible = records.slice((selectedPage - 1) * PAGE_SIZE, selectedPage * PAGE_SIZE);
+    label.textContent = code ? records.length + (records.length === 1 ? " barcode record" : " barcode records") : "Select a Generic Code to view its barcode records.";
+    body.innerHTML = visible.length ? visible.map(record =>
+      "<tr><td>" + escapeHtml(record.reference) + "</td><td>" + escapeHtml(record.size || "—") +
+      "</td><td>" + escapeHtml(record.colour || "—") + "</td><td>" + money(record.salesRate) +
+      "</td><td>" + (record.status === "active" ? "Active" : "Inactive") + "</td></tr>"
+    ).join("") : '<tr class="barcode-empty-row"><td colspan="5">' + (code ? "No barcode records for this Generic Code." : "No Generic Code selected.") + "</td></tr>";
+    pageLabel.textContent = "Page " + selectedPage + " of " + pages;
+    previous.disabled = selectedPage <= 1;
+    next.disabled = selectedPage >= pages;
+  }
+  function persistBarcodeRecord(record) {
+    return new Promise((resolve, reject) => {
+      if (!db) { reject(new Error("Shared FABTEX database is not ready.")); return; }
+      const isEdit = Boolean(record.id && state.records.some(item => item.id === record.id));
+      const tx = db.transaction(isEdit ? ["barcode_records"] : ["barcode_records", "generic_code_balances"], "readwrite");
+      const records = tx.objectStore("barcode_records");
+      let failed = false;
+      const fail = error => {
+        if (failed) return;
+        failed = true;
+        try { tx.abort(); } catch (_) {}
+        reject(error instanceof Error ? error : new Error("Unable to save barcode record."));
+      };
+      if (isEdit) {
+        const get = records.get(record.id);
+        get.onsuccess = () => {
+          if (!get.result) { fail(new Error("Barcode record no longer exists. Refresh and try again.")); return; }
+          records.put({ ...get.result, ...record, genericCode: get.result.genericCode, updatedAt: new Date().toISOString() });
+        };
+        get.onerror = () => fail(get.error);
+      } else {
+        const balancesStore = tx.objectStore("generic_code_balances");
+        const get = balancesStore.get(record.genericCode);
+        get.onsuccess = () => {
+          const current = get.result;
+          const available = Number(current?.availableQuantity || 0);
+          if (!current || !Number.isFinite(available) || available < 1) {
+            fail(new Error("No available quantity remains for this Generic Code. Refresh the list and select another code."));
+            return;
+          }
+          balancesStore.put({ ...current, availableQuantity: available - 1, updatedAt: new Date().toISOString() });
+          records.add({ ...record, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+        };
+        get.onerror = () => fail(get.error);
+      }
+      tx.oncomplete = () => { if (!failed) resolve(); };
+      tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Barcode save transaction failed.")); };
+    });
   }
   function code128Svg(value) {
     const chars = Array.from(String(value));
@@ -221,14 +374,14 @@
     }
   });
   $("cancelBarcodeSave").addEventListener("click", closeDialog);
-  $("generateAnotherBarcode").addEventListener("click", () => { closeDialog(); form.reset(); state.editingId = null; renderPreview(""); changeScreen("generation"); });
+  $("generateAnotherBarcode").addEventListener("click", () => { closeDialog(); form.reset(); setForm(null); renderPreview(""); changeScreen("generation"); });
   $("goToBarcodeGeneration").addEventListener("click", () => { closeDialog(); changeScreen("generation"); });
   $("barcodeDialog").addEventListener("click", (event) => { if (event.target === $("barcodeDialog")) closeDialog(); });
-  $("clearBarcodeForm").addEventListener("click", () => { form.reset(); state.editingId = null; renderPreview(""); });
+  $("clearBarcodeForm").addEventListener("click", () => { form.reset(); setForm(null); renderPreview(""); renderSelectedCodeRows(); });
   $("cancelBarcodeForm").addEventListener("click", () => {
     const dirty = Array.from(form.querySelectorAll("input:not([readonly])")).some((input) => input.value.trim());
     if (dirty && !window.confirm("Discard the unsaved barcode details?")) return;
-    form.reset(); state.editingId = null; renderPreview("");
+    form.reset(); setForm(null); renderPreview(""); renderSelectedCodeRows();
   });
   ["barcodeSearch", "transactionCategory", "transactionStatus"].forEach((id) => $(id).addEventListener("input", renderRows));
   $("resetBarcodeFilters").addEventListener("click", () => { $("barcodeSearch").value = ""; $("transactionCategory").value = ""; $("transactionStatus").value = "all"; renderRows(); });
@@ -264,14 +417,6 @@
       })();
     }
   });
-  $("clearBarcodeForm").addEventListener("click", () => { setForm(null); renderSelectedCodeRows(); });
-  $("cancelBarcodeForm").addEventListener("click", () => {
-    const dirty = currentValues();
-    const hasInput = Object.entries(dirty).some(([key, value]) => key !== "genericCode" && String(value).trim());
-    if (hasInput && !window.confirm("Discard the unsaved barcode details?")) return;
-    form.reset(); setForm(null); renderPreview(""); renderSelectedCodeRows();
-  });
-  $("generateAnotherBarcode").addEventListener("click", () => { closeDialog(); form.reset(); setForm(null); renderPreview(""); changeScreen("generation"); });
   renderPreview(""); renderRows(); renderSelectedCodeRows(); changeScreen("generation");
   loadBarcodeData().catch(error => toast("Barcode database unavailable: " + error.message, true));
 })();
