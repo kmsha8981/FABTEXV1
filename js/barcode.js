@@ -186,10 +186,9 @@
             consumedByCode.set(code, (consumedByCode.get(code) || 0) + quantity);
           });
 
-          const existingCodes = new Set((existingBalances || []).map(item => String(item.genericCode || "").trim()));
+          const existingByCode = new Map((existingBalances || []).map(item => [String(item.genericCode || "").trim(), item]));
           const now = new Date().toISOString();
           purchaseTotals.forEach((purchased, code) => {
-            if (existingCodes.has(code)) return;
             if (invalidCodes.has(code)) {
               skipped.push(code + " (invalid historical quantity or purchase ID)");
               return;
@@ -200,13 +199,22 @@
               skipped.push(code + " (barcode quantity exceeds purchased quantity)");
               return;
             }
-            balancesStore.add({
+            const existing = existingByCode.get(code) || {};
+            const nextBalance = {
+              ...existing,
               genericCode: code,
               availableQuantity: Math.max(0, remaining),
               purchaseContributions: contributionsByCode.get(code) || {},
               updatedAt: now
-            });
-            repaired += 1;
+            };
+            // Reconcile stale/zero balances as well as missing rows from the
+            // authoritative purchase totals minus saved barcode quantities.
+            if (!existing.genericCode ||
+                Number(existing.availableQuantity) !== nextBalance.availableQuantity ||
+                JSON.stringify(existing.purchaseContributions || {}) !== JSON.stringify(nextBalance.purchaseContributions)) {
+              balancesStore.put(nextBalance);
+              repaired += 1;
+            }
           });
         } catch (error) { fail(error); }
       };
