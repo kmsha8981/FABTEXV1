@@ -18,6 +18,7 @@
   const dateInputs = root.querySelectorAll('.transaction-filter-grid input[type="date"]');
   const supplierSearch = root.querySelectorAll('.transaction-filter-grid input[type="search"]')[1];
   const state = { items: [], transactions: [], editingItem: null, editingTransaction: null, dirty: false, sequence: 1, nextLineSequence: 1 };
+  let previousPaymentMode = "";
   const money = n => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0);
   const number = n => Number.isFinite(Number(n)) ? Number(n) : 0;
   const val = name => field(name)?.value?.trim() || "";
@@ -320,6 +321,7 @@
   };
   const resetForm = (assignNewPo = true) => {
     ["Supplier Name","Supplier Invoice No.","Product","Quantity","Unit","Purchase Rate","Bill Discount","Payment Mode","Paid Amount"].forEach(name => set(name,""));
+    previousPaymentMode = "";
     set("Supplier Invoice Date", todayLocal());
     set("Category",""); clearHistoricalMasterOptions(); set("Generic Code",""); set("Item Amount",""); set("Balance Amount","");
     state.items = []; state.editingItem = null; state.editingTransaction = null; state.dirty = false; state.nextLineSequence = 1;
@@ -366,6 +368,7 @@
     set("PO Number",tx.poNumber); set("Purchase Date",tx.purchaseDate); set("Supplier Name",tx.supplierName);
     set("Supplier Invoice No.",tx.invoice); set("Supplier Invoice Date",tx.invoiceDate);
     set("Bill Discount",tx.discount); set("Payment Mode",tx.paymentMode); set("Paid Amount",tx.paid);
+    previousPaymentMode = tx.paymentMode || "";
     state.items = tx.items.map((item, index) => {
       const copy = {...item};
       if (!copy.genericCode) {
@@ -421,14 +424,23 @@
   field("Payment Mode")?.addEventListener("change", () => {
     const paidField = field("Paid Amount");
     const paymentMode = val("Payment Mode");
+    const nonCreditModes = ["Cash", "UPI", "Bank Transfer"];
     if (paymentMode === "Credit") {
       set("Paid Amount", "0.00");
       if (paidField) paidField.disabled = true;
     } else {
       if (paidField) paidField.disabled = false;
-      const currentBalance = Math.max(0, totals().balance);
-      set("Paid Amount", money(currentBalance));
+      // Switching between non-credit methods must not replace an amount
+      // that was already auto-filled or manually edited.
+      // Entering a non-credit method from blank/Credit starts with the
+      // current outstanding balance.
+      if (nonCreditModes.includes(paymentMode) &&
+          (!previousPaymentMode || previousPaymentMode === "Credit")) {
+        const currentBalance = Math.max(0, totals().balance);
+        set("Paid Amount", money(currentBalance));
+      }
     }
+    previousPaymentMode = paymentMode;
     state.dirty = true;
     renderTotals();
   });
