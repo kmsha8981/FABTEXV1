@@ -1,0 +1,67 @@
+<section class="sales-content">
+  <div class="sales-page-heading">
+    <div><p class="sales-eyebrow">FABTEX RETAIL ERP</p><h1>Sales Management</h1></div>
+    <div class="sales-tabs" role="tablist" aria-label="Sales screens">
+      <button type="button" class="sales-tab is-active" id="saleEntryTab" role="tab" aria-selected="true">Sale Entry</button>
+      <button type="button" class="sales-tab" id="salesTransactionsTab" role="tab" aria-selected="false">Transactions</button>
+    </div>
+  </div>
+
+  <section class="sales-panel" id="saleEntryPanel" role="tabpanel" aria-labelledby="saleEntryTab">
+    <div class="sales-section-title"><h2>Sales Details</h2></div>
+    <div class="sales-details-grid">
+      <label>Sales No.<input id="saleNumber" type="text" readonly></label>
+      <label>Date<input id="saleDate" type="date" required></label>
+      <label class="sales-customer-field">Customer<input id="saleCustomer" type="text" list="salesCustomerOptions" value="Walk-in Customer" autocomplete="off"><datalist id="salesCustomerOptions"></datalist></label>
+    </div>
+
+    <div class="sales-search-row">
+      <button type="button" class="sales-scan-button" id="salesScanButton">▥ <span>Scan Barcode</span></button>
+      <label class="sales-search-field"><span class="sr-only">Search products by any product detail or barcode</span><input id="salesProductSearch" type="search" placeholder="Search Product (Barcode / Code / Name / Brand / Category / Size / Colour…)" autocomplete="off"></label>
+      <button type="button" class="sales-add-button" id="salesAddItemButton">＋ Add Item</button>
+      <div class="sales-search-results" id="salesSearchResults" hidden role="listbox" aria-label="Matching products"></div>
+    </div>
+    <p class="sales-helper" id="salesSearchHelp">Scan a barcode or type any product detail. If scanning fails, enter the barcode manually in the search field.</p>
+
+    <div class="sales-table-wrap">
+      <table class="sales-items-table">
+        <thead><tr><th>#</th><th>Product</th><th>Sales Rate (₹)</th><th>Quantity</th><th>Amount (₹)</th><th><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody id="salesItemsBody"><tr class="sales-empty-row"><td colspan="6">Search and select a product to add it to this sale.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="sales-bottom-grid">
+      <section class="sales-subpanel">
+        <h2>Payment</h2>
+        <label class="sales-field-row">Payment Mode
+          <select id="salesPaymentMode">
+            <option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option><option value="Credit">Credit</option>
+          </select>
+        </label>
+        <label class="sales-field-row">Paid Amount (₹)<input id="salesPaidAmount" type="number" min="0" step="0.01" value="0.00"></label>
+        <div class="sales-metric sales-outstanding"><span>Customer Outstanding (₹)</span><strong id="salesOutstanding">0.00</strong></div>
+      </section>
+      <section class="sales-subpanel">
+        <h2>Bill Summary</h2>
+        <div class="sales-metric"><span>Subtotal</span><strong id="salesSubtotal">₹ 0.00</strong></div>
+        <div class="sales-metric sales-net"><span>Net Amount</span><strong id="salesNetAmount">₹ 0.00</strong></div>
+      </section>
+    </div>
+
+    <div class="sales-action-row">
+      <button type="button" class="sales-action sales-edit" id="salesEditButton">Edit</button>
+      <button type="button" class="sales-action sales-save" id="salesSaveButton">Save Sale</button>
+      <button type="button" class="sales-action sales-print" id="salesPrintButton">Print Invoice</button>
+    </div>
+    <p class="sales-status" id="salesStatus" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="sales-panel" id="salesTransactionsPanel" role="tabpanel" aria-labelledby="salesTransactionsTab" hidden>
+    <div class="sales-transactions-heading"><h2>Sales Transactions</h2><input id="salesTransactionSearch" type="search" placeholder="Search Sales No. / Customer"></div>
+    <div class="sales-table-wrap"><table class="sales-items-table sales-transactions-table">
+      <thead><tr><th>Sales No.</th><th>Date</th><th>Customer</th><th>Items</th><th>Net Amount</th><th>Paid Amount</th><th>Outstanding</th><th>Action</th></tr></thead>
+      <tbody id="salesTransactionsBody"><tr><td colspan="8">Loading transactions…</td></tr></tbody>
+    </table></div>
+  </section>
+  <dialog class="sales-scan-dialog" id="salesScannerDialog"><div class="sales-dialog-head"><strong>Barcode Scanner</strong><button type="button" id="salesCloseScanner" aria-label="Close scanner">×</button></div><video id="salesScannerVideo" playsinline></video><p id="salesScannerMessage">Point the camera at a barcode, or close this window and enter the barcode manually in Product Search.</p></dialog>
+</section>
