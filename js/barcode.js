@@ -471,7 +471,7 @@
     if (!button) return;
     const record = state.records.find(item => item.id === button.dataset.id);
     if (!record) return;
-    if (button.dataset.recordAction === "view") { showDetails(record); return; }
+    if (button.dataset.recordAction === "view") { changeScreen("transaction"); showDetails(record); return; }
     if (button.dataset.recordAction === "print") { printRecord(record); return; }
     if (button.dataset.recordAction === "edit") { setForm(record); changeScreen("generation"); window.scrollTo({top:0,behavior:"smooth"}); return; }
     if (button.dataset.recordAction === "delete") {
