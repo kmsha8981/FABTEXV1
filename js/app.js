@@ -298,8 +298,6 @@
       });
       const script = document.createElement("script");
       script.src = "js/barcode.js?load=" + Date.now();
-      script.onload = () => {
-      };
       script.onerror = () => {
         content.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
       };
