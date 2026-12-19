@@ -32,7 +32,7 @@
 (() => {
   "use strict";
   const pattern = {"0":"212222","1":"222122","2":"222221","3":"121223","4":"121322","5":"131222","6":"122213","7":"122312","8":"132212","9":"221213","10":"221312","11":"231212","12":"112232","13":"122132","14":"122231","15":"113222","16":"123122","17":"123221","18":"223211","19":"221132","20":"221231","21":"213212","22":"223112","23":"312131","24":"311222","25":"321122","26":"321221","27":"312212","28":"322112","29":"322211","30":"212123","31":"212321","32":"232121","33":"111323","34":"131123","35":"131321","36":"112313","37":"132113","38":"132311","39":"211313","40":"231113","41":"231311","42":"112133","43":"112331","44":"132131","45":"113123","46":"113321","47":"133121","48":"313121","49":"211331","50":"231131","51":"213113","52":"213311","53":"213131","54":"311123","55":"311321","56":"331121","57":"312113","58":"312311","59":"332111","60":"314111","61":"221411","62":"431111","63":"111224","64":"111422","65":"121124","66":"121421","67":"141122","68":"141221","69":"112214","70":"112412","71":"122114","72":"122411","73":"142112","74":"142211","75":"241211","76":"221114","77":"413111","78":"241112","79":"134111","80":"111242","81":"121142","82":"121241","83":"114212","84":"124112","85":"124211","86":"411212","87":"421112","88":"421211","89":"212141","90":"214121","91":"412121","92":"111143","93":"111341","94":"131141","95":"114113","96":"114311","97":"411113","98":"411311","99":"113141","100":"114131","101":"311141","102":"411131","103":"211412","104":"211214","105":"211232","106":"2331112"};
-  const state = window.FABTEXBarcodeState || (window.FABTEXBarcodeState = { records: [], selectedId: null, editingId: null, pending: null, sequence: 1 });
+  const state = window.FABTEXBarcodeState || (window.FABTEXBarcodeState = { records: [], selectedId: null, editingId: null, pending: null, sequence: 1, generatedRecord: null, pendingAction: "form" });
   const $ = (id) => document.getElementById(id);
   const form = $("barcodeGenerationForm");
   if (!form || form.dataset.bound === "true") return;
@@ -234,7 +234,7 @@
       genericCode: $("genericCode").value.trim(), product: $("productName").value.trim(),
       category: $("categoryName").value.trim(), size: $("productSize").value.trim(),
       colour: $("productColour").value.trim(), unit: $("productUnit").value.trim(),
-      purchaseRate: $("purchaseRate").value.trim(), salesRate: $("salesRate").value.trim()
+      purchaseRate: $("purchaseRate").value.trim(), salesRate: $("salesRate").value.trim(), quantity: $("barcodeQuantity").value.trim()
     };
   }
   function setForm(record) {
@@ -251,6 +251,7 @@
     $("productUnit").value = record?.unit || "";
     $("purchaseRate").value = record?.purchaseRate ?? "";
     $("salesRate").value = record?.salesRate ?? "";
+    $("barcodeQuantity").value = record?.quantity ?? 1;
     $("genericCode").disabled = Boolean(record);
     renderPreview(record?.reference || "");
     selectedPage = 1;
@@ -288,14 +289,14 @@
       ["Generic Code", record.genericCode], ["Product", record.product], ["Category", record.category || "—"],
       ["Size", record.size || "—"], ["Colour", record.colour || "—"], ["Unit", record.unit],
       ["Purchase Rate", record.purchaseRate ? money(record.purchaseRate) : "Pending Generic Batch data"],
-      ["Sales Rate", money(record.salesRate)], ["Barcode Preview Reference", record.reference]
+      ["Sales Rate", money(record.salesRate)], ["Quantity", record.quantity], ["Amount", money(record.amount)], ["Barcode Preview Reference", record.reference]
     ];
     $("barcodeConfirmationSummary").innerHTML = items.map(([label, value]) => '<div><dt>' + escapeHtml(label) + '</dt><dd>' + escapeHtml(value) + '</dd></div>').join("");
     renderPreview(record.reference);
     $("barcodeDialog").hidden = false;
     $("confirmBarcodeSave").focus();
   }
-  function closeDialog() { $("barcodeDialog").hidden = true; state.pending = null; }
+  function closeDialog() { $("barcodeDialog").hidden = true; state.pending = null; state.pendingAction = "form"; }
   function renderRows() {
     const search = ($("barcodeSearch")?.value || "").trim().toLowerCase();
     const category = ($("transactionCategory")?.value || "").trim().toLowerCase();
@@ -346,45 +347,61 @@
   }
 
   document.querySelectorAll(".barcode-tab").forEach((tab) => tab.addEventListener("click", () => changeScreen(tab.dataset.screen)));
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+  function prepareBarcodeRecord(action) {
     const value = currentValues();
-    if (!value.genericCode || !value.product || !value.unit || value.salesRate === "" || !Number.isFinite(Number(value.salesRate)) || Number(value.salesRate) < 0) {
-      toast("Complete Generic Code, Product, Unit and a valid Sales Rate.", true); return;
+    const quantity = Number(value.quantity);
+    const salesRate = Number(value.salesRate);
+    if (!value.genericCode || !value.product || !value.unit || value.salesRate === "" || !Number.isFinite(salesRate) || salesRate < 0 || !Number.isInteger(quantity) || quantity < 1) {
+      toast("Enter a Generic Code, Product, Unit, valid Sales Rate and a positive whole-number Quantity.", true); return;
     }
-    const existing = state.records.find((item) => item.id === state.editingId);
-    if (!existing && !purchaseLineFor(value.genericCode)) {
-      toast("Select a valid Generic Code linked to a saved Purchase Entry.", true); return;
-    }
-    showDialog({ ...value, id: state.editingId || "barcode-" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now()), reference: existing?.reference || makeReference(), status: existing?.status || "active" });
+    const existing = state.records.find(item => item.id === state.editingId);
+    if (!existing && !purchaseLineFor(value.genericCode)) { toast("Select a valid Generic Code linked to a saved Purchase Entry.", true); return; }
+    const record = { ...value, quantity, salesRate, purchaseRate: Number(value.purchaseRate || 0), amount: salesRate * quantity,
+      id: state.editingId || "barcode-" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now()),
+      reference: existing?.reference || makeReference(), status: existing?.status || "active" };
+    state.pendingAction = action;
+    showDialog(record);
+  }
+  form.addEventListener("submit", event => { event.preventDefault(); prepareBarcodeRecord("form"); });
+  $("generateProductBarcode").addEventListener("click", () => {
+    if (state.editingId) { toast("Use Generate & Save to update the selected barcode record.", true); return; }
+    prepareBarcodeRecord("product");
   });
-  $("confirmBarcodeSave").addEventListener("click", async () => {
+  $("printProductBarcode").addEventListener("click", () => {
+    if (!state.generatedRecord) { toast("Generate and save a barcode before printing.", true); return; }
+    printRecord(state.generatedRecord);
+  });
+    $("confirmBarcodeSave").addEventListener("click", async () => {
     if (!state.pending) return;
     const record = { ...state.pending };
+    const action = state.pendingAction;
     $("confirmBarcodeSave").disabled = true;
     try {
       await persistBarcodeRecord(record);
       closeDialog();
       await loadBarcodeData();
-      setForm(null);
-      form.reset();
-      renderPreview("");
+      if (action === "product") {
+        state.generatedRecord = { ...record };
+        $("printProductBarcode").hidden = false;
+        $("printProductBarcode").disabled = false;
+        toast("Barcode generated and saved. Print is now available.");
+      } else {
+        setForm(null); form.reset(); renderPreview("");
+        toast("Barcode saved. Available quantity reduced by " + record.quantity + ".");
+      }
       $("barcodeDialogTitle").textContent = "Barcode Generated Successfully";
-      $("barcodeDialog").querySelector("p").textContent = "The barcode record and available quantity have been saved on this device.";
-      $("barcodeConfirmationSummary").innerHTML = '<div><dt>Barcode Reference</dt><dd>' + escapeHtml(record.reference) + '</dd></div><div><dt>Product</dt><dd>' + escapeHtml(record.product) + '</dd></div><div><dt>Generic Code</dt><dd>' + escapeHtml(record.genericCode) + '</dd></div>';
+      $("barcodeDialog").querySelector("p").textContent = "The barcode record and quantity have been saved on this device.";
+      $("barcodeConfirmationSummary").innerHTML = '<div><dt>Barcode Reference</dt><dd>' + escapeHtml(record.reference) + '</dd></div><div><dt>Product</dt><dd>' + escapeHtml(record.product) + '</dd></div><div><dt>Generic Code</dt><dd>' + escapeHtml(record.genericCode) + '</dd></div><div><dt>Quantity</dt><dd>' + escapeHtml(record.quantity) + '</dd></div><div><dt>Amount</dt><dd>' + escapeHtml(money(record.amount)) + '</dd></div>';
       $("barcodeConfirmActions").hidden = true;
       $("barcodeSuccessActions").hidden = false;
       $("barcodeDialog").hidden = false;
-      toast("Barcode saved. Available quantity reduced by one.");
     } catch (error) {
       toast("Barcode was not saved: " + error.message, true);
       closeDialog();
       await loadBarcodeData().catch(() => {});
-    } finally {
-      $("confirmBarcodeSave").disabled = false;
-    }
+    } finally { $("confirmBarcodeSave").disabled = false; }
   });
-  $("cancelBarcodeSave").addEventListener("click", closeDialog);
+    $("cancelBarcodeSave").addEventListener("click", closeDialog);
   $("generateAnotherBarcode").addEventListener("click", () => { closeDialog(); form.reset(); setForm(null); renderPreview(""); changeScreen("generation"); });
   $("goToBarcodeGeneration").addEventListener("click", () => { closeDialog(); changeScreen("generation"); });
   $("barcodeDialog").addEventListener("click", (event) => { if (event.target === $("barcodeDialog")) closeDialog(); });
