@@ -81,9 +81,9 @@
     }
     return null;
   }
-  function renderGenericCodes(selectedValue = "") {
+  function renderGenericCodes(selectedValue) {
     const select = $("genericCode");
-    const current = selectedValue || select.value;
+    const current = selectedValue === undefined ? select.value : selectedValue;
     select.replaceChildren(new Option("Select Generic Code", ""));
     balances.filter(item => Number(item.availableQuantity) > 0)
       .sort((a, b) => String(a.genericCode).localeCompare(String(b.genericCode)))
