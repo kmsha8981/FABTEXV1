@@ -104,6 +104,13 @@
     return "Due";
   };
   const renderTotals = () => {
+    const paidField = field("Paid Amount");
+    if (val("Payment Mode") === "Credit") {
+      if (number(val("Paid Amount")) !== 0) set("Paid Amount", "0.00");
+      if (paidField) paidField.disabled = true;
+    } else if (paidField) {
+      paidField.disabled = false;
+    }
     const t = totals();
     const metrics = root.querySelectorAll(".summary-metric strong");
     if (metrics[0]) metrics[0].textContent = String(state.items.length);
@@ -411,6 +418,20 @@
     updateGenericCodePreview();
   }));
 
+  field("Payment Mode")?.addEventListener("change", () => {
+    const paidField = field("Paid Amount");
+    const paymentMode = val("Payment Mode");
+    if (paymentMode === "Credit") {
+      set("Paid Amount", "0.00");
+      if (paidField) paidField.disabled = true;
+    } else {
+      if (paidField) paidField.disabled = false;
+      const currentBalance = Math.max(0, totals().balance);
+      set("Paid Amount", money(currentBalance));
+    }
+    state.dirty = true;
+    renderTotals();
+  });
   ["Bill Discount","Paid Amount"].forEach(name => field(name)?.addEventListener("input", () => { state.dirty=true; renderTotals(); }));
   root.querySelectorAll(".purchase-tab-control input").forEach(input => input.addEventListener("change", () => {
     if (input.id === "purchase-transaction-tab") renderTransactions();
