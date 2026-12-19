@@ -1,99 +1,24 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7fb">
-  <title>FABTEX – Google Sheets Read-only Test</title>
-  <style>
-    :root { color-scheme: light; font-family: Arial, sans-serif; background: #f5f7fb; color: #172033; }
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 24px 14px; }
-    main { max-width: 900px; margin: 0 auto; }
-    .card { background: #fff; border: 1px solid #dfe5ef; border-radius: 14px; padding: 20px; box-shadow: 0 4px 18px rgba(20,35,60,.05); }
-    h1 { margin: 0 0 8px; font-size: 23px; }
-    p { color: #58657a; line-height: 1.5; }
-    label { display: block; font-weight: 700; margin: 18px 0 7px; }
-    input { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-    button { margin-top: 12px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #174ea6; color: #fff; font-weight: 700; cursor: pointer; }
-    button:disabled { opacity: .6; cursor: wait; }
-    #status { margin-top: 16px; padding: 12px; border-radius: 8px; background: #eef2f7; white-space: pre-wrap; }
-    #status.success { background: #e8f5ed; color: #17633a; }
-    #status.error { background: #fff0f0; color: #9b2525; }
-    .table-wrap { overflow-x: auto; margin-top: 18px; }
-    table { border-collapse: collapse; width: 100%; min-width: 480px; background: #fff; }
-    th, td { border: 1px solid #e1e6ef; padding: 10px; text-align: left; font-size: 14px; }
-    th { background: #f0f4fa; }
-    .note { font-size: 13px; }
-  </style>
-</head>
-<body>
-  <main>
-    <section class="card">
-      <h1>FABTEX – Google Sheets Read-only Test</h1>
-      <p>This isolated test page reads rows from the Google Sheets <strong>Products</strong> tab. It does not write to Google Sheets or modify FABTEX IndexedDB.</p>
-
-      <label for="endpoint">Google Apps Script Web App URL</label>
-      <input id="endpoint" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
-      <button id="testButton" type="button">Test Read-only Connection</button>
-
-      <div id="status" role="status" aria-live="polite">Not connected. Paste your Web App URL and run the test.</div>
-      <div class="table-wrap" id="results"></div>
-
-      <p class="note"><strong>Safety:</strong> GET request only; no data is sent to the sheet. Use sample data only. If the browser reports a CORS error, do not weaken browser security; configure an appropriate Apps Script JSONP response or use an authenticated server-side proxy.</p>
-    </section>
-  </main>
-  <script src="js/google-sheets.js"></script>
-  <script>
-    (() => {
-      const input = document.getElementById("endpoint");
-      const button = document.getElementById("testButton");
-      const status = document.getElementById("status");
-      const results = document.getElementById("results");
-
-      function showStatus(message, type) {
-        status.textContent = message;
-        status.className = type || "";
-      }
-
-      function renderTable(rows) {
-        results.replaceChildren();
-        if (!rows.length) {
-          showStatus("Connected, but the sheet is empty.", "success");
-          return;
-        }
-
-        const table = document.createElement("table");
-        const body = document.createElement("tbody");
-        rows.forEach((row, rowIndex) => {
-          if (!Array.isArray(row)) throw new Error("Invalid row format in JSON response.");
-          const tr = document.createElement("tr");
-          row.forEach(cell => {
-            const cellElement = document.createElement(rowIndex === 0 ? "th" : "td");
-            cellElement.textContent = cell == null ? "" : String(cell);
-            tr.appendChild(cellElement);
-          });
-          body.appendChild(tr);
-        });
-        table.appendChild(body);
-        results.appendChild(table);
-      }
-
-      button.addEventListener("click", async () => {
-        button.disabled = true;
-        results.replaceChildren();
-        showStatus("Connecting…", "");
-        try {
-          const rows = await window.FABTEXGoogleSheetsTest.readProducts(input.value);
-          renderTable(rows);
-          showStatus("Connection successful. Read " + Math.max(rows.length - 1, 0) + " product row(s). No data was changed.", "success");
-        } catch (error) {
-          showStatus(error.message || "Connection failed.", "error");
-        } finally {
-          button.disabled = false;
-        }
-      });
-    })();
-  </script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FABTEX – Google Sheets Read-only Test</title><style>
+:root{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033}*{box-sizing:border-box}body{margin:0;padding:24px 14px}main{max-width:900px;margin:auto}.card{background:#fff;border:1px solid #dfe5ef;border-radius:14px;padding:20px}h1{font-size:23px}p{color:#58657a;line-height:1.5}label{display:block;font-weight:bold;margin:18px 0 7px}input{width:100%;min-height:46px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}button{margin-top:12px;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#174ea6;color:white;font-weight:bold}#status{margin-top:16px;padding:12px;border-radius:8px;background:#eef2f7;white-space:pre-wrap}#status.success{background:#e8f5ed;color:#17633a}#status.error{background:#fff0f0;color:#9b2525}.table-wrap{overflow-x:auto;margin-top:18px}table{border-collapse:collapse;width:100%;min-width:480px}th,td{border:1px solid #e1e6ef;padding:10px;text-align:left;font-size:14px}th{background:#f0f4fa}.note{font-size:13px}</style></head><body><main><section class="card">
+<h1>FABTEX – Google Sheets Read-only Test</h1><p>This isolated test page reads rows from the Google Sheets <strong>Products</strong> tab. It does not write to Google Sheets or modify FABTEX IndexedDB.</p>
+<label for="endpoint">Google Apps Script Web App URL</label><input id="endpoint" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+<button id="testButton" type="button">Test Read-only Connection</button><div id="status" role="status" aria-live="polite">Not connected. Paste your Web App URL and run the test.</div><div class="table-wrap" id="results"></div>
+<p class="note"><strong>Safety:</strong> GET request only; no data is sent to the sheet. Use sample data only.</p></section></main>
+<script>
+(() => {
+"use strict";
+const input=document.getElementById("endpoint"),button=document.getElementById("testButton"),status=document.getElementById("status"),results=document.getElementById("results");let requestCounter=0;
+function showStatus(message,type){status.textContent=message;status.className=type||"";}
+function readProducts(endpoint){
+let url;try{url=new URL(String(endpoint||"").trim());}catch{throw new Error("Enter a valid Google Apps Script Web App URL.");}
+if(url.protocol!=="https:"||url.origin!=="https://script.google.com"||!/^\\/macros\\/s\\/[^/]+\\/exec$/.test(url.pathname)||url.search||url.hash)throw new Error("Only a standard https://script.google.com/macros/s/.../exec URL is allowed.");
+const callbackName="__fabtexSheetsCallback"+(++requestCounter),script=document.createElement("script");
+return new Promise((resolve,reject)=>{let settled=false,timeoutId;function cleanup(){if(timeoutId)clearTimeout(timeoutId);script.remove();try{delete window[callbackName];}catch{window[callbackName]=undefined;}}
+function fail(error){if(settled)return;settled=true;cleanup();reject(error);}
+window[callbackName]=payload=>{if(settled)return;settled=true;cleanup();if(!Array.isArray(payload)){reject(new Error("Unexpected response. Expected a JSON array from the Products sheet."));return;}resolve(payload);};
+url.searchParams.set("callback",callbackName);script.async=true;script.src=url.toString();script.onerror=()=>fail(new Error("Could not load the Google Apps Script response. Check deployment access and the Web App URL."));timeoutId=setTimeout(()=>fail(new Error("Request timed out. Check your connection and Apps Script deployment.")),15000);document.head.appendChild(script);});
+}
+function renderTable(rows){results.replaceChildren();if(!rows.length){showStatus("Connected, but the sheet is empty.","success");return;}const table=document.createElement("table"),body=document.createElement("tbody");rows.forEach((row,rowIndex)=>{if(!Array.isArray(row))throw new Error("Invalid row format in JSON response.");const tr=document.createElement("tr");row.forEach(cell=>{const td=document.createElement(rowIndex===0?"th":"td");td.textContent=cell==null?"":String(cell);tr.appendChild(td);});body.appendChild(tr);});table.appendChild(body);results.appendChild(table);}
+button.addEventListener("click",async()=>{button.disabled=true;results.replaceChildren();showStatus("Connecting…","");try{const rows=await readProducts(input.value);renderTable(rows);showStatus("Connection successful. Read "+Math.max(rows.length-1,0)+" product row(s). No data was changed.","success");}catch(error){showStatus(error.message||"Connection failed.","error");}finally{button.disabled=false;}});
+})();
+</script></body></html>
