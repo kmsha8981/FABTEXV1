@@ -297,7 +297,8 @@
       const code = String(item.genericCode || "").trim();
       const quantity = Number(item.quantity);
       if (!code || !Number.isFinite(quantity) || quantity <= 0) throw new Error("Every purchase line must have a valid Generic Code and positive Quantity.");
-      result.set(code, (result.get(code) || 0) + quantity);
+      if (result.has(code)) throw new Error("Duplicate Generic Code " + code + " exists in this Purchase Entry. Each purchase line must have its own Generic Code.");
+      result.set(code, quantity);
     });
     return result;
   };
@@ -313,7 +314,7 @@
     const balances = transaction.objectStore("generic_code_balances");
     const barcodes = transaction.objectStore("barcode_records");
     const metadata = transaction.objectStore(METADATA_STORE);
-    let oldRecord = null, allBalances = null, allBarcodes = null, counterRecord = null, completedReads = 0, failed = false;
+    let oldRecord = null, allBalances = null, allBarcodes = null, allPurchases = null, counterRecord = null, completedReads = 0, failed = false;
     const fail = error => {
       if (failed) return;
       failed = true;
@@ -321,9 +322,26 @@
       reject(error instanceof Error ? error : new Error("Unable to update purchase inventory."));
     };
     const apply = () => {
-      if (failed || ++completedReads !== 4) return;
+      if (failed || ++completedReads !== 5) return;
       try {
         const before = lineContributions(oldRecord);
+        const submittedPo = String(transactionRecord?.poNumber || "").trim().toUpperCase();
+        if (!submittedPo) throw new Error("Purchase Order Number is required.");
+        const duplicatePo = (allPurchases || []).find(item =>
+          String(item.poNumber || "").trim().toUpperCase() === submittedPo &&
+          item.id !== transactionRecord?.id
+        );
+        if (duplicatePo) throw new Error("Purchase Order Number " + submittedPo + " already exists. Duplicate Purchase Entries are not allowed.");
+        const after = lineContributions(transactionRecord);
+        const duplicateCode = (allPurchases || []).find(purchase =>
+          purchase.id !== transactionRecord?.id &&
+          (purchase.items || []).some((item, index) => {
+            const existingCode = String(item.genericCode || "").trim();
+            return [...after.keys()].some(code => code === existingCode ||
+              (!existingCode && code === buildGenericCode(item.product, item.category, purchase.poNumber, index + 1)));
+          })
+        );
+        if (duplicateCode) throw new Error("A Generic Code in this Purchase Entry already exists in another saved Purchase Entry. Reload and review the purchase lines before saving.");
         if (!oldRecord) {
           const nextNumber = Math.max(1000, Number(counterRecord?.value) || 1000);
           const submittedNumber = Number(String(transactionRecord.poNumber || "").replace(/\D/g, ""));
@@ -332,7 +350,6 @@
           }
           metadata.put({ key: "nextPurchaseOrderNumber", value: nextNumber + 1 });
         }
-        const after = lineContributions(transactionRecord);
         const codes = new Set([...before.keys(), ...after.keys()]);
         const balanceByCode = new Map(allBalances.map(item => [item.genericCode, item]));
         const updates = [];
@@ -374,6 +391,9 @@
     const barcodeRequest = barcodes.getAll();
     barcodeRequest.onsuccess = () => { allBarcodes = barcodeRequest.result || []; apply(); };
     barcodeRequest.onerror = () => fail(barcodeRequest.error);
+    const purchasesRequest = purchases.getAll();
+    purchasesRequest.onsuccess = () => { allPurchases = purchasesRequest.result || []; apply(); };
+    purchasesRequest.onerror = () => fail(purchasesRequest.error);
     const counterRequest = metadata.get("nextPurchaseOrderNumber");
     counterRequest.onsuccess = () => { counterRecord = counterRequest.result || null; apply(); };
     counterRequest.onerror = () => fail(counterRequest.error);

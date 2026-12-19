@@ -337,8 +337,20 @@
         balanceRequest.onerror = () => fail(balanceRequest.error);
       } else {
         const request = balancesStore.get(record.genericCode);
-        request.onsuccess = () => {
-          const current = request.result;
+        const duplicateIdRequest = records.get(record.id);
+        const allRecordsRequest = records.getAll();
+        let duplicateIdChecked = false, allRecordsChecked = false, currentBalance = null, allExistingRecords = null;
+        const applyNewRecord = () => {
+          if (failed || !duplicateIdChecked || !allRecordsChecked || !currentBalance) return;
+          if (allExistingRecords.some(item => String(item.reference || "").trim() === String(record.reference || "").trim())) {
+            fail(new Error("Duplicate Barcode Reference detected. Generate a new reference before saving."));
+            return;
+          }
+          if (duplicateIdChecked && duplicateIdRequest.result) {
+            fail(new Error("This Barcode Record ID already exists. Duplicate save was blocked."));
+            return;
+          }
+          const current = currentBalance;
           const available = Number(current?.availableQuantity || 0);
           const quantity = Number(record.quantity);
           if (!Number.isInteger(quantity) || quantity < 1) { fail(new Error("Quantity must be a positive whole number.")); return; }
@@ -347,7 +359,12 @@
           balancesStore.put({ ...current, availableQuantity: available - quantity, updatedAt: now });
           records.add({ ...record, quantity, amount: Number(record.salesRate) * quantity, createdAt: now, updatedAt: now });
         };
+        request.onsuccess = () => { currentBalance = request.result; applyNewRecord(); };
         request.onerror = () => fail(request.error);
+        duplicateIdRequest.onsuccess = () => { duplicateIdChecked = true; applyNewRecord(); };
+        duplicateIdRequest.onerror = () => fail(duplicateIdRequest.error);
+        allRecordsRequest.onsuccess = () => { allExistingRecords = allRecordsRequest.result || []; allRecordsChecked = true; applyNewRecord(); };
+        allRecordsRequest.onerror = () => fail(allRecordsRequest.error);
       }
       tx.oncomplete = () => { if (!failed) resolve(); };
       tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Barcode save transaction failed.")); };
