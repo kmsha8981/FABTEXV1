@@ -480,6 +480,17 @@
       catch (error) { toast("Unable to delete barcode: " + error.message,true); }
     }
   });
+  const genericCodeSearchButton = $("searchGenericCode");
+  if (genericCodeSearchButton) genericCodeSearchButton.addEventListener("click", () => {
+    const genericCodeSelect = $("genericCode");
+    if (!genericCodeSelect || genericCodeSelect.disabled) return;
+    genericCodeSelect.focus();
+    if (typeof genericCodeSelect.showPicker === "function") {
+      try { genericCodeSelect.showPicker(); } catch (_) { genericCodeSelect.click(); }
+    } else {
+      genericCodeSelect.click();
+    }
+  });
   $("genericCode").addEventListener("change", () => {
     selectedPage = 1;
     populateFromGenericCode($("genericCode").value);
