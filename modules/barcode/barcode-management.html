@@ -15,7 +15,7 @@
       <section class="barcode-card barcode-product-card">
         <div class="barcode-card-heading">
           <h3>Product Details</h3>
-          <button class="barcode-outline-button" id="editBarcodeProduct" type="button"><span aria-hidden="true">✎</span> Edit Product</button>
+
         </div>
         <div class="barcode-product-fields">
           <label class="field-generic">Generic Code <span class="required">*</span><div class="barcode-input-with-action"><select id="genericCode" name="genericCode" required><option value="">Select Generic Code</option></select><button type="button" class="barcode-search-button" id="searchGenericCode" aria-label="Search Generic Code">⌕</button></div></label>
@@ -36,20 +36,14 @@
           <div class="barcode-card-heading">
             <h3>Generated Barcode Records <span class="barcode-code-chip" id="selectedGenericCodeLabel">(—)</span></h3>
           </div>
-          <div class="barcode-toolbar-actions">
-            <button class="barcode-outline-button" id="editSelectedBarcodeRecords" type="button">✎ <span>Edit</span></button>
-            <button class="barcode-outline-button barcode-delete-button" id="deleteSelectedBarcodeRecords" type="button">▤ <span>Delete</span></button>
-            <button class="barcode-outline-button" id="exportSelectedBarcodeRecords" type="button">⇩ <span>Export</span></button>
-            <button class="barcode-outline-button" id="printSelectedBarcodeRecords" type="button">▣ <span>Print</span></button>
-          </div>
+          <div class="barcode-toolbar-actions"><button class="barcode-outline-button" id="exportSelectedBarcodeRecords" type="button">⇩ <span>Export</span></button></div>
         </div>
         <div class="barcode-table-wrap">
           <table class="barcode-table barcode-generation-table">
             <thead><tr>
-              <th class="barcode-check-column"><input type="checkbox" id="selectAllGenericCodeRecords" aria-label="Select all barcode records"></th>
               <th>#</th><th>Barcode No.</th><th>Generic Code</th><th>Product</th><th>Category</th><th>Size</th><th>Colour</th><th>Unit</th><th>Purchase Rate</th><th>Sales Rate</th><th>Qty</th><th>Amount</th><th>Action</th>
             </tr></thead>
-            <tbody id="selectedGenericCodeRows"><tr class="barcode-empty-row"><td colspan="14">Select a Generic Code to view generated barcode records.</td></tr></tbody>
+            <tbody id="selectedGenericCodeRows"><tr class="barcode-empty-row"><td colspan="13">Select a Generic Code to view generated barcode records.</td></tr></tbody>
           </table>
         </div>
         <div class="barcode-records-footer">
@@ -67,13 +61,6 @@
         </div>
       </section>
 
-      <div class="barcode-bottom-actions">
-        <button class="barcode-outline-button barcode-clear-button" id="clearBarcodeForm" type="button"><span aria-hidden="true">⟳</span> Clear</button>
-        <div class="barcode-bottom-primary-actions">
-          <button class="barcode-outline-button barcode-save-button" id="saveBarcodeRecords" type="button"><span aria-hidden="true">▣</span> Save</button>
-          <button class="barcode-green-button barcode-generate-save-button" id="generateAndSaveBarcode" type="submit"><span aria-hidden="true">✓</span> Generate &amp; Save</button>
-        </div>
-      </div>
     </form>
     <p class="barcode-session-note">Select a Generic Code to view its available quantity and generated barcode records.</p>
     <div id="barcodePreview" hidden aria-hidden="true"></div><span id="previewReference" hidden aria-hidden="true"></span>
