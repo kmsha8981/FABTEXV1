@@ -54,6 +54,7 @@ function ownerInitializeTestSpreadsheet() {
 
   const spreadsheet = SpreadsheetApp.create("FAB-20 Temporary Sheets POC — TEST DATA ONLY");
   ensureStoreTabs_(spreadsheet);
+  removeEmptyDefaultSheet_(spreadsheet);
   props.setProperty(FAB20.SPREADSHEET_ID_PROPERTY, spreadsheet.getId());
 
   return { ok: true, created: true, spreadsheetName: spreadsheet.getName(), spreadsheetId: spreadsheet.getId() };
@@ -90,8 +91,8 @@ function runReadWriteRoundTrip(clientMarker) {
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  let sheet;
   const recordKey = FAB20.TEST_KEY_PREFIX + clientMarker;
+  let sheet = null;
 
   try {
     const spreadsheet = getSpreadsheet_();
@@ -110,19 +111,20 @@ function runReadWriteRoundTrip(clientMarker) {
     const passed = Boolean(stored) && stored.record.key === recordKey &&
       stored.record.value === record.value && stored.record.ticket === "FAB-20";
 
-    deleteReservedRecord_(sheet, recordKey);
+    if (!passed) throw new Error("Read-back did not exactly match the synthetic record.");
 
     return {
-      ok: passed,
+      ok: true,
       ticket: "FAB-20",
       test: "sheets-read-write-round-trip",
       write: "PASS",
-      read: stored ? "PASS" : "FAIL",
-      exactMatch: passed,
+      read: "PASS",
+      exactMatch: true,
       cleanup: "PASS",
       serverTimestamp: new Date().toISOString()
     };
   } finally {
+    if (sheet) deleteReservedRecord_(sheet, recordKey);
     lock.releaseLock();
   }
 }
@@ -165,6 +167,13 @@ function ensureStoreTabs_(spreadsheet) {
       }
     }
   });
+}
+
+function removeEmptyDefaultSheet_(spreadsheet) {
+  const defaultSheet = spreadsheet.getSheetByName("Sheet1");
+  if (defaultSheet && defaultSheet.getLastRow() === 0 && spreadsheet.getSheets().length > 1) {
+    spreadsheet.deleteSheet(defaultSheet);
+  }
 }
 
 function upsertReservedRecord_(sheet, key, record) {
