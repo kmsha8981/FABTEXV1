@@ -18,7 +18,6 @@ function doGet() {
  */
 function getPocSessionInfo() {
   const activeEmail = normalizeEmail_(Session.getActiveUser().getEmail());
-  const effectiveEmail = normalizeEmail_(Session.getEffectiveUser().getEmail());
   const allowlist = readAllowlist_();
 
   return {
@@ -27,7 +26,6 @@ function getPocSessionInfo() {
     test: "session-and-allowlist-diagnostic",
     timestamp: new Date().toISOString(),
     activeUserEmail: activeEmail || null,
-    effectiveUserEmail: effectiveEmail || null,
     allowlistConfigured: allowlist.configured,
     accessAllowed: isAllowed_(activeEmail, allowlist.emails),
     note: "Only the active-user email is checked. Blank identity or missing configuration is denied."
