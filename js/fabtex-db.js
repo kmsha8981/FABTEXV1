@@ -188,6 +188,30 @@
       sourceDb.close();
     }
 
+    const existingTarget = await new Promise((resolve, reject) => {
+      const readTx = targetDb.transaction(["sales_transactions", "sales_metadata"], "readonly");
+      const salesRequest = readTx.objectStore("sales_transactions").getAll();
+      const metadataRequest = readTx.objectStore("sales_metadata").getAll();
+      readTx.oncomplete = () => resolve({
+        sales: salesRequest.result || [],
+        metadata: metadataRequest.result || []
+      });
+      readTx.onabort = readTx.onerror = () => reject(readTx.error || new Error("Unable to check the shared Sales stores before migration."));
+    });
+    const existingSales = new Map(existingTarget.sales.map(row => [String(row.id), row]));
+    const existingMetadata = new Map(existingTarget.metadata.map(row => [String(row.key), row]));
+    const hasSalesConflict = sourceTransactions.some(row =>
+      existingSales.has(String(row.id)) &&
+      JSON.stringify(existingSales.get(String(row.id))) !== JSON.stringify(row)
+    );
+    const hasMetadataConflict = sourceMetadata.some(row =>
+      existingMetadata.has(String(row.key)) &&
+      JSON.stringify(existingMetadata.get(String(row.key))) !== JSON.stringify(row)
+    );
+    if (hasSalesConflict || hasMetadataConflict) {
+      throw new Error("Conflicting Sales records already exist in FABTEX_DB. Migration stopped without overwriting them; the old Sales database has been preserved.");
+    }
+
     const tx = targetDb.transaction(["sales_transactions", "sales_metadata"], "readwrite");
     const salesStore = tx.objectStore("sales_transactions");
     const metadataStore = tx.objectStore("sales_metadata");
