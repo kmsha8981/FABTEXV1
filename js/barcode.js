@@ -75,6 +75,25 @@
     await transactionDone(tx);
     return rows || [];
   }
+  // Keep legacy Generic Code reconstruction identical to Purchase Entry's buildGenericCode rule.
+  function deriveLegacyGenericCode(purchase, item, lineNumber) {
+    const initials = value => String(value || "").normalize("NFKD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+    const productCode = initials(item.product);
+    const categoryCode = initials(item.category);
+    const poDigits = String(purchase.poNumber || "").replace(/\D/g, "");
+    if (productCode.length !== 2 || categoryCode.length !== 2 || poDigits.length < 3) return "";
+    return productCode + categoryCode + poDigits.slice(-3) + "-" + String(lineNumber).padStart(3, "0");
+  }
+  function normalizePurchaseLines(purchases) {
+    return (purchases || []).map(purchase => ({
+      ...purchase,
+      items: (purchase.items || []).map((item, index) => ({
+        ...item,
+        genericCode: String(item.genericCode || "").trim() ||
+          deriveLegacyGenericCode(purchase, item, index + 1)
+      }))
+    }));
+  }
   function purchaseLineFor(code) {
     for (const purchase of purchaseLines) {
       const line = (purchase.items || []).find(item => String(item.genericCode || "") === String(code));
@@ -134,8 +153,9 @@
           const invalidCodes = new Set();
           (purchases || []).forEach(purchase => {
             const perPurchase = new Map();
-            (purchase.items || []).forEach(item => {
-              const code = String(item.genericCode || "").trim();
+            (purchase.items || []).forEach((item, index) => {
+              const code = String(item.genericCode || "").trim() ||
+                deriveLegacyGenericCode(purchase, item, index + 1);
               const quantity = Number(item.quantity);
               if (!code) return;
               if (!Number.isFinite(quantity) || quantity <= 0) {
@@ -218,7 +238,7 @@
     ]);
     state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     balances = balanceRows;
-    purchaseLines = purchases;
+    purchaseLines = normalizePurchaseLines(purchases);
     await loadMasterVariants();
     renderGenericCodes();
     renderRows();
