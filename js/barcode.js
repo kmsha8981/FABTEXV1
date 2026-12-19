@@ -74,16 +74,23 @@
     };
   }
   function setForm(record) {
+    state.editingId = record?.id || null;
+    renderGenericCodes(record?.genericCode || "");
+    if (record?.genericCode && ![...$("genericCode").options].some(option => option.value === record.genericCode)) {
+      $("genericCode").add(new Option(record.genericCode + " (Existing record)", record.genericCode));
+    }
     $("genericCode").value = record?.genericCode || "";
     $("productName").value = record?.product || "";
     $("categoryName").value = record?.category || "";
-    $("productSize").value = record?.size || "";
-    $("productColour").value = record?.colour || "";
+    populateVariantSelect("productSize", activeSizes, "Select Size", record?.size || "");
+    populateVariantSelect("productColour", activeColours, "Select Colour", record?.colour || "");
     $("productUnit").value = record?.unit || "";
-    $("purchaseRate").value = record?.purchaseRate || "";
-    $("salesRate").value = record?.salesRate || "";
-    state.editingId = record?.id || null;
+    $("purchaseRate").value = record?.purchaseRate ?? "";
+    $("salesRate").value = record?.salesRate ?? "";
+    $("genericCode").disabled = Boolean(record);
     renderPreview(record?.reference || "");
+    selectedPage = 1;
+    renderSelectedCodeRows();
   }
   function renderPreview(reference) {
     const host = $("barcodePreview");
@@ -178,26 +185,40 @@
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const value = currentValues();
-    if (!value.genericCode || !value.product || !value.unit || value.salesRate === "" || Number(value.salesRate) < 0) {
+    if (!value.genericCode || !value.product || !value.unit || value.salesRate === "" || !Number.isFinite(Number(value.salesRate)) || Number(value.salesRate) < 0) {
       toast("Complete Generic Code, Product, Unit and a valid Sales Rate.", true); return;
     }
     const existing = state.records.find((item) => item.id === state.editingId);
-    showDialog({ ...value, id: state.editingId || "rec-" + Date.now(), reference: existing?.reference || makeReference(), status: existing?.status || "active" });
+    if (!existing && !purchaseLineFor(value.genericCode)) {
+      toast("Select a valid Generic Code linked to a saved Purchase Entry.", true); return;
+    }
+    showDialog({ ...value, id: state.editingId || "barcode-" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now()), reference: existing?.reference || makeReference(), status: existing?.status || "active" });
   });
-  $("confirmBarcodeSave").addEventListener("click", () => {
+  $("confirmBarcodeSave").addEventListener("click", async () => {
     if (!state.pending) return;
-    const record = { ...state.pending, updatedAt: new Date().toISOString() };
-    const index = state.records.findIndex((item) => item.id === record.id);
-    if (index >= 0) state.records[index] = record; else state.records.unshift(record);
-    state.pending = null;
-    setForm(null);
-    renderRows();
-    $("barcodeDialogTitle").textContent = "Barcode Generated Successfully";
-    $("barcodeDialog").querySelector("p").textContent = "The barcode record has been created in this browser session.";
-    $("barcodeConfirmationSummary").innerHTML = '<div><dt>Barcode Reference</dt><dd>' + escapeHtml(record.reference) + '</dd></div><div><dt>Product</dt><dd>' + escapeHtml(record.product) + '</dd></div><div><dt>Generic Code</dt><dd>' + escapeHtml(record.genericCode) + '</dd></div>';
-    $("barcodeConfirmActions").hidden = true;
-    $("barcodeSuccessActions").hidden = false;
-    $("barcodeDialog").hidden = false;
+    const record = { ...state.pending };
+    $("confirmBarcodeSave").disabled = true;
+    try {
+      await persistBarcodeRecord(record);
+      closeDialog();
+      await loadBarcodeData();
+      setForm(null);
+      form.reset();
+      renderPreview("");
+      $("barcodeDialogTitle").textContent = "Barcode Generated Successfully";
+      $("barcodeDialog").querySelector("p").textContent = "The barcode record and available quantity have been saved on this device.";
+      $("barcodeConfirmationSummary").innerHTML = '<div><dt>Barcode Reference</dt><dd>' + escapeHtml(record.reference) + '</dd></div><div><dt>Product</dt><dd>' + escapeHtml(record.product) + '</dd></div><div><dt>Generic Code</dt><dd>' + escapeHtml(record.genericCode) + '</dd></div>';
+      $("barcodeConfirmActions").hidden = true;
+      $("barcodeSuccessActions").hidden = false;
+      $("barcodeDialog").hidden = false;
+      toast("Barcode saved. Available quantity reduced by one.");
+    } catch (error) {
+      toast("Barcode was not saved: " + error.message, true);
+      closeDialog();
+      await loadBarcodeData().catch(() => {});
+    } finally {
+      $("confirmBarcodeSave").disabled = false;
+    }
   });
   $("cancelBarcodeSave").addEventListener("click", closeDialog);
   $("generateAnotherBarcode").addEventListener("click", () => { closeDialog(); form.reset(); state.editingId = null; renderPreview(""); changeScreen("generation"); });
@@ -211,6 +232,12 @@
   });
   ["barcodeSearch", "transactionCategory", "transactionStatus"].forEach((id) => $(id).addEventListener("input", renderRows));
   $("resetBarcodeFilters").addEventListener("click", () => { $("barcodeSearch").value = ""; $("transactionCategory").value = ""; $("transactionStatus").value = "all"; renderRows(); });
+  $("genericCode").addEventListener("change", () => {
+    selectedPage = 1;
+    populateFromGenericCode($("genericCode").value);
+  });
+  $("previousGenericCodePage").addEventListener("click", () => { selectedPage = Math.max(1, selectedPage - 1); renderSelectedCodeRows(); });
+  $("nextGenericCodePage").addEventListener("click", () => { selectedPage += 1; renderSelectedCodeRows(); });
   $("barcodeTransactionRows").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-action]"); if (!button) return;
     const record = state.records.find((item) => item.id === button.dataset.id); if (!record) return;
@@ -221,8 +248,30 @@
     if (action === "deactivate") {
       const next = record.status === "active" ? "inactive" : "active";
       if (!window.confirm((next === "inactive" ? "Deactivate" : "Activate") + " barcode " + record.reference + "?")) return;
-      record.status = next; renderRows(); showDetails(record); toast("Barcode status updated.");
+      (async () => {
+        try {
+          const tx = db.transaction("barcode_records", "readwrite");
+          const store = tx.objectStore("barcode_records");
+          const current = await requestResult(store.get(record.id));
+          if (!current) throw new Error("Barcode record was not found.");
+          current.status = next;
+          current.updatedAt = new Date().toISOString();
+          store.put(current);
+          await transactionDone(tx);
+          record.status = next;
+          renderRows(); renderSelectedCodeRows(); showDetails(record); toast("Barcode status updated.");
+        } catch (error) { toast("Unable to update barcode status: " + error.message, true); }
+      })();
     }
   });
-  renderPreview(""); renderRows(); changeScreen("generation");
+  $("clearBarcodeForm").addEventListener("click", () => { setForm(null); renderSelectedCodeRows(); });
+  $("cancelBarcodeForm").addEventListener("click", () => {
+    const dirty = currentValues();
+    const hasInput = Object.entries(dirty).some(([key, value]) => key !== "genericCode" && String(value).trim());
+    if (hasInput && !window.confirm("Discard the unsaved barcode details?")) return;
+    form.reset(); setForm(null); renderPreview(""); renderSelectedCodeRows();
+  });
+  $("generateAnotherBarcode").addEventListener("click", () => { closeDialog(); form.reset(); setForm(null); renderPreview(""); changeScreen("generation"); });
+  renderPreview(""); renderRows(); renderSelectedCodeRows(); changeScreen("generation");
+  loadBarcodeData().catch(error => toast("Barcode database unavailable: " + error.message, true));
 })();
