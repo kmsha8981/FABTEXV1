@@ -298,18 +298,6 @@
       });
       const script = document.createElement("script");
       script.src = "js/barcode.js?load=" + Date.now();
-      script.onload = () => {
-        // If barcode.js failed before creating its temporary diagnostic panel, surface the early failure.
-        if (!content.querySelector("#fab12RuntimeDiagnostic")) {
-          const panel = document.createElement("section");
-          panel.id = "fab12RuntimeDiagnostic";
-          panel.style.cssText = "margin:12px 0;padding:12px 14px;border:1px solid #c65b54;border-radius:10px;background:#fff5f4;color:#52201c;font:13px/1.45 system-ui,sans-serif";
-          panel.innerHTML = "<strong>Temporary Runtime Diagnostic · FAB-12</strong><p style='margin:6px 0'>Barcode JavaScript loaded, but module initialization did not reach its diagnostic setup. Check the browser console for the first runtime exception.</p>";
-          const heading = content.querySelector(".barcode-heading");
-          if (heading) heading.insertAdjacentElement("afterend", panel);
-          else content.prepend(panel);
-        }
-      };
       script.onerror = () => {
         content.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
       };

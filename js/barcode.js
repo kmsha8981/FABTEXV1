@@ -39,45 +39,6 @@
   if (!form || form.dataset.bound === "true") return;
   form.dataset.bound = "true";
 
-  // TEMPORARY FAB-12 runtime diagnostic. Remove after the Generic Code issue is resolved.
-  const runtimeDiagnostic = (() => {
-    const panel = document.createElement("section");
-    panel.id = "fab12RuntimeDiagnostic";
-    panel.setAttribute("aria-live", "polite");
-    panel.style.cssText = "margin:12px 0;padding:12px 14px;border:1px solid #d5a84b;border-radius:10px;background:#fffaf0;color:#332b1d;font:13px/1.45 system-ui,sans-serif";
-    panel.innerHTML = '<strong>Temporary Runtime Diagnostic · FAB-12</strong><p id="fab12RuntimeSummary" style="margin:6px 0">Initializing…</p><pre id="fab12RuntimeDetails" style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
-    const heading = document.querySelector(".barcode-heading");
-    if (heading) heading.insertAdjacentElement("afterend", panel);
-    const checks = [];
-    const update = (stage, status, detail = "") => {
-      const entry = { stage, status, detail, at: new Date().toISOString() };
-      checks.push(entry);
-      const summary = document.getElementById("fab12RuntimeSummary");
-      const details = document.getElementById("fab12RuntimeDetails");
-      if (summary) summary.textContent = stage + ": " + status + (detail ? " — " + detail : "");
-      if (details) details.textContent = checks.map(item => item.stage + " [" + item.status + "]" + (item.detail ? " — " + item.detail : "")).join("\n");
-      window.FABTEX_FAB12_RUNTIME_DIAGNOSTIC = { generatedAt: new Date().toISOString(), checks: checks.slice() };
-    };
-    return { update, panel };
-  })();
-  runtimeDiagnostic.update("Barcode JavaScript initialization", "PASS", "Module script executed and form handlers are being initialized.");
-
-  // TEMPORARY FAB-12 diagnostic: capture synchronous initialization errors and unhandled rejections.
-  window.addEventListener("error", event => {
-    const message = event && event.message ? event.message : "Unknown JavaScript runtime error.";
-    const location = event && event.filename
-      ? " (" + event.filename.split("/").pop() + ":" + (event.lineno || "?") + ":" + (event.colno || "?") + ")"
-      : "";
-    runtimeDiagnostic.update("JavaScript initialization error", "FAILED", message + location);
-    console.error("FAB-12 Barcode runtime error:", event.error || message);
-  });
-  window.addEventListener("unhandledrejection", event => {
-    const reason = event && event.reason;
-    const message = reason && reason.message ? reason.message : String(reason || "Unknown rejected promise.");
-    runtimeDiagnostic.update("Unhandled initialization rejection", "FAILED", message);
-    console.error("FAB-12 Barcode unhandled rejection:", reason);
-  });
-
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
   }
@@ -155,12 +116,6 @@
       });
     if (current && [...select.options].some(option => option.value === current)) select.value = current;
     select.disabled = Boolean(state.editingId);
-    runtimeDiagnostic.update(
-      "Generic Code dropdown rendering",
-      "PASS",
-      positiveBalances.length + " positive balance row(s), " + purchaseMatches +
-        " purchase match(es), " + Math.max(0, select.options.length - 1) + " dropdown option(s)."
-    );
   }
   function populateVariantSelect(id, records, placeholder, selected = "") {
     const select = $(id);
@@ -172,23 +127,11 @@
     select.value = selected;
   }
   async function loadMasterVariants() {
-    runtimeDiagnostic.update("Master variant store reads", "RUNNING", "Reading sizes and colors.");
-    try {
-      const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
-      activeSizes = sizes.filter(item => item.status === "Active");
-      activeColours = colours.filter(item => item.status === "Active");
-      populateVariantSelect("productSize", activeSizes, "Select Size");
-      populateVariantSelect("productColour", activeColours, "Select Colour");
-      runtimeDiagnostic.update(
-        "Master variant store reads",
-        "PASS",
-        sizes.length + " size row(s), " + colours.length + " color row(s); " +
-          activeSizes.length + " active size(s), " + activeColours.length + " active color(s)."
-      );
-    } catch (error) {
-      runtimeDiagnostic.update("Master variant store reads", "FAILED", error && error.message ? error.message : String(error));
-      throw error;
-    }
+    const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
+    activeSizes = sizes.filter(item => item.status === "Active");
+    activeColours = colours.filter(item => item.status === "Active");
+    populateVariantSelect("productSize", activeSizes, "Select Size");
+    populateVariantSelect("productColour", activeColours, "Select Colour");
   }
   async function rebuildMissingGenericCodeBalances() {
     return new Promise((resolve, reject) => {
@@ -299,82 +242,18 @@
   }
 
   async function loadBarcodeData() {
-    runtimeDiagnostic.update("Shared database open", "RUNNING", "Opening FABTEX_DB through the shared database service.");
-    try {
-      await openDatabase();
-      runtimeDiagnostic.update(
-        "Shared database open",
-        "PASS",
-        "Database " + db.name + " version " + db.version + "; required stores are present."
-      );
-    } catch (error) {
-      runtimeDiagnostic.update("Shared database open", "FAILED", error && error.message ? error.message : String(error));
-      throw error;
-    }
-
-    runtimeDiagnostic.update("Generic Code balance reconciliation", "RUNNING", "Checking saved purchase and barcode quantities.");
-    let reconstruction;
-    try {
-      reconstruction = await rebuildMissingGenericCodeBalances();
-      runtimeDiagnostic.update(
-        "Generic Code balance reconciliation",
-        "PASS",
-        reconstruction.repaired + " balance row(s) reconciled; " + reconstruction.skipped.length + " code(s) skipped."
-      );
-    } catch (error) {
-      runtimeDiagnostic.update("Generic Code balance reconciliation", "FAILED", error && error.message ? error.message : String(error));
-      throw error;
-    }
-
-    runtimeDiagnostic.update("Barcode, balance and purchase store reads", "RUNNING", "Reading the three Barcode/Purchase data stores.");
-    let records, balanceRows, purchases;
-    try {
-      [records, balanceRows, purchases] = await Promise.all([
-        readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
-      ]);
-      runtimeDiagnostic.update(
-        "Barcode, balance and purchase store reads",
-        "PASS",
-        records.length + " barcode record(s), " + balanceRows.length + " balance row(s), " + purchases.length + " purchase transaction(s)."
-      );
-    } catch (error) {
-      runtimeDiagnostic.update("Barcode, balance and purchase store reads", "FAILED", error && error.message ? error.message : String(error));
-      throw error;
-    }
-
+    await openDatabase();
+    const reconstruction = await rebuildMissingGenericCodeBalances();
+    const [records, balanceRows, purchases] = await Promise.all([
+      readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
+    ]);
     state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     balances = balanceRows;
     purchaseLines = normalizePurchaseLines(purchases);
-    runtimeDiagnostic.update(
-      "Purchase line normalization",
-      "PASS",
-      purchaseLines.length + " purchase transaction(s), " +
-        purchaseLines.reduce((total, purchase) => total + (purchase.items || []).length, 0) + " purchase line(s)."
-    );
-
     await loadMasterVariants();
-
-    runtimeDiagnostic.update("Generic Code dropdown rendering", "RUNNING", "Applying positive-balance and matching-purchase filters.");
-    try {
-      renderGenericCodes();
-    } catch (error) {
-      runtimeDiagnostic.update("Generic Code dropdown rendering", "FAILED", error && error.message ? error.message : String(error));
-      throw error;
-    }
-    runtimeDiagnostic.update("Barcode screen rendering", "RUNNING", "Rendering barcode records and selected-code details.");
-    try {
-      renderRows();
-      renderSelectedCodeRows();
-      runtimeDiagnostic.update(
-        "Barcode screen rendering",
-        "PASS",
-        state.records.length + " barcode record(s); " + $("genericCode").options.length +
-          " total dropdown option(s), including the placeholder."
-      );
-    } catch (error) {
-      runtimeDiagnostic.update("Barcode screen rendering", "FAILED", error && error.message ? error.message : String(error));
-      throw error;
-    }
+    renderGenericCodes();
+    renderRows();
+    renderSelectedCodeRows();
     if (reconstruction.skipped.length) {
       toast("Some legacy Generic Codes were skipped because their historical quantities need review.", true);
     }
@@ -795,12 +674,9 @@
       })();
     }
   });
-  runtimeDiagnostic.update("Barcode UI event initialization", "PASS", "Form controls and delegated handlers have been initialized.");
-  renderPreview(""); renderRows(); renderSelectedCodeRows(); changeScreen("generation");
-  runtimeDiagnostic.update("Barcode data initialization start", "RUNNING", "Starting IndexedDB and Generic Code data loading.");
-  loadBarcodeData().catch(error => {
-    runtimeDiagnostic.update("Barcode data initialization", "FAILED", error && error.message ? error.message : String(error));
-    console.error("FAB-12 Barcode Management runtime diagnostic:", error);
+    renderPreview(""); renderRows(); renderSelectedCodeRows(); changeScreen("generation");
+    loadBarcodeData().catch(error => {
+        console.error("FABTEX Barcode Management initialization failed:", error);
     toast("Barcode database unavailable: " + error.message, true);
   });
 })();
