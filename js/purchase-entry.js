@@ -149,43 +149,16 @@
     if (po && !po.value) po.value = "PO#1000";
   };
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
   const SUPPLIERS_STORE = "suppliers";
   const METADATA_STORE = "app_metadata";
 
-  const PRODUCT_MASTER_DB = "FABTEX_PRODUCT_MASTER_DB";
-  const PRODUCT_MASTER_VERSION = 1;
   const PRODUCT_MASTER_STORES = { Product: "products", Category: "categories" };
   let productMasterDb = null;
 
   const openExistingProductMasterDatabase = async () => {
-    if (!(window.indexedDB && typeof indexedDB.databases === "function")) {
-      throw new Error("This browser cannot safely verify whether Product Master exists. Open Product Master once, then return to Purchase Entry.");
-    }
-    const databases = await indexedDB.databases();
-    const existing = databases.find(database => database.name === PRODUCT_MASTER_DB);
-    if (!existing) throw new Error("Product Master has not been initialized on this device. Open Business Setup → Product Master, then return to Purchase Entry.");
-    if (existing.version !== PRODUCT_MASTER_VERSION) throw new Error("Product Master database version is not the expected version. No database changes were made.");
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open(PRODUCT_MASTER_DB, PRODUCT_MASTER_VERSION);
-      request.onupgradeneeded = () => {
-        request.transaction.abort();
-        reject(new Error("Product Master requires a schema upgrade. Purchase Entry will not change its database."));
-      };
-      request.onsuccess = () => {
-        const db = request.result;
-        const required = Object.values(PRODUCT_MASTER_STORES);
-        if (required.some(store => !db.objectStoreNames.contains(store))) {
-          db.close();
-          reject(new Error("Product Master Product/Category stores are unavailable."));
-          return;
-        }
-        db.onversionchange = () => db.close();
-        resolve(db);
-      };
-      request.onerror = () => reject(request.error || new Error("Unable to open Product Master database."));
-      request.onblocked = () => reject(new Error("Product Master database is blocked by another open tab."));
-    });
+    if (!window.FABTEXDB) throw new Error("Shared FABTEX database service is unavailable.");
+    return window.FABTEXDB.open();
   };
 
   const readActiveMasterRecords = async (storeName) => {
@@ -259,30 +232,15 @@
     transaction.oncomplete = () => resolve();
     transaction.onabort = transaction.onerror = () => reject(transaction.error || new Error("IndexedDB transaction failed."));
   });
-  const openPurchaseDatabase = () => new Promise((resolve, reject) => {
-    if (!("indexedDB" in window)) return reject(new Error("IndexedDB is not available."));
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      // Purchase Entry must never create an empty FABTEX_DB. Supplier Master owns
-      // initialization of the suppliers and app_metadata stores.
-      try { request.transaction.abort(); } catch (_) {}
-      reject(new Error("Supplier Master must initialize or repair the local database first. Open Business Setup → Supplier Management, then return to Purchase Entry. No database schema changes were made by Purchase Entry."));
-    };
-    request.onsuccess = () => {
-      purchaseDb = request.result;
-      purchaseDb.onversionchange = () => purchaseDb.close();
-      if (!purchaseDb.objectStoreNames.contains(SUPPLIERS_STORE) ||
-          !purchaseDb.objectStoreNames.contains(METADATA_STORE)) {
-        purchaseDb.close();
-        purchaseDb = null;
-        reject(new Error("Required FABTEX supplier/metadata stores are unavailable. No database schema changes were made."));
-        return;
-      }
-      resolve(purchaseDb);
-    };
-    request.onerror = () => reject(request.error || new Error("Unable to open FABTEX database."));
-    request.onblocked = () => reject(new Error("FABTEX database is blocked by another open tab."));
-  });
+  const openPurchaseDatabase = async () => {
+    if (!window.FABTEXDB) throw new Error("Shared FABTEX database service is unavailable.");
+    purchaseDb = await window.FABTEXDB.open();
+    if (!purchaseDb.objectStoreNames.contains(SUPPLIERS_STORE) ||
+        !purchaseDb.objectStoreNames.contains(METADATA_STORE)) {
+      throw new Error("Required FABTEX supplier/metadata stores are unavailable.");
+    }
+    return purchaseDb;
+  };
   const loadActiveSuppliers = async () => {
     const select = field("Supplier Name");
     if (!select) return;
