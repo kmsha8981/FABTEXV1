@@ -16,3 +16,60 @@
 .barcode-pagination .barcode-secondary-button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:1100px){.barcode-fields-eight{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.barcode-fields-eight{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* FAB-12 — Revised Barcode Generation UI approved by Owner. */
+.barcode-form-layout{display:block}
+.barcode-product-card{margin-bottom:16px}
+.barcode-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.barcode-card-heading h3{margin:0;font-size:18px;letter-spacing:-.3px}
+.barcode-product-fields{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 16px;align-items:end}
+.barcode-product-fields>label{display:flex;flex-direction:column;gap:7px;min-width:0;color:#263248;font-size:12px;font-weight:750}
+.barcode-product-fields input,.barcode-product-fields select{width:100%;min-width:0;height:42px;padding:0 12px;border:1px solid #dfe5ee;border-radius:8px;outline:none;color:var(--ink);background:#fff;font:inherit;font-size:13px;font-weight:550}
+.barcode-product-fields input[readonly]{background:#f1f3f6;color:#59657a}
+.barcode-product-fields input:focus,.barcode-product-fields select:focus{border-color:#6b9a82;box-shadow:0 0 0 3px #16834c18}
+.field-generic,.field-product,.field-category{grid-column:span 4}
+.field-size,.field-colour,.field-unit,.field-quantity,.field-purchase-rate,.field-sales-rate,.field-product-print{grid-column:span 12}
+.barcode-input-with-action{display:flex;min-width:0}
+.barcode-input-with-action select{border-top-right-radius:0;border-bottom-right-radius:0}
+.barcode-search-button{width:46px;flex:0 0 46px;border:1px solid #dfe5ee;border-left:0;border-radius:0 8px 8px 0;background:#eef1f5;color:#172033;font-size:23px}
+.barcode-product-fields{grid-template-areas:"generic generic generic generic product product product product category category category category" "size size colour colour unit unit quantity quantity purchase purchase sales sales print print"}
+.field-generic{grid-area:generic}.field-product{grid-area:product}.field-category{grid-area:category}
+.field-size{grid-area:size}.field-colour{grid-area:colour}.field-unit{grid-area:unit}
+.field-quantity{grid-area:quantity}.field-purchase-rate{grid-area:purchase}.field-sales-rate{grid-area:sales}.field-product-print{grid-area:print;min-width:0}
+.barcode-outline-button,.barcode-green-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid #c8ded2;border-radius:9px;color:#126b3e;background:#fff;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer}
+.barcode-outline-button:hover{background:#f3faf6}
+.barcode-green-button{border-color:#087b48;color:#fff;background:#087b48}
+.barcode-green-button:hover{background:#06683d}
+.field-product-print .barcode-green-button{width:100%;min-height:42px}
+.barcode-records-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.barcode-records-heading .barcode-card-heading{margin:0}
+.barcode-code-chip{display:inline-flex;margin-left:6px;padding:5px 10px;border-radius:999px;color:#087442;background:#e8f6ed;font-size:13px;vertical-align:middle}
+.barcode-toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.barcode-toolbar-actions .barcode-outline-button{min-height:38px}
+.barcode-delete-button{color:#273142;border-color:#dfe5ee}
+.barcode-generation-table{min-width:1250px}
+.barcode-generation-table th,.barcode-generation-table td{padding:10px 9px;text-align:left}
+.barcode-generation-table .barcode-check-column{width:38px;text-align:center}
+.barcode-generation-table input[type=checkbox]{width:20px;height:20px;accent-color:#087b48;vertical-align:middle}
+.barcode-generation-table .barcode-row-actions{justify-content:center}
+.barcode-generation-table .barcode-row-actions button{min-width:30px;min-height:30px;padding:0;color:#087b48;font-size:15px}
+.barcode-records-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;padding:10px 0 0}
+.barcode-records-totals{display:flex;align-items:center;gap:12px}
+.barcode-total-chip,.barcode-total-amount{display:inline-flex;align-items:center;gap:7px;padding:10px 15px;border-radius:9px;color:#172033;background:#eaf6ef;font-size:12px;font-weight:750;white-space:nowrap}
+.barcode-total-chip strong{font-weight:850}
+.barcode-total-amount{color:#fff;background:#087b48}
+.barcode-bottom-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:30px}
+.barcode-bottom-primary-actions{display:flex;align-items:center;gap:14px}
+.barcode-clear-button,.barcode-save-button,.barcode-generate-save-button{min-width:160px;min-height:48px;font-size:14px}
+.barcode-generate-save-button{min-width:260px}
+.barcode-pagination{justify-content:flex-end}
+@media(min-width:1101px){.barcode-product-fields{grid-template-columns:repeat(14,minmax(0,1fr))}}
+@media(max-width:1100px){.barcode-product-fields{grid-template-areas:"generic generic generic generic generic generic product product product product category category category category" "size size size colour colour colour unit unit unit quantity quantity quantity quantity quantity" "purchase purchase purchase purchase sales sales sales sales print print print print print print"}}
+@media(max-width:700px){.barcode-card-heading h3{font-size:16px}.barcode-product-fields{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"generic generic" "product product" "category category" "size colour" "unit quantity" "purchase sales" "print print"}.barcode-records-heading{align-items:flex-start;flex-direction:column}.barcode-toolbar-actions{width:100%}.barcode-toolbar-actions .barcode-outline-button{flex:1}.barcode-records-footer,.barcode-records-totals{align-items:stretch;flex-direction:column}.barcode-bottom-actions,.barcode-bottom-primary-actions{width:100%;flex-direction:column}.barcode-bottom-actions{align-items:stretch}.barcode-bottom-primary-actions button,.barcode-bottom-actions>.barcode-outline-button{width:100%}.barcode-generate-save-button{min-width:0}.barcode-pagination{flex-wrap:wrap}}
+
+
+/* FAB-12 — Grid alignment refinement for the approved 14-column form. */
+.barcode-product-fields{grid-template-columns:repeat(14,minmax(0,1fr));grid-template-areas:"generic generic generic generic product product product product category category category category category category" "size size colour colour unit unit quantity quantity purchase purchase sales sales print print"}
+@media(max-width:1100px){.barcode-product-fields{grid-template-columns:repeat(14,minmax(0,1fr));grid-template-areas:"generic generic generic generic generic generic product product product product category category category category" "size size size colour colour colour unit unit unit quantity quantity quantity quantity quantity" "purchase purchase purchase purchase purchase sales sales sales sales print print print print print"}}
+@media(max-width:700px){.barcode-product-fields{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"generic generic" "product product" "category category" "size colour" "unit quantity" "purchase sales" "print print"}}
