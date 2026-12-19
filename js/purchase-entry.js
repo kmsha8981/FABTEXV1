@@ -111,6 +111,8 @@
     if (metrics[2]) metrics[2].textContent = "₹ " + money(t.gross);
     const net = root.querySelector(".net-total strong"); if (net) net.textContent = "₹ " + money(t.net);
     set("Balance Amount", money(t.balance));
+    const paidField = field("Paid Amount");
+    if (paidField) paidField.disabled = val("Payment Mode") === "Credit";
     const paymentStatus = root.querySelector("#payment-status");
     if (paymentStatus) paymentStatus.textContent = getPaymentStatus(t);
   };
@@ -411,6 +413,20 @@
     updateGenericCodePreview();
   }));
 
+  field("Payment Mode")?.addEventListener("change", () => {
+    const paidField = field("Paid Amount");
+    const paymentMode = val("Payment Mode");
+    if (paymentMode === "Credit") {
+      set("Paid Amount", "0.00");
+      if (paidField) paidField.disabled = true;
+    } else {
+      if (paidField) paidField.disabled = false;
+      const currentBalance = Math.max(0, totals().balance);
+      set("Paid Amount", money(currentBalance));
+    }
+    state.dirty = true;
+    renderTotals();
+  });
   ["Bill Discount","Paid Amount"].forEach(name => field(name)?.addEventListener("input", () => { state.dirty=true; renderTotals(); }));
   root.querySelectorAll(".purchase-tab-control input").forEach(input => input.addEventListener("change", () => {
     if (input.id === "purchase-transaction-tab") renderTransactions();
