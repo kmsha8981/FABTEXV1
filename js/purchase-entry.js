@@ -96,6 +96,13 @@
       action.append(edit, document.createTextNode(" "), del); row.append(action); itemBody.append(row);
     });
   };
+  const getPaymentStatus = ({ paid, balance }) => {
+    const paidAmount = Math.round(paid * 100) / 100;
+    const balanceAmount = Math.round(balance * 100) / 100;
+    if (balanceAmount <= 0) return "Paid";
+    if (paidAmount > 0) return "Partial Payment";
+    return "Due";
+  };
   const renderTotals = () => {
     const t = totals();
     const metrics = root.querySelectorAll(".summary-metric strong");
@@ -104,6 +111,8 @@
     if (metrics[2]) metrics[2].textContent = "₹ " + money(t.gross);
     const net = root.querySelector(".net-total strong"); if (net) net.textContent = "₹ " + money(t.net);
     set("Balance Amount", money(t.balance));
+    const paymentStatus = root.querySelector("#payment-status");
+    if (paymentStatus) paymentStatus.textContent = getPaymentStatus(t);
   };
   const validateHeader = () => {
     const required = [
