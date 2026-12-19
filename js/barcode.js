@@ -62,6 +62,22 @@
   })();
   runtimeDiagnostic.update("Barcode JavaScript initialization", "PASS", "Module script executed and form handlers are being initialized.");
 
+  // TEMPORARY FAB-12 diagnostic: capture synchronous initialization errors and unhandled rejections.
+  window.addEventListener("error", event => {
+    const message = event && event.message ? event.message : "Unknown JavaScript runtime error.";
+    const location = event && event.filename
+      ? " (" + event.filename.split("/").pop() + ":" + (event.lineno || "?") + ":" + (event.colno || "?") + ")"
+      : "";
+    runtimeDiagnostic.update("JavaScript initialization error", "FAILED", message + location);
+    console.error("FAB-12 Barcode runtime error:", event.error || message);
+  });
+  window.addEventListener("unhandledrejection", event => {
+    const reason = event && event.reason;
+    const message = reason && reason.message ? reason.message : String(reason || "Unknown rejected promise.");
+    runtimeDiagnostic.update("Unhandled initialization rejection", "FAILED", message);
+    console.error("FAB-12 Barcode unhandled rejection:", reason);
+  });
+
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
   }
@@ -779,7 +795,9 @@
       })();
     }
   });
+  runtimeDiagnostic.update("Barcode UI event initialization", "PASS", "Form controls and delegated handlers have been initialized.");
   renderPreview(""); renderRows(); renderSelectedCodeRows(); changeScreen("generation");
+  runtimeDiagnostic.update("Barcode data initialization start", "RUNNING", "Starting IndexedDB and Generic Code data loading.");
   loadBarcodeData().catch(error => {
     runtimeDiagnostic.update("Barcode data initialization", "FAILED", error && error.message ? error.message : String(error));
     console.error("FAB-12 Barcode Management runtime diagnostic:", error);
