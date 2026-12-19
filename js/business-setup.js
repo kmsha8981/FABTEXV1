@@ -20,7 +20,7 @@
   const note = root.querySelector(".supplier-ui-note");
 
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
   const SUPPLIERS_STORE = "suppliers";
   const METADATA_STORE = "app_metadata";
   const state = { suppliers: [], editingId: null, db: null, busy: false };
@@ -55,48 +55,8 @@
   });
 
   function openDatabase() {
-    return new Promise((resolve, reject) => {
-      if (!("indexedDB" in window)) {
-        reject(new Error("IndexedDB is not available in this browser."));
-        return;
-      }
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
-      request.onupgradeneeded = event => {
-        const db = request.result;
-        const transaction = request.transaction;
-        let supplierStore;
-        if (!db.objectStoreNames.contains(SUPPLIERS_STORE)) {
-          supplierStore = db.createObjectStore(SUPPLIERS_STORE, { keyPath: "supplierId" });
-        } else {
-          supplierStore = transaction.objectStore(SUPPLIERS_STORE);
-          if (supplierStore.keyPath !== "supplierId") {
-            transaction.abort();
-            return;
-          }
-        }
-        if (!supplierStore.indexNames.contains("supplierName")) {
-          supplierStore.createIndex("supplierName", "supplierName", { unique: false });
-        }
-        if (!supplierStore.indexNames.contains("normalizedName")) {
-          supplierStore.createIndex("normalizedName", "normalizedName", { unique: true });
-        }
-        if (!supplierStore.indexNames.contains("status")) {
-          supplierStore.createIndex("status", "status", { unique: false });
-        }
-        if (!db.objectStoreNames.contains(METADATA_STORE)) {
-          db.createObjectStore(METADATA_STORE, { keyPath: "key" });
-        } else if (transaction.objectStore(METADATA_STORE).keyPath !== "key") {
-          transaction.abort();
-        }
-      };
-      request.onsuccess = () => {
-        const db = request.result;
-        db.onversionchange = () => db.close();
-        resolve(db);
-      };
-      request.onerror = () => reject(request.error || new Error("Unable to open FABTEX database."));
-      request.onblocked = () => reject(new Error("Database upgrade is blocked by another open FABTEX tab. Close other FABTEX tabs and retry."));
-    });
+    if (!window.FABTEXDB) return Promise.reject(new Error("Shared FABTEX database service is unavailable."));
+    return window.FABTEXDB.open();
   }
 
   async function loadSuppliers() {
@@ -430,8 +390,8 @@
   if (!root || root.dataset.productMasterJsReady === "true") return;
   root.dataset.productMasterJsReady = "true";
 
-  const DB = "FABTEX_PRODUCT_MASTER_DB";
-  const VERSION = 1;
+  const DB = "FABTEX_DB";
+  const VERSION = 3;
   const lists = [
     ["product","products","Product","products"],["category","categories","Category","categories"],
     ["size","sizes","Size","sizes"],["color","colors","Color","colors"],["brand","brands","Brand","brands"]
@@ -443,24 +403,8 @@
   const done = tx => new Promise((resolve,reject) => { tx.oncomplete=resolve; tx.onabort=tx.onerror=()=>reject(tx.error || new Error("IndexedDB transaction failed.")); });
 
   function openDB() {
-    return new Promise((resolve,reject) => {
-      if (!("indexedDB" in window)) return reject(new Error("IndexedDB is unavailable."));
-      const request = indexedDB.open(DB,VERSION);
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        lists.forEach(([key,store]) => {
-          if (!db.objectStoreNames.contains(store)) {
-            const s=db.createObjectStore(store,{keyPath:"id"});
-            s.createIndex("normalizedName","normalizedName",{unique:true});
-            s.createIndex("status","status",{unique:false});
-          }
-        });
-        if (!db.objectStoreNames.contains("metadata")) db.createObjectStore("metadata",{keyPath:"key"});
-      };
-      request.onsuccess=()=>{request.result.onversionchange=()=>request.result.close();resolve(request.result);};
-      request.onerror=()=>reject(request.error || new Error("Unable to open Product Master database."));
-      request.onblocked=()=>reject(new Error("Close other FABTEX tabs and retry."));
-    });
+    if (!window.FABTEXDB) return Promise.reject(new Error("Shared FABTEX database service is unavailable."));
+    return window.FABTEXDB.open();
   }
   function notice(key,msg,type="info") {
     const panel=root.querySelector("#panel-"+key); if(!panel)return;
