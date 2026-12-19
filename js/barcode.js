@@ -127,15 +127,24 @@
   function renderGenericCodes(selectedValue) {
     const select = $("genericCode");
     const current = selectedValue === undefined ? select.value : selectedValue;
+    const positiveBalances = balances.filter(item => Number(item.availableQuantity) > 0);
+    let purchaseMatches = 0;
     select.replaceChildren(new Option("Select Generic Code", ""));
-    balances.filter(item => Number(item.availableQuantity) > 0)
+    positiveBalances
       .sort((a, b) => String(a.genericCode).localeCompare(String(b.genericCode)))
       .forEach(item => {
         if (!purchaseLineFor(item.genericCode)) return;
+        purchaseMatches += 1;
         select.add(new Option(item.genericCode + " (Available: " + Number(item.availableQuantity) + ")", item.genericCode));
       });
     if (current && [...select.options].some(option => option.value === current)) select.value = current;
     select.disabled = Boolean(state.editingId);
+    runtimeDiagnostic.update(
+      "Generic Code dropdown rendering",
+      "PASS",
+      positiveBalances.length + " positive balance row(s), " + purchaseMatches +
+        " purchase match(es), " + Math.max(0, select.options.length - 1) + " dropdown option(s)."
+    );
   }
   function populateVariantSelect(id, records, placeholder, selected = "") {
     const select = $(id);
@@ -147,11 +156,23 @@
     select.value = selected;
   }
   async function loadMasterVariants() {
-    const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
-    activeSizes = sizes.filter(item => item.status === "Active");
-    activeColours = colours.filter(item => item.status === "Active");
-    populateVariantSelect("productSize", activeSizes, "Select Size");
-    populateVariantSelect("productColour", activeColours, "Select Colour");
+    runtimeDiagnostic.update("Master variant store reads", "RUNNING", "Reading sizes and colors.");
+    try {
+      const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
+      activeSizes = sizes.filter(item => item.status === "Active");
+      activeColours = colours.filter(item => item.status === "Active");
+      populateVariantSelect("productSize", activeSizes, "Select Size");
+      populateVariantSelect("productColour", activeColours, "Select Colour");
+      runtimeDiagnostic.update(
+        "Master variant store reads",
+        "PASS",
+        sizes.length + " size row(s), " + colours.length + " color row(s); " +
+          activeSizes.length + " active size(s), " + activeColours.length + " active color(s)."
+      );
+    } catch (error) {
+      runtimeDiagnostic.update("Master variant store reads", "FAILED", error && error.message ? error.message : String(error));
+      throw error;
+    }
   }
   async function rebuildMissingGenericCodeBalances() {
     return new Promise((resolve, reject) => {
@@ -262,17 +283,74 @@
   }
 
   async function loadBarcodeData() {
-    await openDatabase();
-    const reconstruction = await rebuildMissingGenericCodeBalances();
-    const [records, balanceRows, purchases] = await Promise.all([
-      readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
-    ]);
-    runtimeDiagnostic.update("Barcode, balance and purchase store reads", "PASS", records.length + " barcode record(s), " + balanceRows.length + " balance row(s), " + purchases.length + " purchase transaction(s).");
+    runtimeDiagnostic.update("Shared database open", "RUNNING", "Opening FABTEX_DB through the shared database service.");
+    try {
+      await openDatabase();
+      runtimeDiagnostic.update(
+        "Shared database open",
+        "PASS",
+        "Database " + db.name + " version " + db.version + "; required stores are present."
+      );
+    } catch (error) {
+      runtimeDiagnostic.update("Shared database open", "FAILED", error && error.message ? error.message : String(error));
+      throw error;
+    }
+
+    runtimeDiagnostic.update("Generic Code balance reconciliation", "RUNNING", "Checking saved purchase and barcode quantities.");
+    let reconstruction;
+    try {
+      reconstruction = await rebuildMissingGenericCodeBalances();
+      runtimeDiagnostic.update(
+        "Generic Code balance reconciliation",
+        "PASS",
+        reconstruction.repaired + " balance row(s) reconciled; " + reconstruction.skipped.length + " code(s) skipped."
+      );
+    } catch (error) {
+      runtimeDiagnostic.update("Generic Code balance reconciliation", "FAILED", error && error.message ? error.message : String(error));
+      throw error;
+    }
+
+    runtimeDiagnostic.update("Barcode, balance and purchase store reads", "RUNNING", "Reading the three Barcode/Purchase data stores.");
+    let records, balanceRows, purchases;
+    try {
+      [records, balanceRows, purchases] = await Promise.all([
+        readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
+      ]);
+      runtimeDiagnostic.update(
+        "Barcode, balance and purchase store reads",
+        "PASS",
+        records.length + " barcode record(s), " + balanceRows.length + " balance row(s), " + purchases.length + " purchase transaction(s)."
+      );
+    } catch (error) {
+      runtimeDiagnostic.update("Barcode, balance and purchase store reads", "FAILED", error && error.message ? error.message : String(error));
+      throw error;
+    }
+
     state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     balances = balanceRows;
     purchaseLines = normalizePurchaseLines(purchases);
+    runtimeDiagnostic.update(
+      "Purchase line normalization",
+      "PASS",
+      purchaseLines.length + " purchase transaction(s), " +
+        purchaseLines.reduce((total, purchase) => total + (purchase.items || []).length, 0) + " purchase line(s)."
+    );
+
     await loadMasterVariants();
-    renderGenericCodes();
+
+    runtimeDiagnostic.update("Generic Code dropdown rendering", "RUNNING", "Applying positive-balance and matching-purchase filters.");
+    try {
+      renderGenericCodes();
+    } catch (error) {
+      runtimeDiagnostic.update("Generic Code dropdown rendering", "FAILED", error && error.message ? error.message : String(error));
+      throw error;
+    }
+    runtimeDiagnostic.update(
+      "Barcode screen rendering",
+      "PASS",
+      state.records.length + " barcode record(s); " + $("genericCode").options.length +
+        " total dropdown option(s), including the placeholder."
+    );
     renderRows();
     renderSelectedCodeRows();
     if (reconstruction.skipped.length) {
