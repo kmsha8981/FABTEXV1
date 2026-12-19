@@ -80,7 +80,7 @@
               </label>
               <label>Generic Code<input type="text" placeholder="Generic code" readonly></label>
               <label>Quantity<input type="number" min="0" step="0.001" placeholder="0.000"></label>
-              <label>Unit<input type="text" placeholder="Select unit"></label>
+              <label>Unit<select name="unit" required><option value="">Select unit</option><option value="Pcs">Pcs</option><option value="Mtr">Mtr</option></select></label>
               <label>Purchase Rate<input type="number" min="0" step="0.01" placeholder="0.00"></label>
               <label>Item Amount<input type="text" placeholder="0.00" readonly></label>
               <div class="line-action"><button type="button" class="small-primary">＋ Add Item</button></div>
@@ -95,9 +95,9 @@
                 <label>Bill Discount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
                 <div class="net-total"><span>Net Bill Amount</span><strong>₹ 0.00</strong></div>
               </div><div class="payment-fields">
-                <label>Payment Mode<input type="text" placeholder="Select payment mode"></label>
+                <label>Payment Mode<select name="paymentMode"><option value="">Select payment mode</option><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Bank Transfer">Bank Transfer</option><option value="Credit">Credit</option></select></label>
                 <label>Paid Amount<input type="number" min="0" step="0.01" placeholder="0.00"></label>
-                <label>Balance Amount<input type="text" placeholder="0.00" readonly></label>
+                <label>Balance Amount<input type="text" placeholder="0.00" readonly><span id="payment-status" class="payment-status" aria-live="polite">—</span></label>
               </div></div>
             </section>
             <div class="save-panel"><button type="button" class="save-button">Save</button></div>
