@@ -326,7 +326,7 @@
         const before = lineContributions(oldRecord);
         if (!oldRecord) {
           const nextNumber = Math.max(1000, Number(counterRecord?.value) || 1000);
-          const submittedNumber = Number(String(transactionRecord.poNumber || "").replace(/\\D/g, ""));
+          const submittedNumber = Number(String(transactionRecord.poNumber || "").replace(/\D/g, ""));
           if (submittedNumber !== nextNumber) {
             throw new Error("This Purchase No. is no longer current. Reload Purchase Entry to get the next available number.");
           }
