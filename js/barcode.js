@@ -111,8 +111,108 @@
     populateVariantSelect("productSize", activeSizes, "Select Size");
     populateVariantSelect("productColour", activeColours, "Select Colour");
   }
+  async function rebuildMissingGenericCodeBalances() {
+    return new Promise((resolve, reject) => {
+      if (!db) { reject(new Error("Shared FABTEX database is not ready.")); return; }
+      const tx = db.transaction(["purchase_transactions", "barcode_records", "generic_code_balances"], "readwrite");
+      const purchasesStore = tx.objectStore("purchase_transactions");
+      const barcodesStore = tx.objectStore("barcode_records");
+      const balancesStore = tx.objectStore("generic_code_balances");
+      let purchases = null, barcodes = null, existingBalances = null;
+      let reads = 0, failed = false, repaired = 0, skipped = [];
+      const fail = error => {
+        if (failed) return;
+        failed = true;
+        try { tx.abort(); } catch (_) {}
+        reject(error instanceof Error ? error : new Error("Unable to reconstruct legacy Generic Code balances."));
+      };
+      const apply = () => {
+        if (failed || ++reads !== 3) return;
+        try {
+          const purchaseTotals = new Map();
+          const contributionsByCode = new Map();
+          const invalidCodes = new Set();
+          (purchases || []).forEach(purchase => {
+            const perPurchase = new Map();
+            (purchase.items || []).forEach(item => {
+              const code = String(item.genericCode || "").trim();
+              const quantity = Number(item.quantity);
+              if (!code) return;
+              if (!Number.isFinite(quantity) || quantity <= 0) {
+                invalidCodes.add(code);
+                return;
+              }
+              perPurchase.set(code, (perPurchase.get(code) || 0) + quantity);
+            });
+            perPurchase.forEach((quantity, code) => {
+              purchaseTotals.set(code, (purchaseTotals.get(code) || 0) + quantity);
+              if (!contributionsByCode.has(code)) contributionsByCode.set(code, {});
+              const purchaseId = String(purchase.id || "");
+              if (purchaseId) contributionsByCode.get(code)[purchaseId] = quantity;
+              else invalidCodes.add(code);
+            });
+          });
+
+          const consumedByCode = new Map();
+          (barcodes || []).forEach(record => {
+            const code = String(record.genericCode || "").trim();
+            if (!code) return;
+            const quantity = record.quantity === undefined || record.quantity === null || record.quantity === ""
+              ? 1 : Number(record.quantity);
+            if (!Number.isFinite(quantity) || quantity <= 0) {
+              invalidCodes.add(code);
+              return;
+            }
+            consumedByCode.set(code, (consumedByCode.get(code) || 0) + quantity);
+          });
+
+          const existingCodes = new Set((existingBalances || []).map(item => String(item.genericCode || "").trim()));
+          const now = new Date().toISOString();
+          purchaseTotals.forEach((purchased, code) => {
+            if (existingCodes.has(code)) return;
+            if (invalidCodes.has(code)) {
+              skipped.push(code + " (invalid historical quantity or purchase ID)");
+              return;
+            }
+            const consumed = consumedByCode.get(code) || 0;
+            const remaining = purchased - consumed;
+            if (!Number.isFinite(remaining) || remaining < -0.000001) {
+              skipped.push(code + " (barcode quantity exceeds purchased quantity)");
+              return;
+            }
+            balancesStore.add({
+              genericCode: code,
+              availableQuantity: Math.max(0, remaining),
+              purchaseContributions: contributionsByCode.get(code) || {},
+              updatedAt: now
+            });
+            repaired += 1;
+          });
+        } catch (error) { fail(error); }
+      };
+      const purchaseRequest = purchasesStore.getAll();
+      purchaseRequest.onsuccess = () => { purchases = purchaseRequest.result || []; apply(); };
+      purchaseRequest.onerror = () => fail(purchaseRequest.error);
+      const barcodeRequest = barcodesStore.getAll();
+      barcodeRequest.onsuccess = () => { barcodes = barcodeRequest.result || []; apply(); };
+      barcodeRequest.onerror = () => fail(barcodeRequest.error);
+      const balanceRequest = balancesStore.getAll();
+      balanceRequest.onsuccess = () => { existingBalances = balanceRequest.result || []; apply(); };
+      balanceRequest.onerror = () => fail(balanceRequest.error);
+      tx.oncomplete = () => {
+        if (failed) return;
+        if (skipped.length) console.warn("FAB-12 legacy balance reconstruction skipped inconsistent Generic Codes:", skipped);
+        resolve({ repaired, skipped });
+      };
+      tx.onabort = tx.onerror = () => {
+        if (!failed) reject(tx.error || new Error("Legacy Generic Code balance reconstruction failed."));
+      };
+    });
+  }
+
   async function loadBarcodeData() {
     await openDatabase();
+    const reconstruction = await rebuildMissingGenericCodeBalances();
     const [records, balanceRows, purchases] = await Promise.all([
       readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
     ]);
@@ -123,6 +223,9 @@
     renderGenericCodes();
     renderRows();
     renderSelectedCodeRows();
+    if (reconstruction.skipped.length) {
+      toast("Some legacy Generic Codes were skipped because their historical quantities need review.", true);
+    }
   }
   function populateFromGenericCode(code) {
     const line = purchaseLineFor(code);
