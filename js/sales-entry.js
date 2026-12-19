@@ -221,15 +221,16 @@
       if(isNew)metadata.put({key:"nextSalesNumber",value:state.nextNumber+1});
       await transactionDone(tx);
       state.editingId=record.id;state.dirty=false;$("salesEditButton").disabled=false;
-      await loadTransactions();notify("Sale "+record.salesNo+" saved successfully on this device.");
-      if(isNew)await allocateNumberForNextSale();
+      await loadTransactions();notify("Sale "+record.salesNo+" saved successfully on this device. You can print it now or switch to Transactions.");
     }catch(error){notify("Sale could not be saved: "+error.message,true);}
     finally{button.disabled=false;}
   }
-  async function allocateNumberForNextSale(){
-    state.editingId=null;state.items=[];$("saleDate").value=today();$("saleCustomer").value="Walk-in Customer";
+  async function startNewSale(){
+    if(state.dirty && !window.confirm("Discard unsaved changes and start a new sale?")) return;
+    state.editingId=null;state.items=[];state.dirty=false;
+    $("saleDate").value=today();$("saleCustomer").value="Walk-in Customer";
     $("salesPaymentMode").value="Cash";$("salesPaidAmount").value="0.00";$("salesEditButton").disabled=true;
-    await allocateNumber();renderItems();renderTotals();
+    await allocateNumber();renderItems();renderTotals();notify("New sale is ready.");
   }
   function editCurrentSale(){
     if(!state.editingId){notify("Open a saved sale from Transactions before editing it.",true);return;}
@@ -267,7 +268,10 @@
     if(state.scannerStream){state.scannerStream.getTracks().forEach(track=>track.stop());state.scannerStream=null;}
     $("salesScannerVideo").srcObject=null;
   }
-  $("saleEntryTab").addEventListener("click",()=>showTab("entry"));
+  $("saleEntryTab").addEventListener("click",async()=>{
+    if(state.editingId && !state.dirty && state.items.length && window.confirm("Start a new sale? The current sale has already been saved.")) await startNewSale();
+    showTab("entry");
+  });
   $("salesTransactionsTab").addEventListener("click",()=>showTab("transactions"));
   $("salesProductSearch").addEventListener("input",()=>{state.selectedProduct=null;renderSearchResults();});
   $("salesProductSearch").addEventListener("keydown",event=>{
