@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>FAB-12 Generic Code Data Check</title>
+  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/fab-12-diagnostic.css">
+  <script src="../../js/fab-12-diagnostic.js" defer></script>
+</head>
+<body>
+  <main class="fab12-diagnostic">
+    <header class="diagnostic-header">
+      <div>
+        <p class="eyebrow">FABTEX ERP / FAB-12</p>
+        <h1>Generic Code Data Check</h1>
+        <p class="page-description">Read-only comparison of Purchase Transactions, Generic Code Balances and Barcode Records.</p>
+      </div>
+      <a class="diagnostic-back" href="../../">Back to FABTEX</a>
+    </header>
+
+    <section class="diagnostic-warning" role="note">
+      <strong>Read-only check</strong>
+      <span>This page only reads the existing IndexedDB records. It does not add, edit or delete data.</span>
+    </section>
+
+    <section class="diagnostic-actions">
+      <button id="runDiagnostic" type="button">Run Data Check</button>
+      <span id="diagnosticStatus" role="status">Ready to check this tablet's local database.</span>
+    </section>
+
+    <section class="diagnostic-summary" id="diagnosticSummary" aria-live="polite">
+      <p>Tap <strong>Run Data Check</strong> to compare the Generic Codes stored on this tablet.</p>
+    </section>
+
+    <section class="diagnostic-results" id="diagnosticResults" hidden>
+      <h2>Generic Code Comparison</h2>
+      <p class="diagnostic-help">A code can legitimately have no Barcode Record yet if barcodes have not been generated for it. The table shows presence separately for each store.</p>
+      <div class="diagnostic-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Generic Code</th>
+              <th>Purchase Lines</th>
+              <th>Purchased Qty</th>
+              <th>Balance Row</th>
+              <th>Available Qty</th>
+              <th>Barcode Records</th>
+            </tr>
+          </thead>
+          <tbody id="diagnosticRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="diagnostic-details" id="diagnosticDetails" hidden>
+      <h2>Store Counts</h2>
+      <div id="diagnosticCounts"></div>
+      <p id="diagnosticDatabase"></p>
+    </section>
+  </main>
+</body>
+</html>
