@@ -174,3 +174,29 @@ table { min-width:850px; }
   outline:2px solid #315fcb;
   outline-offset:1px;
 }
+
+
+/* FAB-16 — Owner-approved Unit and Payment Method dropdown UI. */
+.purchase-line-grid select,.payment-fields select {
+  width:100%;
+  min-width:0;
+  height:42px;
+  padding:0 11px;
+  border:1px solid #cfd6e0;
+  border-radius:5px;
+  outline:none;
+  color:var(--ink);
+  background:#fff;
+  font:500 13px/1.2 inherit;
+}
+.purchase-line-grid select:focus,.payment-fields select:focus {
+  border-color:#5278c8;
+  box-shadow:0 0 0 2px #315fcb18;
+}
+.payment-status {
+  display:block;
+  min-height:16px;
+  color:#475467;
+  font-size:11px;
+  font-weight:700;
+}
