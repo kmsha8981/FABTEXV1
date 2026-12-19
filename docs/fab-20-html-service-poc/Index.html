@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAB-20 · Apps Script HTML Service POC</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(12px, 3vw, 28px); background: #f3f5f8; color: #172033; }
+    main { width: min(100%, 760px); margin: 0 auto; padding: clamp(18px, 4vw, 30px); background: #fff; border: 1px solid #dce2eb; border-radius: 14px; }
+    h1 { margin: 0 0 10px; font-size: clamp(1.25rem, 3vw, 1.65rem); }
+    h2 { margin: 24px 0 8px; font-size: 1.1rem; }
+    p { line-height: 1.55; }
+    .notice { color: #4c5b70; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    button { min-height: 48px; padding: 11px 18px; border: 0; border-radius: 9px; background: #174ea6; color: #fff; font: inherit; font-weight: 650; cursor: pointer; touch-action: manipulation; }
+    button.secondary { background: #344256; }
+    button:disabled { opacity: .55; cursor: wait; }
+    pre { min-height: 120px; max-height: 48vh; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; padding: 14px; background: #101827; color: #d8e5ff; border-radius: 9px; }
+    .warning { padding: 12px 14px; border-left: 4px solid #b7791f; background: #fff8e8; color: #654b16; border-radius: 5px; }
+    @media (orientation: landscape) and (max-height: 600px) {
+      body { padding: 10px; }
+      main { padding: 16px 20px; }
+      h2 { margin-top: 14px; }
+      pre { max-height: 30vh; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>FAB-20 · Apps Script HTML Service POC</h1>
+  <p class="notice">Restricted-access technical test only. This page does not access FABTEX data, Google Sheets, Drive, or IndexedDB.</p>
+  <p class="warning">Use only the owner's restricted test deployment. Do not share the deployment URL publicly or enter passwords, tokens, or business data here.</p>
+
+  <div class="actions">
+    <button id="sessionButton" type="button">Check Session</button>
+    <button id="pingButton" class="secondary" type="button">Run Server Ping</button>
+  </div>
+
+  <h2>Test Result</h2>
+  <pre id="result" role="status" aria-live="polite">Ready. Run a test to check the Apps Script server bridge.</pre>
+</main>
+<script>
+(() => {
+  "use strict";
+  const output = document.getElementById("result");
+  const buttons = [document.getElementById("sessionButton"), document.getElementById("pingButton")];
+
+  function busy(value) {
+    buttons.forEach(button => { button.disabled = value; });
+  }
+
+  function show(value) {
+    output.textContent = JSON.stringify(value, null, 2);
+  }
+
+  document.getElementById("sessionButton").addEventListener("click", () => {
+    busy(true);
+    output.textContent = "Checking session…";
+    google.script.run
+      .withSuccessHandler(result => { show(result); busy(false); })
+      .withFailureHandler(error => {
+        show({ ok: false, test: "session-check", error: error && error.message ? error.message : String(error) });
+        busy(false);
+      })
+      .getPocSessionInfo();
+  });
+
+  document.getElementById("pingButton").addEventListener("click", () => {
+    busy(true);
+    const marker = new Date().toISOString();
+    output.textContent = "Calling Apps Script server…";
+    google.script.run
+      .withSuccessHandler(result => { show(result); busy(false); })
+      .withFailureHandler(error => {
+        show({ ok: false, test: "server-ping", error: error && error.message ? error.message : String(error) });
+        busy(false);
+      })
+      .runPocServerPing(marker);
+  });
+})();
+</script>
+</body>
+</html>
