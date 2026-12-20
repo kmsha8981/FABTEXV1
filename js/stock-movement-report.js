@@ -259,9 +259,7 @@
       group.difference = group.purchaseQty + group.openingQty - group.saleQty
         - group.activeRemainingQty - group.inactiveRemainingQty - group.unallocatedQty;
       if (Math.abs(group.difference) < 0.0000001) group.difference = 0;
-      if (group.difference !== 0) group.exceptions.push({ reason: "Reconciliation difference is non-zero." });
       group.status = group.exceptions.length ? "Exception" : group.difference === 0 ? "Balanced" : "Mismatch";
-      if (group.difference !== 0 && group.status !== "Exception") group.status = "Mismatch";
     });
 
     return { rows: [...groups.values()].sort((a, b) => a.genericCode.localeCompare(b.genericCode)), globalExceptions };
@@ -350,18 +348,28 @@
   function renderDetails(item) {
     state.selectedCode = item.genericCode;
     const panel = $(".detail-card");
+    panel.querySelectorAll("h3,.detail-empty,.detail-table-scroll,.exception-list,.selected-code-heading").forEach(node => node.remove());
     const filtered = visibleMovements(item);
-    const sections = ["Purchase", "Opening Stock", "Barcode Record", "Barcode-linked Sale"];
-    const rows = sections.map(type => {
+    const intro = panel.querySelector(".section-heading");
+    const heading = document.createElement("p");
+    heading.className = "selected-code-heading";
+    heading.textContent = "Generic Code: " + item.genericCode + " · " + item.status;
+    intro.insertAdjacentElement("afterend", heading);
+
+    ["Purchase", "Opening Stock", "Barcode Record", "Barcode-linked Sale"].forEach(type => {
       const matches = filtered.filter(movement => movement.type === type);
-      const heading = document.createElement("h3");
-      heading.textContent = type + " (" + matches.length + ")";
-      panel.appendChild(heading);
+      const title = document.createElement("h3");
+      title.textContent = type + " (" + matches.length + ")";
+      panel.appendChild(title);
       if (!matches.length) {
-        const empty = document.createElement("p"); empty.className = "detail-empty"; empty.textContent = "No records in this section for the selected filters."; panel.appendChild(empty);
+        const empty = document.createElement("p");
+        empty.className = "detail-empty";
+        empty.textContent = "No records in this section for the selected filters.";
+        panel.appendChild(empty);
         return;
       }
-      const wrap = document.createElement("div"); wrap.className = "detail-table-scroll";
+      const wrap = document.createElement("div");
+      wrap.className = "detail-table-scroll";
       const table = document.createElement("table");
       table.innerHTML = "<thead><tr><th>Source Type</th><th>Transaction / Document No.</th><th>Date</th><th>Barcode</th><th>Barcode Status</th><th>Quantity</th></tr></thead>";
       const tbody = document.createElement("tbody");
@@ -371,19 +379,22 @@
           .forEach(value => { const td = document.createElement("td"); td.textContent = String(value); tr.appendChild(td); });
         tbody.appendChild(tr);
       });
-      table.appendChild(tbody); wrap.appendChild(table); panel.appendChild(wrap);
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      panel.appendChild(wrap);
     });
-    const heading = document.createElement("p"); heading.className = "selected-code-heading";
-    heading.textContent = "Generic Code: " + item.genericCode + " · " + item.status;
-    const intro = panel.querySelector(".section-heading");
-    panel.querySelectorAll("h3,.detail-empty,.detail-table-scroll,.exception-list,.selected-code-heading").forEach(node => node.remove());
-    intro.insertAdjacentElement("afterend", heading);
-    rows.forEach(() => {});
+
     if (item.exceptions.length) {
-      const exceptionTitle = document.createElement("h3"); exceptionTitle.textContent = "Exceptions (" + item.exceptions.length + ")";
+      const exceptionTitle = document.createElement("h3");
+      exceptionTitle.textContent = "Exceptions (" + item.exceptions.length + ")";
       panel.appendChild(exceptionTitle);
-      const list = document.createElement("ul"); list.className = "exception-list";
-      item.exceptions.forEach(exception => { const li = document.createElement("li"); li.textContent = exception.reason; list.appendChild(li); });
+      const list = document.createElement("ul");
+      list.className = "exception-list";
+      item.exceptions.forEach(exception => {
+        const li = document.createElement("li");
+        li.textContent = exception.reason;
+        list.appendChild(li);
+      });
       panel.appendChild(list);
     }
     panel.scrollIntoView({ behavior: "smooth", block: "start" });
