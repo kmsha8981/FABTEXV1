@@ -253,7 +253,7 @@
 
   const clearEntry = () => {
     state.items = []; state.nextLineSequence = 1; state.editingIndex = null; state.editingTransactionId = null;
-    numberField.value = ""; dateField.value = ""; remarksField.value = ""; clearLine(); render();
+    dateField.value = ""; remarksField.value = ""; clearLine(); render();
   };
   clearButton.addEventListener("click", () => {
     if (!window.confirm("Clear all Opening Stock entry fields and items?")) return;
