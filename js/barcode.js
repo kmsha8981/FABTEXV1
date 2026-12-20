@@ -110,6 +110,73 @@
     }
     return null;
   }
+  async function backfillLegacyBarcodePurchaseSnapshots(records, purchases) {
+    const purchaseByCode = new Map();
+    const duplicateCodes = new Set();
+    for (const purchase of purchases) {
+      for (const item of purchase.items || []) {
+        const code = String(item.genericCode || "").trim() ||
+          deriveLegacyGenericCode(purchase, item, (purchase.items || []).indexOf(item) + 1);
+        if (!code) continue;
+        if (purchaseByCode.has(code)) duplicateCodes.add(code);
+        else purchaseByCode.set(code, { purchase, item });
+      }
+    }
+    const updates = [];
+    for (const record of records || []) {
+      const code = String(record.genericCode || "").trim();
+      if (!code || duplicateCodes.has(code)) continue;
+      const match = purchaseByCode.get(code);
+      if (!match) continue;
+      const purchase = match.purchase;
+      const snapshot = {
+        purchaseId: purchase.id || "",
+        poNumber: purchase.poNumber || "",
+        purchaseDate: purchase.purchaseDate || "",
+        supplierId: purchase.supplierId || "",
+        supplierName: purchase.supplierName || "",
+        invoiceNo: purchase.invoice || "",
+        invoiceDate: purchase.invoiceDate || ""
+      };
+      const next = { ...record };
+      let changed = false;
+      for (const [key, value] of Object.entries(snapshot)) {
+        if ((next[key] === undefined || next[key] === null || next[key] === "") && value !== "") {
+          next[key] = value;
+          changed = true;
+        }
+      }
+      if (changed) updates.push(next);
+    }
+    if (!updates.length) return { updated: 0, unmatched: 0, skipped: 0 };
+    const backupPayload = {
+      backupType: "FAB-23 legacy Barcode snapshot backfill",
+      createdAt: new Date().toISOString(),
+      barcode_records: records,
+      purchase_transactions: purchases
+    };
+    const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "FAB-23-barcode-purchase-backup-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!window.confirm("A JSON backup of Barcode Records and Purchase Entries has been downloaded. Confirm that you have saved the backup before updating existing Barcode Records.")) {
+      return { updated: 0, unmatched: 0, skipped: updates.length, backupCancelled: true };
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("barcode_records", "readwrite");
+      const store = tx.objectStore("barcode_records");
+      updates.forEach(record => store.put(record));
+      tx.oncomplete = resolve;
+      tx.onabort = tx.onerror = () => reject(tx.error || new Error("Legacy Barcode snapshot backfill failed."));
+    });
+    return { updated: updates.length, unmatched: 0, skipped: 0 };
+  }
+
   function renderGenericCodes(selectedValue) {
     const select = $("genericCode");
     const current = selectedValue === undefined ? select.value : selectedValue;
@@ -256,9 +323,10 @@
     const [records, balanceRows, purchases] = await Promise.all([
       readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
     ]);
+    purchaseLines = normalizePurchaseLines(purchases);
+    const legacyBackfill = await backfillLegacyBarcodePurchaseSnapshots(records, purchases);
     state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     balances = balanceRows;
-    purchaseLines = normalizePurchaseLines(purchases);
     await loadMasterVariants();
     renderGenericCodes();
     renderRows();
