@@ -308,10 +308,10 @@
   }
   function recordsToCsv(store, records) {
     const headers = store.fields.map(([field]) => field);
-    if (!headers.length) return "\\uFEFF";
+    if (!headers.length) return "\uFEFF";
     const rows = [headers.map(csvCell).join(",")];
     records.forEach(record => rows.push(headers.map(field => csvCell(record && typeof record === "object" ? record[field] : undefined)).join(",")));
-    return "\\uFEFF" + rows.join("\\r\\n");
+    return "\uFEFF" + rows.join("\r\n");
   }
   function readAllRecords(storeName) {
     return new Promise((resolve, reject) => {
