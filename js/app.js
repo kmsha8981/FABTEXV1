@@ -209,6 +209,15 @@
         if (active) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
+      const openingStockScript = document.createElement("script");
+      openingStockScript.src = "js/opening-stock.js?load=" + Date.now();
+      openingStockScript.onerror = () => {
+        const notice = document.createElement("p");
+        notice.className = "opening-stock-notice is-error";
+        notice.textContent = "Opening Stock functionality could not be loaded. Refresh and try again.";
+        content.prepend(notice);
+      };
+      document.body.appendChild(openingStockScript);
     } catch (error) {
       console.error("FABTEX Opening Stock load failed:", error);
       setScreenClass();
