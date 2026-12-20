@@ -1,8 +1,12 @@
 (() => {
   "use strict";
+  // A newly rendered Sales screen must retire the previous screen instance.
+  if (typeof window.__FABTEX_SALES_CLEANUP === "function") window.__FABTEX_SALES_CLEANUP();
   const root = document.querySelector(".sales-content");
   if (!root || root.dataset.salesReady === "true") return;
   root.dataset.salesReady = "true";
+  const lifecycle = new AbortController();
+  const lifecycleOptions = { signal: lifecycle.signal };
   const $ = id => root.querySelector("#" + id);
   const money = value => (Number(value) || 0).toFixed(2);
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -255,6 +259,12 @@
     if(state.scannerStream){state.scannerStream.getTracks().forEach(track=>track.stop());state.scannerStream=null;}
     $("salesScannerVideo").srcObject=null;
   }
+  window.__FABTEX_SALES_CLEANUP = () => {
+    lifecycle.abort();
+    stopScanner();
+    if (root.isConnected) delete root.dataset.salesReady;
+    if (window.__FABTEX_SALES_CLEANUP) delete window.__FABTEX_SALES_CLEANUP;
+  };
   $("saleEntryTab").addEventListener("click",async()=>{
     if(state.editingId && !state.dirty && state.items.length && window.confirm("Start a new sale? The current sale has already been saved.")) await startNewSale();
     showTab("entry");
@@ -279,8 +289,8 @@
   $("salesEditButton").addEventListener("click",editCurrentSale);
   $("salesPrintButton").addEventListener("click",printInvoice);
   $("salesTransactionSearch").addEventListener("input",renderTransactions);
-  document.addEventListener("click",event=>{if(!event.target.closest(".sales-search-row"))$("salesSearchResults").hidden=true;});
-  window.addEventListener("beforeunload",event=>{if(state.dirty){event.preventDefault();event.returnValue="";}});
+  document.addEventListener("click",event=>{if(!event.target.closest(".sales-search-row")){const results=$("salesSearchResults");if(results)results.hidden=true;}},{signal:lifecycle.signal});
+  window.addEventListener("beforeunload",event=>{if(state.dirty){event.preventDefault();event.returnValue="";}},{signal:lifecycle.signal});
   $("saleDate").value=today();$("salesEditButton").disabled=true;
   window.FABTEXDB.open().then(async db=>{
     state.db=db;await Promise.all([loadProducts(),loadTransactions(),allocateNumber()]);
