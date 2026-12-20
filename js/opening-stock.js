@@ -269,6 +269,27 @@
     clearEntry(); notify("Unsaved Opening Stock entry cancelled.");
   });
 
+  const validateCrossSourceGenericCodes = async (items, editingId) => {
+    const db = state.db;
+    const tx = db.transaction(["purchase_transactions", "opening_stock_transactions"], "readonly");
+    const purchasesRequest = tx.objectStore("purchase_transactions").getAll();
+    const openingRequest = tx.objectStore("opening_stock_transactions").getAll();
+    const [purchases, openingStocks] = await Promise.all([
+      new Promise((resolve, reject) => { purchasesRequest.onsuccess = () => resolve(purchasesRequest.result || []); purchasesRequest.onerror = () => reject(purchasesRequest.error); }),
+      new Promise((resolve, reject) => { openingRequest.onsuccess = () => resolve(openingRequest.result || []); openingRequest.onerror = () => reject(openingRequest.error); })
+    ]);
+    const codes = new Set();
+    for (const item of items) {
+      const code = String(item.genericCode || "").trim();
+      if (!code || codes.has(code)) throw new Error("Duplicate Generic Code " + code + " exists in this Opening Stock entry.");
+      codes.add(code);
+    }
+    const purchaseConflict = purchases.find(record => (record.items || []).some(item => codes.has(String(item.genericCode || "").trim())));
+    if (purchaseConflict) throw new Error("A Generic Code already exists in Purchase Entry " + purchaseConflict.poNumber + ". Generic Codes must be unique across both sources.");
+    const openingConflict = openingStocks.find(record => record.id !== editingId && (record.items || []).some(item => codes.has(String(item.genericCode || "").trim())));
+    if (openingConflict) throw new Error("A Generic Code already exists in Opening Stock " + openingConflict.openingStockNo + ". Generic Codes must be unique across saved Opening Stock records.");
+  };
+
   saveButton.addEventListener("click", async () => {
     if (state.saving) return;
     if (!valueOf(dateField)) { dateField.focus(); notify("Select Opening Stock Date.", "error"); return; }
@@ -276,6 +297,23 @@
     state.saving = true; saveButton.disabled = true;
     try {
       const db = state.db;
+      const previewNo = state.editingTransactionId
+        ? await new Promise((resolve, reject) => {
+            const readTx = db.transaction("opening_stock_transactions", "readonly");
+            const req = readTx.objectStore("opening_stock_transactions").get(state.editingTransactionId);
+            req.onsuccess = () => resolve(req.result?.openingStockNo || "");
+            req.onerror = () => reject(req.error);
+          })
+        : "";
+      const sequenceValue = state.editingTransactionId ? 0 : await new Promise((resolve, reject) => {
+        const readTx = db.transaction("app_metadata", "readonly");
+        const req = readTx.objectStore("app_metadata").get("openingStockSequence");
+        req.onsuccess = () => resolve(req.result?.value || 0);
+        req.onerror = () => reject(req.error);
+      });
+      const candidateNo = previewNo || documentNo(Math.max(1, Number(sequenceValue) + 1));
+      const candidateItems = state.items.map((item, index) => ({ ...item, genericCode: buildGenericCode(item.product, item.category, candidateNo, index + 1) }));
+      await validateCrossSourceGenericCodes(candidateItems, state.editingTransactionId);
       let savedNo = "";
       if (state.editingTransactionId) {
         const tx = db.transaction("opening_stock_transactions", "readwrite");
