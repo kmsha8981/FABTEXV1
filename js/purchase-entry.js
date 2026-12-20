@@ -387,7 +387,7 @@
   };
   const persistPurchaseTransaction = transactionRecord => new Promise((resolve, reject) => {
     if (!purchaseDb) { reject(new Error("Shared FABTEX database is not ready.")); return; }
-    const names = ["purchase_transactions", "generic_code_balances", "barcode_records", METADATA_STORE];
+    const names = ["purchase_transactions", "generic_code_balances", "barcode_records", "opening_stock_transactions", METADATA_STORE];
     if (names.some(name => !purchaseDb.objectStoreNames.contains(name))) {
       reject(new Error("Required Purchase/Generic Code database stores are missing."));
       return;
@@ -397,7 +397,8 @@
     const balances = transaction.objectStore("generic_code_balances");
     const barcodes = transaction.objectStore("barcode_records");
     const metadata = transaction.objectStore(METADATA_STORE);
-    let oldRecord = null, allBalances = null, allBarcodes = null, allPurchases = null, counterRecord = null, completedReads = 0, failed = false;
+    const openingStocks = transaction.objectStore("opening_stock_transactions");
+    let oldRecord = null, allBalances = null, allBarcodes = null, allPurchases = null, allOpeningStocks = null, counterRecord = null, completedReads = 0, failed = false;
     const fail = error => {
       if (failed) return;
       failed = true;
@@ -405,7 +406,7 @@
       reject(error instanceof Error ? error : new Error("Unable to update purchase inventory."));
     };
     const apply = () => {
-      if (failed || ++completedReads !== 5) return;
+      if (failed || ++completedReads !== 6) return;
       try {
         const before = lineContributions(oldRecord);
         const submittedPo = String(transactionRecord?.poNumber || "").trim().toUpperCase();
@@ -425,6 +426,8 @@
           })
         );
         if (duplicateCode) throw new Error("A Generic Code in this Purchase Entry already exists in another saved Purchase Entry. Reload and review the purchase lines before saving.");
+        const openingDuplicate = (allOpeningStocks || []).find(record => (record.items || []).some(item => after.has(String(item.genericCode || "").trim())));
+        if (openingDuplicate) throw new Error("A Generic Code in this Purchase Entry already exists in Opening Stock " + openingDuplicate.openingStockNo + ". Generic Codes must be unique across both sources.");
         if (!oldRecord) {
           const nextNumber = Math.max(1000, Number(counterRecord?.value) || 1000);
           const submittedNumber = Number(String(transactionRecord.poNumber || "").replace(/\D/g, ""));
@@ -457,6 +460,7 @@
             genericCode: code,
             availableQuantity: Math.max(0, nextAvailable),
             purchaseContributions: contributions,
+            openingStockContributions: current.openingStockContributions || {},
             updatedAt: new Date().toISOString()
           });
         });
@@ -477,6 +481,9 @@
     const purchasesRequest = purchases.getAll();
     purchasesRequest.onsuccess = () => { allPurchases = purchasesRequest.result || []; apply(); };
     purchasesRequest.onerror = () => fail(purchasesRequest.error);
+    const openingRequest = openingStocks.getAll();
+    openingRequest.onsuccess = () => { allOpeningStocks = openingRequest.result || []; apply(); };
+    openingRequest.onerror = () => fail(openingRequest.error);
     const counterRequest = metadata.get("nextPurchaseOrderNumber");
     counterRequest.onsuccess = () => { counterRecord = counterRequest.result || null; apply(); };
     counterRequest.onerror = () => fail(counterRequest.error);
