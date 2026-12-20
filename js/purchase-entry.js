@@ -224,6 +224,83 @@
   let purchaseDb = null;
   let poAllocation = Promise.resolve();
 
+  const backfillPurchaseSupplierIds = async () => {
+    if (!purchaseDb) throw new Error("Shared FABTEX database is not ready.");
+    const markerKey = "purchaseSupplierIdBackfill_v1";
+    const checkTx = purchaseDb.transaction([SUPPLIERS_STORE, "purchase_transactions", METADATA_STORE], "readonly");
+    const suppliersRequest = checkTx.objectStore(SUPPLIERS_STORE).getAll();
+    const purchasesRequest = checkTx.objectStore("purchase_transactions").getAll();
+    const markerRequest = checkTx.objectStore(METADATA_STORE).get(markerKey);
+    const snapshot = await new Promise((resolve, reject) => {
+      checkTx.oncomplete = () => resolve({ suppliers: suppliersRequest.result || [], purchases: purchasesRequest.result || [], marker: markerRequest.result || null });
+      checkTx.onabort = checkTx.onerror = () => reject(checkTx.error || new Error("Unable to inspect Purchase Supplier IDs."));
+    });
+    if (snapshot.marker) return snapshot.marker.value;
+    const missing = snapshot.purchases.filter(item => !String(item.supplierId || "").trim());
+    if (!missing.length) return { matched: 0, unmatched: 0, alreadyComplete: true };
+    const backup = {
+      format: "FABTEX Purchase Supplier ID backfill backup",
+      exportedAt: new Date().toISOString(),
+      purpose: "Pre-change backup of Supplier Master and Purchase Transactions",
+      stores: { suppliers: snapshot.suppliers, purchase_transactions: snapshot.purchases }
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    try {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "FABTEX-Purchase-Supplier-ID-backup-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      if (!window.confirm("A backup of Supplier Master and Purchase Transactions was downloaded. Confirm that you have saved the backup before continuing the Supplier ID backfill.")) {
+        throw new Error("Supplier ID backfill paused. Save the downloaded backup and reload Purchase Entry to continue.");
+      }
+    } finally { URL.revokeObjectURL(url); }
+    return new Promise((resolve, reject) => {
+      const tx = purchaseDb.transaction([SUPPLIERS_STORE, "purchase_transactions", METADATA_STORE], "readwrite");
+      const supplierStore = tx.objectStore(SUPPLIERS_STORE);
+      const purchaseStore = tx.objectStore("purchase_transactions");
+      const metadataStore = tx.objectStore(METADATA_STORE);
+      const suppliersReq = supplierStore.getAll();
+      const purchasesReq = purchaseStore.getAll();
+      let reads = 0, result = null, failed = false;
+      const fail = error => { if (failed) return; failed = true; try { tx.abort(); } catch (_) {} reject(error); };
+      const apply = () => {
+        if (failed || ++reads !== 2) return;
+        const byName = new Map();
+        (suppliersReq.result || []).forEach(supplier => {
+          const key = normalizeSupplierName(supplier.supplierName);
+          if (!key) return;
+          if (!byName.has(key)) byName.set(key, []);
+          byName.get(key).push(supplier);
+        });
+        let matched = 0;
+        const unmatched = [];
+        (purchasesReq.result || []).forEach(purchase => {
+          if (String(purchase.supplierId || "").trim()) return;
+          const key = normalizeSupplierName(purchase.supplierName);
+          const matches = byName.get(key) || [];
+          if (matches.length === 1 && matches[0].supplierId) {
+            purchaseStore.put({ ...purchase, supplierId: matches[0].supplierId });
+            matched += 1;
+          } else {
+            unmatched.push({ purchaseId: purchase.id, poNumber: purchase.poNumber, supplierName: purchase.supplierName, reason: matches.length ? "ambiguous supplier match" : "no supplier match" });
+          }
+        });
+        result = { matched, unmatched: unmatched.length, unmatchedRecords: unmatched, completedAt: new Date().toISOString() };
+        metadataStore.put({ key: markerKey, value: result });
+      };
+      suppliersReq.onsuccess = apply;
+      purchasesReq.onsuccess = apply;
+      suppliersReq.onerror = () => fail(suppliersReq.error || new Error("Unable to read Supplier Master."));
+      purchasesReq.onerror = () => fail(purchasesReq.error || new Error("Unable to read Purchase Transactions."));
+      tx.oncomplete = () => { if (!failed) resolve(result); };
+      tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Supplier ID backfill failed; records were not committed.")); };
+    });
+  };
+
+
   const requestResult = request => new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("IndexedDB request failed."));
@@ -241,6 +318,7 @@
     }
     return purchaseDb;
   };
+  const normalizeSupplierName = value => String(value || "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
   const loadActiveSuppliers = async () => {
     const select = field("Supplier Name");
     if (!select) return;
@@ -253,7 +331,12 @@
       select.replaceChildren(new Option("Select supplier", ""));
       records.filter(item => item.status === "Active")
         .sort((a,b) => String(a.supplierName).localeCompare(String(b.supplierName)))
-        .forEach(item => select.add(new Option(item.supplierName, item.supplierName)));
+        .forEach(item => {
+          const option = new Option(item.supplierName, item.supplierName);
+          option.dataset.supplierId = String(item.supplierId || "");
+          option.dataset.normalizedName = String(item.normalizedName || normalizeSupplierName(item.supplierName));
+          select.add(option);
+        });
       if ([...select.options].some(option => option.value === selected)) select.value = selected;
       if (!records.some(item => item.status === "Active")) notify("No active suppliers found in Supplier Master.", "error");
     } catch (error) {
@@ -495,7 +578,16 @@
     if (state.dirty && !confirmAction("Discard the unsaved changes and edit this transaction?")) return;
     resetForm(false);
     state.editingTransaction = tx.id;
-    set("PO Number",tx.poNumber); set("Purchase Date",tx.purchaseDate); set("Supplier Name",tx.supplierName);
+    set("PO Number",tx.poNumber); set("Purchase Date",tx.purchaseDate);
+    const supplierSelect = field("Supplier Name");
+    if (supplierSelect && tx.supplierName && ![...supplierSelect.options].some(option => option.value === tx.supplierName)) {
+      const historicalSupplier = new Option(tx.supplierName + " (Existing value)", tx.supplierName);
+      historicalSupplier.dataset.supplierId = String(tx.supplierId || "");
+      historicalSupplier.dataset.historical = "true";
+      supplierSelect.add(historicalSupplier);
+    }
+    set("Supplier Name",tx.supplierName);
+    if (supplierSelect?.selectedOptions?.[0] && tx.supplierId) supplierSelect.selectedOptions[0].dataset.supplierId = String(tx.supplierId);
     set("Supplier Invoice No.",tx.invoice); set("Supplier Invoice Date",tx.invoiceDate);
     set("Bill Discount",tx.discount); set("Payment Mode",tx.paymentMode); set("Paid Amount",tx.paid);
     previousPaymentMode = tx.paymentMode || "";
@@ -595,6 +687,7 @@
       id: state.editingTransaction || "purchase-" + createLineId(),
       poNumber: val("PO Number") || "PO-" + String(state.sequence).padStart(5,"0"),
       purchaseDate: val("Purchase Date"), supplierName: val("Supplier Name"),
+      supplierId: field("Supplier Name")?.selectedOptions?.[0]?.dataset?.supplierId || "",
       invoice: val("Supplier Invoice No."), invoiceDate: val("Supplier Invoice Date"),
       discount: number(val("Bill Discount")), paymentMode: val("Payment Mode"),
       items: state.items.map(item => ({...item, lineId: item.lineId || createLineId()})),
@@ -622,8 +715,13 @@
   });
   setHeaderDefaults();
   updateGenericCodePreview();
-  openPurchaseDatabase().then(() => Promise.all([loadActiveSuppliers(), allocatePurchaseOrderNumber(), loadPurchaseTransactions()]))
-    .catch(error => notify("Purchase Entry database unavailable: " + error.message, "error"));
+  openPurchaseDatabase().then(async () => {
+    await loadActiveSuppliers();
+    const backfill = await backfillPurchaseSupplierIds();
+    if (backfill?.unmatched) notify("Supplier ID backfill completed: " + backfill.matched + " matched; " + backfill.unmatched + " Purchase record(s) need Supplier Master review. No uncertain matches were changed.", "error");
+    else if (backfill?.matched) notify("Supplier IDs added to " + backfill.matched + " existing Purchase record(s).");
+    await Promise.all([allocatePurchaseOrderNumber(), loadPurchaseTransactions()]);
+  }).catch(error => notify("Purchase Entry database unavailable: " + error.message, "error"));
   loadProductMasterDropdowns();
   field("Purchase Date")?.setAttribute("readonly", "readonly");
   field("Purchase Date")?.setAttribute("aria-readonly", "true");
