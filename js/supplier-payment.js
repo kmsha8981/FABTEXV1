@@ -24,14 +24,12 @@
   const fromFilter = filterInput("From Date");
   const toFilter = filterInput("To Date");
   const tbody = root.querySelector(".sp-table tbody");
-  const ledgerBody = root.querySelector(".sp-ledger-table tbody");
-  const ledgerDescription = root.querySelector("#sp-ledger-description");
-  const ledgerSupplier = root.querySelector("#sp-ledger-supplier");
-  const ledgerFrom = root.querySelector("#sp-ledger-from");
-  const ledgerTo = root.querySelector("#sp-ledger-to");
-  const ledgerView = root.querySelector("#sp-ledger-view");
-  const ledgerSummary = root.querySelector("#sp-ledger-summary");
-  const ledgerDetails = root.querySelector("#sp-ledger-details");
+  const balanceOpening=root.querySelector("#sp-balance-opening");
+  const balancePurchase=root.querySelector("#sp-balance-purchase");
+  const balancePayment=root.querySelector("#sp-balance-payment");
+  const balanceClosing=root.querySelector("#sp-balance-closing");
+  const balanceOpeningType=root.querySelector("#sp-balance-opening-type");
+  const balanceClosingType=root.querySelector("#sp-balance-closing-type");
   const stageNote = root.querySelector(".sp-stage-note");
   let db = null;
   let records = [];
@@ -84,11 +82,10 @@
     supplierSelect.replaceChildren(new Option("Select supplier", ""));
     suppliers.forEach(supplier => {
       supplierSelect.add(new Option(supplier.supplierName, supplier.supplierId));
-      ledgerSupplier.add(new Option(supplier.supplierName, supplier.supplierId));
     });
     await allocateNextPaymentNumber();
     renderTransactions();
-    await renderSupplierLedger();
+    await renderPaymentBalanceSummary();
   }
 
   async function allocateNextPaymentNumber() {
@@ -104,7 +101,7 @@
     paymentDate.value = today();
     saveButton.textContent = "Save Payment";
     allocateNextPaymentNumber().catch(error => notify(error.message, true));
-    renderSupplierLedger().catch(error => notify("Unable to refresh Supplier Ledger: " + error.message, true));
+    renderPaymentBalanceSummary().catch(error=>notify("Unable to refresh supplier balances: "+error.message,true));
   }
 
   async function persistPayment(record) {
@@ -229,7 +226,7 @@
     saveButton.textContent = "Update Payment";
     notify("Payment loaded. Save changes to update this record.");
     paymentDate.focus();
-    renderSupplierLedger().catch(error => notify("Unable to load Supplier Ledger: " + error.message, true));
+    renderPaymentBalanceSummary().catch(error=>notify("Unable to refresh supplier balances: "+error.message,true));
   }
 
   async function reloadRecords() {
@@ -238,87 +235,22 @@
     await transactionDone(tx);
     records.sort((a, b) => String(b.paymentDate || "").localeCompare(String(a.paymentDate || "")) || String(b.paymentNo || "").localeCompare(String(a.paymentNo || "")));
     renderTransactions();
-    await renderSupplierLedger();
+    await renderPaymentBalanceSummary();
   }
 
-  async function getSupplierLedger(supplierId) {
-    const tx = db.transaction(["purchase_transactions", "supplier_payments"], "readonly");
-    const purchaseRequest = tx.objectStore("purchase_transactions").getAll();
-    const paymentRequest = tx.objectStore("supplier_payments").getAll();
-    const [purchases, payments] = await Promise.all([requestResult(purchaseRequest), requestResult(paymentRequest)]);
-    await transactionDone(tx);
-    const entries = [];
-    purchases.filter(row => String(row.supplierId || "") === String(supplierId)).forEach(row => {
-      entries.push({ date: row.purchaseDate || "", reference: row.poNumber || "", type: "Purchase", debit: Number(row.net) || 0, credit: 0 });
-      const paid = Number(row.paid) || 0;
-      if (paid > 0) entries.push({ date: row.purchaseDate || "", reference: row.poNumber || "", type: "Existing Purchase Paid", debit: 0, credit: paid });
-    });
-    payments.filter(row => String(row.supplierId || "") === String(supplierId) && row.status !== "Cancelled").forEach(row => {
-      if (row.entryType === "opening_balance") entries.push({ date: row.paymentDate || "", reference: row.paymentNo, type: "Opening Balance", debit: Number(row.paymentAmount) || 0, credit: 0 });
-      else entries.push({ date: row.paymentDate || "", reference: row.paymentNo, type: "Supplier Payment", debit: 0, credit: Number(row.paymentAmount) || 0 });
-    });
-    entries.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.reference).localeCompare(String(b.reference)));
-    let balance = 0;
-    return entries.map(entry => ({ ...entry, balance: (balance += entry.debit - entry.credit) }));
-  }
-
-  async function renderSupplierLedger() {
-    if (!ledgerBody) return;
-    const supplierId = ledgerSupplier.value;
-    const from = ledgerFrom.value;
-    const to = ledgerTo.value;
-    const showDetails = ledgerView.value === "details";
-    ledgerSummary.hidden = showDetails;
-    ledgerDetails.hidden = !showDetails;
-    ledgerBody.replaceChildren();
-    if (from && to && from > to) {
-      ledgerDescription.textContent = "From Date cannot be later than To Date.";
-      return;
-    }
-    if (!supplierId) {
-      ledgerDescription.textContent = "Select a supplier and date period to view the ledger.";
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 6; td.className = "sp-empty";
-      td.textContent = "Select a supplier to view ledger transactions.";
-      tr.append(td); ledgerBody.append(tr);
-      ["opening","purchase","payment","closing"].forEach(key => { root.querySelector("#sp-ledger-" + key).textContent = "—"; });
-      return;
-    }
-    const supplier = suppliers.find(row => String(row.supplierId) === String(supplierId));
-    ledgerDescription.textContent = "Ledger for " + (supplier?.supplierName || "Selected Supplier") +
-      (from || to ? " • " + (from || "Beginning") + " to " + (to || "Present") : " • All dates");
-    const allEntries = await getSupplierLedger(supplierId);
-    const beforePeriod = from ? allEntries.filter(entry => entry.date && entry.date < from) : [];
-    const periodEntries = allEntries.filter(entry => (!from || entry.date >= from) && (!to || entry.date <= to));
-    const opening = beforePeriod.length ? beforePeriod[beforePeriod.length - 1].balance : 0;
-    const totalPurchase = periodEntries.filter(entry => entry.type === "Purchase").reduce((sum, entry) => sum + entry.debit, 0);
-    const totalPayment = periodEntries.filter(entry => entry.type === "Supplier Payment" || entry.type === "Existing Purchase Paid").reduce((sum, entry) => sum + entry.credit, 0);
-    const periodNet = periodEntries.reduce((sum, entry) => sum + entry.debit - entry.credit, 0);
-    root.querySelector("#sp-ledger-opening").textContent = "₹ " + money(opening);
-    root.querySelector("#sp-ledger-purchase").textContent = "₹ " + money(totalPurchase);
-    root.querySelector("#sp-ledger-payment").textContent = "₹ " + money(totalPayment);
-    root.querySelector("#sp-ledger-closing").textContent = "₹ " + money(opening + periodNet);
-    if (!periodEntries.length) {
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 6; td.className = "sp-empty";
-      td.textContent = "No ledger transactions found for this supplier in the selected period.";
-      tr.append(td); ledgerBody.append(tr);
-      return;
-    }
-    let balance = opening;
-    periodEntries.forEach(entry => {
-      balance += entry.debit - entry.credit;
-      const tr = document.createElement("tr");
-      const values = [entry.date || "—", entry.reference || "—", entry.type, "₹ " + money(entry.debit), "₹ " + money(entry.credit), "₹ " + money(balance)];
-      values.forEach(value => {
-        const td = document.createElement("td");
-        td.textContent = value;
-        tr.append(td);
-      });
-      ledgerBody.append(tr);
-    });
+  async function renderPaymentBalanceSummary(){
+    const id=supplierSelect.value;
+    if(!id){[balanceOpening,balancePurchase,balancePayment,balanceClosing].forEach(n=>n.textContent="—");balanceOpeningType.textContent="Select supplier";balanceClosingType.textContent="Select supplier";balanceClosing.classList.remove("is-payable","is-receivable");return;}
+    const entries=await getSupplierLedger(id);
+    const opening=entries.filter(e=>e.type==="Opening Balance").reduce((n,e)=>n+e.debit,0);
+    const purchase=entries.filter(e=>e.type==="Purchase").reduce((n,e)=>n+e.debit,0);
+    const payment=entries.filter(e=>e.type==="Supplier Payment"||e.type==="Existing Purchase Paid").reduce((n,e)=>n+e.credit,0);
+    const closing=entries.reduce((n,e)=>n+e.debit-e.credit,0);
+    const type=v=>Math.abs(v)<.005?"Settled":v>0?"Payable":"Receivable";
+    balanceOpening.textContent="₹ "+money(Math.abs(opening));balanceOpeningType.textContent=type(opening);
+    balancePurchase.textContent="₹ "+money(purchase);balancePayment.textContent="₹ "+money(payment);
+    balanceClosing.textContent="₹ "+money(Math.abs(closing));balanceClosingType.textContent=type(closing);
+    balanceClosing.classList.toggle("is-payable",closing>.005);balanceClosing.classList.toggle("is-receivable",closing<-.005);
   }
 
   form.addEventListener("submit", event => event.preventDefault());
@@ -355,13 +287,7 @@
   clearButton.addEventListener("click", event => { event.preventDefault(); resetEntry(); });
   [paymentNumberFilter, supplierFilter, modeFilter, fromFilter, toFilter].filter(Boolean).forEach(node => node.addEventListener("input", renderTransactions));
   modeFilter?.addEventListener("change", renderTransactions);
-  supplierSelect.addEventListener("change", () => {
-    ledgerSupplier.value = supplierSelect.value;
-    renderSupplierLedger().catch(error => notify("Unable to load Supplier Ledger: " + error.message, true));
-  });
-  [ledgerSupplier, ledgerFrom, ledgerTo, ledgerView].forEach(node => node.addEventListener("change", () => {
-    renderSupplierLedger().catch(error => notify("Unable to load Supplier Ledger: " + error.message, true));
-  }));
+  supplierSelect.addEventListener("change",()=>renderPaymentBalanceSummary().catch(error=>notify(error.message,true)));
   form.addEventListener("keydown", event => { if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") event.preventDefault(); });
 
   paymentDate.value = today();
@@ -373,5 +299,4 @@
     notify(error.message, true);
   });
 
-  root.getSupplierLedger = getSupplierLedger;
 })();
