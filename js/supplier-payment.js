@@ -12,6 +12,8 @@
   const supplierSelect = input("Supplier");
   const amountInput = input("Payment Amount");
   const modeSelect = input("Payment Mode");
+  const entryTypeField = root.querySelector("#sp-entry-type-field");
+  const entryTypeSelect = root.querySelector("#sp-entry-type");
   const referenceInput = input("Reference No");
   const remarksInput = input("Remarks");
   const saveButton = form.querySelector(".sp-button-primary");
@@ -104,6 +106,9 @@
     editingId = null;
     paymentDate.value = today();
     saveButton.textContent = "Save Payment";
+    entryTypeField.hidden = true;
+    entryTypeSelect.disabled = true;
+    entryTypeSelect.value = "payment";
     allocateNextPaymentNumber().catch(error => notify(error.message, true));
     renderPaymentBalanceSummary().catch(error=>notify("Unable to refresh supplier balances: "+error.message,true));
   }
@@ -123,7 +128,7 @@
             try { tx.abort(); } catch (_) {}
             return;
           }
-          store.put({ ...old, ...record, id: editingId, paymentNo: old.paymentNo, entryType: old.entryType || "payment", updatedAt: new Date().toISOString() });
+          store.put({ ...old, ...record, id: editingId, paymentNo: old.paymentNo, entryType: record.entryType || old.entryType || "payment", updatedAt: new Date().toISOString() });
         };
         get.onerror = () => { failure = get.error; try { tx.abort(); } catch (_) {} };
       } else {
@@ -227,6 +232,10 @@
     modeSelect.value = row.paymentMode || "";
     referenceInput.value = row.referenceNo || "";
     remarksInput.value = row.remarks || "";
+    entryTypeSelect.value = row.entryType === "opening_balance" ? "opening_balance" : "payment";
+    entryTypeField.hidden = false;
+    entryTypeSelect.disabled = false;
+    activatePaymentTab(entryTab);
     saveButton.textContent = "Update Payment";
     notify("Payment loaded. Save changes to update this record.");
     paymentDate.focus();
@@ -320,6 +329,7 @@
         supplierId: supplier.supplierId,
         supplierName: supplier.supplierName,
         paymentAmount: amount,
+        entryType: wasEditing ? (entryTypeSelect.value === "opening_balance" ? "opening_balance" : "payment") : "payment",
         paymentMode: modeSelect.value,
         referenceNo: referenceInput.value.trim(),
         remarks: remarksInput.value.trim()
