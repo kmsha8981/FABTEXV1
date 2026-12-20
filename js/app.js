@@ -53,7 +53,7 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
-  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content"];
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content", "supplier-payment-content"];
 
   function setScreenClass(screenClass = null) {
     content.classList.remove(...screenClasses);
