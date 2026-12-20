@@ -63,12 +63,12 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 ## Sales Entry
 - Sales Entry is separately tracked under FAB-19.
 - PR #119 merged the Sales metadata consolidation into main (merge commit `4c19d305a337c774ae54c3bf940a7b47da166918`).
-- Current main source uses `app_metadata` for Sales numbering; `sales_metadata` is no longer a defined object store and is referenced only by the one-time migration/removal code.
-- `FABTEX_DB` schema version is 7. Existing `sales_metadata` records are copied into `app_metadata` during the versionchange transaction with conflict protection; the old store is deleted only after successful copy. Any remaining `FABTEX_SALES_DB` transactions/metadata are backed up, migrated and verified before legacy database deletion.
-- Owner reports GitHub Pages deployment completed after PR #119. Independent live-site fetch and actual browser/IndexedDB migration were not completed in this verification session.
-- Pending runtime verification: backup download and confirmation; DB v6→v7 upgrade; identical/conflicting metadata handling; legacy database migration/deletion; Sales numbering after reload; no-loss checks for other stores; offline behavior; Android tablet landscape/portrait.
-- No production database was accessed or changed during development. Actual migration occurs only in the Owner's browser after backup confirmation.
-- Syntax checks do not establish functional readiness.
+- Main baseline uses `app_metadata` for Sales numbering and has `FABTEX_DB` schema version 7. The deployed Owner-provided Inspector report showed the live database at version 6, with `app_metadata.nextSalesNumber=1002` and `sales_metadata.nextSalesNumber=1004`; `sales_metadata` still exists there.
+- Owner explicitly approved treating both counter values and all current `sales_transactions` as Sales test data, clearing Sales transactions only, retiring `sales_metadata`, and resetting `app_metadata.nextSalesNumber` to 1000.
+- Under FAB-19 branch `FAB-19-sales-test-data-cleanup`, `js/fabtex-db.js` now clears only `sales_transactions` and sets the shared Sales counter to 1000 during the v6→v7 versionchange transaction. It skips the old `nextSalesNumber` record while retiring `sales_metadata`; other `sales_metadata` keys still follow the existing conflict-safe migration. The existing pre-upgrade full `FABTEX_DB` backup download and explicit saved-backup confirmation remain mandatory.
+- Non-Sales stores and other databases are not targeted by this cleanup. No live browser database was accessed or modified during development.
+- Final PR diff reviewed. No automated syntax test or GitHub Actions run was available in this session. PR #123 is open for Owner review/approval; Owner merge and GitHub Pages deployment are pending. After deployment, verify the backup prompt, DB upgrade, Sales-only clearing, counter 1000 and unchanged non-Sales records in the Owner browser. Runtime/offline/Android tablet checks remain pending.
+- Do not claim cleanup is live or complete until Owner deploys and verifies it.
 - Do not implement inventory deduction or Generic Code/Barcode stock posting without Owner-approved posting and rollback rules.
 - Do not mix Sales Entry with Purchase or Barcode scopes.
 

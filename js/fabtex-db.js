@@ -81,6 +81,14 @@
       indexes.forEach(([indexName, keyPath, indexOptions]) => ensureIndex(store, indexName, keyPath, indexOptions));
     });
 
+    // FAB-19 Owner-approved Sales test-data cleanup.
+    // The full FABTEX_DB backup is downloaded and explicitly confirmed before this upgrade starts.
+    // Clear Sales transactions only; do not touch any non-Sales object store or database.
+    if (oldVersion < DB_VERSION) {
+      transaction.objectStore("sales_transactions").clear();
+      transaction.objectStore("app_metadata").put({ key: "nextSalesNumber", value: 1000 });
+    }
+
     if (db.objectStoreNames.contains("sales_metadata")) {
       const source = transaction.objectStore("sales_metadata");
       const target = transaction.objectStore("app_metadata");
@@ -96,6 +104,12 @@
         if (!record || typeof record.key !== "string") {
           transaction.__fabtexMigrationError = new Error("Invalid sales_metadata record. Database upgrade stopped.");
           transaction.abort();
+          return;
+        }
+        // Both old nextSalesNumber values are approved Sales test metadata; discard them.
+        // The shared counter was explicitly reset to 1000 above.
+        if (record.key === "nextSalesNumber") {
+          cursor.continue();
           return;
         }
         const existingRequest = target.get(record.key);
