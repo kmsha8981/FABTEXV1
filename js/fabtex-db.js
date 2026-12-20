@@ -280,10 +280,14 @@
         return;
       }
       const request = indexedDB.open(DB_NAME, DB_VERSION);
+      let upgradeTransaction = null;
+      let upgradeError = null;
       request.onupgradeneeded = event => {
+        upgradeTransaction = request.transaction;
         try {
           upgradeSchema(request.result, request.transaction, event.oldVersion);
         } catch (error) {
+          upgradeError = error;
           reject(error);
         }
       };
@@ -292,7 +296,7 @@
         db.onversionchange = () => { db.close(); openPromise = null; };
         resolve(db);
       };
-      request.onerror = () => reject(request.transaction?.__fabtexMigrationError || request.error || new Error("Unable to open FABTEX_DB."));
+      request.onerror = () => reject(upgradeTransaction?.__fabtexMigrationError || upgradeError || request.error || new Error("Unable to open FABTEX_DB."));
       request.onblocked = () => reject(new Error("Close other FABTEX tabs and reload to complete the shared database setup."));
       });
       try {
