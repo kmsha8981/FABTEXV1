@@ -435,6 +435,7 @@
       state.rows = report.rows;
       state.filteredRows = report.rows;
       state.globalExceptions = report.globalExceptions;
+      enableExport(true);
       applyFilters();
       const global = report.globalExceptions.length;
       const globalReasons = report.globalExceptions.map(item => item.reason).filter(Boolean);
@@ -443,6 +444,7 @@
     } catch (error) {
       console.error("FAB-28 Stock Movement Report read failed:", error);
       state.sources = null; state.rows = []; state.filteredRows = [];
+      enableExport(false);
       render();
       notify(error.message || "Unable to read stock movement records. Retry the report.", true);
     } finally { apply.disabled = false; }
@@ -483,6 +485,87 @@
 
   $("#filter-generic-code").addEventListener("keydown", event => {
     if (event.key === "Enter") $(".filter-actions .report-button-primary").click();
+  });
+
+
+  function exportRows() {
+    return [...state.filteredRows].sort((a,b) => {
+      const left=a[state.sortKey], right=b[state.sortKey];
+      const result=typeof left==="number"&&typeof right==="number"?left-right:String(left??"").localeCompare(String(right??""));
+      return state.sortDirection==="asc"?result:-result;
+    });
+  }
+  function exportDataSets() {
+    const rows=exportRows();
+    const summary=[["No.","Generic Code","Purchase Qty","Opening Qty","Barcode-linked Sale Qty","Active Remaining Barcode Qty","Inactive Remaining Barcode Qty","Unallocated Generic Code Qty","Reconciliation Difference","Status","Action"]];
+    const details=[["Generic Code","Source Type","Transaction / Document No.","Date","Barcode","Barcode Status","Quantity"]];
+    const exceptions=[["Generic Code","Exception"]];
+    rows.forEach((row,index)=>{
+      summary.push([index+1,row.genericCode,row.purchaseQty,row.openingQty,row.saleQty,row.activeRemainingQty,row.inactiveRemainingQty,row.unallocatedQty,row.difference,row.status,"View Details"]);
+      visibleMovements(row).forEach(m=>details.push([row.genericCode,m.type,m.documentNo,m.date,m.barcode||"",m.barcodeStatus||"",m.quantity]));
+      row.exceptions.forEach(e=>exceptions.push([row.genericCode,e.reason]));
+    });
+    state.globalExceptions.forEach(e=>exceptions.push(["",e.reason]));
+    return {summary,details,exceptions};
+  }
+  function csvText(rows) {
+    return "\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  }
+  function downloadFile(name,content,type) {
+    const url=URL.createObjectURL(new Blob([content],{type}));
+    const a=document.createElement("a");a.href=url;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  function xmlEscape(value) { return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
+  function colName(n) { let s="";while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s; }
+  function worksheetXml(rows) {
+    const body=rows.map((row,r)=>'<row r="'+(r+1)+'">'+row.map((v,c)=>{
+      const ref=colName(c+1)+(r+1);
+      return typeof v==="number"&&Number.isFinite(v)?'<c r="'+ref+'"><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEscape(v)+'</t></is></c>';
+    }).join("")+'</row>').join("");
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+body+'</sheetData></worksheet>';
+  }
+  function crc32(bytes) {
+    let crc=-1;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let j=0;j<8;j++)crc=(crc>>>1)^(crc&1?0xEDB88320:0);}
+    return (crc^-1)>>>0;
+  }
+  function makeZip(files) {
+    const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;
+    const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+    files.forEach(file=>{
+      const name=enc.encode(file.name),data=enc.encode(file.data),crc=crc32(data);
+      const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...name,...data]);
+      locals.push(local);
+      const central=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]);
+      centrals.push(central);offset+=local.length;
+    });
+    const centralSize=centrals.reduce((n,p)=>n+p.length,0);
+    const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(centralSize),...u32(offset),...u16(0)]);
+    return new Blob([...locals,...centrals,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  }
+  function excelWorkbook(data) {
+    const sheets=[{name:"Summary",rows:data.summary},{name:"Details",rows:data.details},{name:"Exceptions",rows:data.exceptions}];
+    const files=[
+      {name:"[Content_Types].xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")+'</Types>'},
+      {name:"_rels/.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+      {name:"xl/workbook.xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>'<sheet name="'+s.name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>'},
+      {name:"xl/_rels/workbook.xml.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'</Relationships>'}
+    ];
+    sheets.forEach((s,i)=>files.push({name:"xl/worksheets/sheet"+(i+1)+".xml",data:worksheetXml(s.rows)}));
+    return makeZip(files);
+  }
+  function enableExport(enabled) { ["#export-csv","#export-excel"].forEach(id=>{const b=$(id);if(b)b.disabled=!enabled;}); }
+  $("#export-csv").addEventListener("click",()=>{
+    if(!state.sources)return;const data=exportDataSets();
+    downloadFile("FABTEX-Stock-Movement-Summary.csv",csvText(data.summary),"text/csv;charset=utf-8");
+    setTimeout(()=>downloadFile("FABTEX-Stock-Movement-Details.csv",csvText(data.details),"text/csv;charset=utf-8"),250);
+    setTimeout(()=>downloadFile("FABTEX-Stock-Movement-Exceptions.csv",csvText(data.exceptions),"text/csv;charset=utf-8"),500);
+    notify("CSV export prepared: Summary, Details and Exceptions.");
+  });
+  $("#export-excel").addEventListener("click",()=>{
+    if(!state.sources)return;const blob=excelWorkbook(exportDataSets()),url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="FABTEX-Stock-Movement-Report.xlsx";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);notify("Excel workbook exported with Summary, Details and Exceptions sheets.");
   });
 
   load();

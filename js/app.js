@@ -29,7 +29,7 @@
       { label: "Purchase Management", icon: "purchase", children: ["Purchase Entry", "Purchase Returns", "Supplier Payments", "Reports"] },
       { label: "Barcode Management", icon: "barcode" },
       { label: "Sales Management", icon: "sales" },
-      { label: "Inventory Management", icon: "inventory", children: ["Opening Stock"] },
+      { label: "Inventory Management", icon: "inventory", children: ["Opening Stock", "Stock Movement Report"] },
       { label: "Finance Management", icon: "finance" }
     ]},
     { type: "group", label: "Business Setup", icon: "building", items: [
@@ -53,7 +53,7 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
-  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content", "supplier-payment-content", "supplier-ledger-report", "opening-stock-content"];
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content", "supplier-payment-content", "supplier-ledger-report", "opening-stock-content", "stock-report-content"];
 
   function setScreenClass(screenClass = null) {
     content.classList.remove(...screenClasses);
@@ -63,6 +63,7 @@
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
     const isOpeningStock = item.label === "Opening Stock";
+    const isStockMovementReport = item.label === "Stock Movement Report";
     const isSupplierPayments = item.label === "Supplier Payments";
     const isBarcodeManagement = item.label === "Barcode Management";
     const isSalesManagement = item.label === "Sales Management";
@@ -86,6 +87,8 @@
       });
     } else if (isOpeningStock) {
       button.addEventListener("click", () => loadOpeningStock());
+    } else if (isStockMovementReport) {
+      button.addEventListener("click", () => loadStockMovementReport());
     } else if (isSupplierPayments) {
       button.addEventListener("click", () => loadSupplierPayments());
     } else if (isBarcodeManagement) {
@@ -181,6 +184,23 @@
     }
   }
 
+
+  async function loadStockMovementReport() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/inventory/stock-movement-report.html", { cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to load Stock Movement Report.");
+      const markup = await response.text(); const page = new DOMParser().parseFromString(markup, "text/html");
+      const report = page.querySelector(".stock-report-content"); if (!report) throw new Error("Stock Movement Report content was not found.");
+      content.innerHTML = report.innerHTML; setScreenClass("stock-report-content");
+      if (!document.querySelector('link[data-module-style="stock-movement-report"]')) { const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet"; stylesheet.href = "css/stock-movement-report.css"; stylesheet.dataset.moduleStyle = "stock-movement-report"; document.head.appendChild(stylesheet); }
+      section.textContent = "Stock Movement Report";
+      navRoot.querySelectorAll(".nav-item").forEach(item => { const active = item.dataset.label === "Stock Movement Report"; item.classList.toggle("active", active); if (active) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current"); });
+      const script = document.createElement("script"); script.src = "js/stock-movement-report.js?load=" + Date.now();
+      script.onerror = () => { const notice = document.createElement("p"); notice.className = "report-notice is-error"; notice.textContent = "Stock Movement Report functionality could not be loaded. Please try again."; content.prepend(notice); }; document.body.appendChild(script);
+    } catch (error) { console.error("FAB-28 Stock Movement Report load failed:", error); setScreenClass(); content.innerHTML = '<div class="placeholder-panel"><h2>Stock Movement Report unavailable</h2><p>' + error.message + '</p></div>'; }
+  }
 
   async function loadOpeningStock() {
     closeMenu();

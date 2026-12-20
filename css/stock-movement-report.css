@@ -88,3 +88,5 @@
 .detail-table-scroll th { padding:9px; color:#475467; background:#f6f7f9; font-size:10px; white-space:nowrap; }
 .detail-table-scroll td { padding:9px; border-top:1px solid #edf0f3; color:#344054; font-size:10px; white-space:nowrap; }
 .exception-list { margin:0; padding:10px 10px 10px 28px; border:1px solid #f0d9d9; border-radius:5px; color:#963d3d; background:#fffafa; font-size:10px; line-height:1.7; }
+
+.report-export-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.report-export-actions .result-count{margin-left:8px}@media(max-width:640px){.report-export-actions{justify-content:flex-start}.report-export-actions .result-count{width:100%;margin-left:0}}
