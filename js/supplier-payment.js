@@ -235,6 +235,7 @@
     entryTypeSelect.value = row.entryType === "opening_balance" ? "opening_balance" : "payment";
     entryTypeField.hidden = false;
     entryTypeSelect.disabled = false;
+    activatePaymentTab(entryTab);
     saveButton.textContent = "Update Payment";
     notify("Payment loaded. Save changes to update this record.");
     paymentDate.focus();
