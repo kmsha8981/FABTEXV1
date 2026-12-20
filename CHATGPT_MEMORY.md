@@ -24,11 +24,14 @@ Last verified project snapshot: 2026-12-20
 - FAB-16 — Purchase Entry JavaScript functionality.
 - FAB-19 — Sales Entry implementation (separately authorized scope; do not mix with Purchase or Barcode work).
 - FAB-20 — Cancelled. No further Google Apps Script, Google Sheets, Google OAuth, HTML Service hosting or related database integration work is authorized.
+- FAB-25 — Supplier Payment technical plan and implementation; functional code merged and GitHub Pages deployment workflow succeeded. Runtime acceptance remains pending.
 
 ## Module Status
 
 ### Purchase Management
 - Current implementation focus recorded previously: Purchase Entry. Do not assume Purchase Returns, Supplier Payments or Reports are included in the current implementation scope without checking the relevant approved ticket.
+- **Supplier Payment (FAB-25):** Static UI PR #89 and functional implementation PR #90 are merged. GitHub Pages deployment workflows for both commits completed successfully. Current code adds the `supplier_payments` IndexedDB store (database schema v4 → v5), Payment Entry, Payment Transactions, sequential SP numbering, supplier/payment filters, edit/cancel handling and a derived Supplier Ledger using Purchase Net Debit, existing Purchase Paid Credit and active Supplier Payment Credit. Opening Balance records with `entryType: "opening_balance"` are calculated as Debit. Purchase Returns, bill settlement/allocation, advance adjustment and inventory changes are excluded.
+- FAB-25 validation limits: JavaScript syntax checks passed; browser runtime, backup download and schema-upgrade verification, payment CRUD, ledger calculations, offline behavior and Android tablet portrait/landscape tests remain pending. GitHub Pages workflow success confirms deployment pipeline completion, not runtime acceptance. The approved UI has no control to create an Opening Balance record; the internal discriminator and Debit calculation exist, but creating such a record requires an Owner-approved interaction or UI clarification. Do not add a field/control without approval.
 - FAB-15 static UI work was submitted/integrated; verify its current Linear acceptance status before relying on it.
 - FAB-16 JavaScript work was recorded as in progress; verify current ticket, branch, PR and source before continuing.
 - Do not describe persistence, stock posting, Generic Code balance changes or other business logic as active without checking current source and runtime.
@@ -73,10 +76,13 @@ Last verified project snapshot: 2026-12-20
 - Repository POC files were removed. The user's separate Google Apps Script deployment and Google Spreadsheet were not deleted by that repository cleanup.
 
 ## Latest Verified PR / Commit / Deployment Snapshot
+- PR #90 — FAB-25 Supplier Payment functional implementation; merged by Owner. Merge commit: `3dbefe22ccf71d3ccd9add5ebb1c1984612d8faa`. GitHub Pages workflow run #50644792102 completed successfully for this commit. Runtime acceptance tests remain pending.
+- PR #89 — FAB-25 Supplier Payment static UI; merged by Owner. Merge commit: `98845802e977ed7e86424e5f25e17c8a2b4b606d`. GitHub Pages workflow run #50643687707 completed successfully.
+- PR #91 — FAB-12 `CHATGPT_MEMORY.md` refresh; merged by Owner. Merge commit: `2248dad67b2266272e16124ca7dc0697a0682596`. GitHub Pages workflow run #50645131257 completed successfully.
 - PR #66 — Barcode Generic Code dropdown/rendering fix and removal of temporary diagnostics; merged and deployed by the Owner. Owner confirmed the screen was working. The merge commit SHA is not recorded in this snapshot; verify it from GitHub if needed.
 - PR #72 — FAB-20 repository cleanup; merged by Owner. Merge commit: `f4550eca8ba64227550b039d1df5f86ba007cb70`.
 - PRs #73–#76 — last recorded as open; their current status must be checked live.
-- Latest specifically recorded Owner deployment confirmation: PR #66. Do not infer a later production deployment from an open PR or an unverified commit.
+- Latest verified GitHub Pages workflow success in this snapshot: run #50645131257 for PR #91 merge commit. The PR #89 and PR #90 deployment workflows also completed successfully. Do not treat a successful workflow as proof of browser/runtime acceptance; those tests must be run separately.
 - Current live URL: https://kmsha8981.github.io/FABTEXV1/
 
 ## New Chat Startup Checklist
