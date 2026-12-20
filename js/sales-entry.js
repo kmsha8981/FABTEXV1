@@ -26,8 +26,8 @@
     return rows||[];
   }
   async function allocateNumber() {
-    const tx=state.db.transaction("sales_metadata","readonly");
-    const row=await requestResult(tx.objectStore("sales_metadata").get("nextSalesNumber"));
+    const tx=state.db.transaction("app_metadata","readonly");
+    const row=await requestResult(tx.objectStore("app_metadata").get("nextSalesNumber"));
     await transactionDone(tx);
     state.nextNumber=Math.max(1000,Number(row?.value)||1000);
     $("saleNumber").value="SLS-"+String(state.nextNumber).padStart(6,"0");
@@ -181,8 +181,8 @@
     if(!String($("saleCustomer").value).trim()){notify("Enter or select a customer.",true);$("saleCustomer").focus();return;}
     const button=$("salesSaveButton");button.disabled=true;
     const isNew=!state.editingId;
-    const tx=state.db.transaction(["sales_transactions","sales_metadata"],"readwrite");
-    const store=tx.objectStore("sales_transactions"),metadata=tx.objectStore("sales_metadata");
+    const tx=state.db.transaction(["sales_transactions","app_metadata"],"readwrite");
+    const store=tx.objectStore("sales_transactions"),metadata=tx.objectStore("app_metadata");
     const salesNo=$("saleNumber").value||"SLS-"+String(state.nextNumber).padStart(6,"0");
     const record={
       id:state.editingId||"sale-"+(window.crypto?.randomUUID?crypto.randomUUID():Date.now()),

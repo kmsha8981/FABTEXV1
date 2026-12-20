@@ -2,7 +2,7 @@
   "use strict";
 
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 6;
+  const DB_VERSION = 7;
   const LEGACY_PRODUCT_DB = "FABTEX_PRODUCT_MASTER_DB";
   let openPromise = null;
   let legacyCleanupPromise = null;
@@ -57,8 +57,7 @@
       ["genericCode", "genericCode", { unique: false }],
       ["status", "status", { unique: false }]
     ]],
-    ["sales_transactions", { keyPath: "id" }, []],
-    ["sales_metadata", { keyPath: "key" }, []]
+    ["sales_transactions", { keyPath: "id" }, []]
   ];
 
   function ensureIndex(store, name, keyPath, options) {
@@ -79,12 +78,42 @@
           throw new Error("Unexpected keyPath for " + name + ". Database upgrade stopped.");
         }
       }
-      indexes.forEach(([indexName, keyPath, indexOptions]) =>
-        ensureIndex(store, indexName, keyPath, indexOptions)
-      );
+      indexes.forEach(([indexName, keyPath, indexOptions]) => ensureIndex(store, indexName, keyPath, indexOptions));
     });
 
-    // Version upgrades are additive: never clear existing business records.
+    if (db.objectStoreNames.contains("sales_metadata")) {
+      const source = transaction.objectStore("sales_metadata");
+      const target = transaction.objectStore("app_metadata");
+      const cursorRequest = source.openCursor();
+      cursorRequest.onsuccess = () => {
+        const cursor = cursorRequest.result;
+        if (!cursor) {
+          try { db.deleteObjectStore("sales_metadata"); }
+          catch (error) { transaction.__fabtexMigrationError = new Error("Unable to retire sales_metadata: " + error.message); transaction.abort(); }
+          return;
+        }
+        const record = cursor.value;
+        if (!record || typeof record.key !== "string") {
+          transaction.__fabtexMigrationError = new Error("Invalid sales_metadata record. Database upgrade stopped.");
+          transaction.abort();
+          return;
+        }
+        const existingRequest = target.get(record.key);
+        existingRequest.onsuccess = () => {
+          const existing = existingRequest.result;
+          if (existing && JSON.stringify(existing) !== JSON.stringify(record)) {
+            transaction.__fabtexMigrationError = new Error("Metadata key conflict moving sales_metadata to app_metadata: " + record.key + ". Existing data was not overwritten.");
+            transaction.abort();
+            return;
+          }
+          if (!existing) target.put(record);
+          cursor.continue();
+        };
+        existingRequest.onerror = () => { transaction.__fabtexMigrationError = new Error("Unable to check app_metadata during Sales metadata migration."); transaction.abort(); };
+      };
+      cursorRequest.onerror = () => { transaction.__fabtexMigrationError = new Error("Unable to read sales_metadata during database upgrade."); transaction.abort(); };
+    }
+    // All other existing records are retained; Sales metadata is retired only after its copy succeeds.
   }
 
   function removeLegacyProductDatabase() {
@@ -148,21 +177,19 @@
     const payload = {
       format: "FABTEX IndexedDB backup",
       exportedAt: new Date().toISOString(),
-      purpose: includeMainDatabase ? "Verified pre-upgrade backup before FAB-27 Opening Stock schema upgrade" : "Pre-migration backup before consolidating Sales into FABTEX_DB",
+      purpose: "Verified pre-migration backup before consolidating Sales into FABTEX_DB",
       databases: snapshots
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     try {
-      const backupPrompt = includeMainDatabase
-        ? "FABTEX must download a complete backup of the existing FABTEX_DB before the FAB-27 Opening Stock database upgrade. Select OK to create the backup file."
-        : "FABTEX must download a backup of FABTEX_SALES_DB before consolidating Sales. Select OK to create the backup file.";
+      const backupPrompt = "FABTEX must download a complete backup of the existing FABTEX_DB and FABTEX_SALES_DB databases (whichever exist) before Sales database consolidation. Select OK to create the backup file.";
       if (!window.confirm(backupPrompt)) {
         throw new Error("Database migration cancelled. Download and save the backup before continuing.");
       }
       const link = document.createElement("a");
       link.href = url;
-      link.download = (includeMainDatabase ? "FABTEX-IndexedDB-backup-before-FAB-27-opening-stock-upgrade-" : "FABTEX-IndexedDB-backup-before-sales-migration-") + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+      link.download = "FABTEX-IndexedDB-backup-before-FAB-19-sales-consolidation-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -178,94 +205,61 @@
     if (!knownNames.has("FABTEX_SALES_DB")) return;
     const sourceDb = await openExistingDatabase("FABTEX_SALES_DB", knownNames);
     if (!sourceDb) return;
-    let sourceTransactions = [];
-    let sourceMetadata = [];
+    let sourceTransactions = [], sourceMetadata = [];
     try {
       if (!sourceDb.objectStoreNames.contains("sales_transactions") || !sourceDb.objectStoreNames.contains("metadata")) {
         throw new Error("The existing Sales database does not have the expected stores. It has been left untouched.");
       }
       sourceTransactions = await new Promise((resolve, reject) => {
-        const tx = sourceDb.transaction("sales_transactions", "readonly");
-        const req = tx.objectStore("sales_transactions").getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => reject(req.error || new Error("Unable to read existing Sales transactions."));
-        tx.onabort = () => reject(tx.error || new Error("Unable to read existing Sales transactions."));
+        const tx=sourceDb.transaction("sales_transactions","readonly"), req=tx.objectStore("sales_transactions").getAll();
+        req.onsuccess=()=>resolve(req.result||[]); req.onerror=()=>reject(req.error||new Error("Unable to read existing Sales transactions."));
+        tx.onabort=()=>reject(tx.error||new Error("Unable to read existing Sales transactions."));
       });
       sourceMetadata = await new Promise((resolve, reject) => {
-        const tx = sourceDb.transaction("metadata", "readonly");
-        const req = tx.objectStore("metadata").getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => reject(req.error || new Error("Unable to read Sales numbering metadata."));
-        tx.onabort = () => reject(tx.error || new Error("Unable to read Sales numbering metadata."));
+        const tx=sourceDb.transaction("metadata","readonly"), req=tx.objectStore("metadata").getAll();
+        req.onsuccess=()=>resolve(req.result||[]); req.onerror=()=>reject(req.error||new Error("Unable to read Sales numbering metadata."));
+        tx.onabort=()=>reject(tx.error||new Error("Unable to read Sales numbering metadata."));
       });
-    } finally {
-      sourceDb.close();
+    } finally { sourceDb.close(); }
+
+    if (!targetDb.objectStoreNames.contains("sales_transactions") || !targetDb.objectStoreNames.contains("app_metadata")) {
+      throw new Error("Shared Sales stores are unavailable. FABTEX_SALES_DB has been preserved.");
     }
-
-    const existingTarget = await new Promise((resolve, reject) => {
-      const readTx = targetDb.transaction(["sales_transactions", "sales_metadata"], "readonly");
-      const salesRequest = readTx.objectStore("sales_transactions").getAll();
-      const metadataRequest = readTx.objectStore("sales_metadata").getAll();
-      readTx.oncomplete = () => resolve({
-        sales: salesRequest.result || [],
-        metadata: metadataRequest.result || []
-      });
-      readTx.onabort = readTx.onerror = () => reject(readTx.error || new Error("Unable to check the shared Sales stores before migration."));
+    const existing = await new Promise((resolve,reject)=>{
+      const tx=targetDb.transaction(["sales_transactions","app_metadata"],"readonly");
+      const sr=tx.objectStore("sales_transactions").getAll(), mr=tx.objectStore("app_metadata").getAll();
+      tx.oncomplete=()=>resolve({sales:sr.result||[],metadata:mr.result||[]});
+      tx.onabort=tx.onerror=()=>reject(tx.error||new Error("Unable to inspect shared Sales data."));
     });
-    const existingSales = new Map(existingTarget.sales.map(row => [String(row.id), row]));
-    const existingMetadata = new Map(existingTarget.metadata.map(row => [String(row.key), row]));
-    const hasSalesConflict = sourceTransactions.some(row =>
-      existingSales.has(String(row.id)) &&
-      JSON.stringify(existingSales.get(String(row.id))) !== JSON.stringify(row)
-    );
-    const hasMetadataConflict = sourceMetadata.some(row =>
-      existingMetadata.has(String(row.key)) &&
-      JSON.stringify(existingMetadata.get(String(row.key))) !== JSON.stringify(row)
-    );
-    if (hasSalesConflict || hasMetadataConflict) {
-      throw new Error("Conflicting Sales records already exist in FABTEX_DB. Migration stopped without overwriting them; the old Sales database has been preserved.");
-    }
+    const salesMap=new Map(existing.sales.map(row=>[String(row.id),row]));
+    const metadataMap=new Map(existing.metadata.map(row=>[String(row.key),row]));
+    const salesConflict=sourceTransactions.some(row=>salesMap.has(String(row.id))&&JSON.stringify(salesMap.get(String(row.id)))!==JSON.stringify(row));
+    const metadataConflict=sourceMetadata.some(row=>metadataMap.has(String(row.key))&&JSON.stringify(metadataMap.get(String(row.key)))!==JSON.stringify(row));
+    if(salesConflict||metadataConflict) throw new Error("Sales data or metadata key conflict in FABTEX_DB. Migration stopped without overwriting; FABTEX_SALES_DB is preserved.");
 
-    const tx = targetDb.transaction(["sales_transactions", "sales_metadata"], "readwrite");
-    const salesStore = tx.objectStore("sales_transactions");
-    const metadataStore = tx.objectStore("sales_metadata");
-    sourceTransactions.forEach(record => salesStore.put(record));
-    sourceMetadata.forEach(record => metadataStore.put(record));
-    metadataStore.put({
-      key: "migrationFromFABTEX_SALES_DB_v1",
-      value: { completedAt: new Date().toISOString(), transactionCount: sourceTransactions.length, metadataCount: sourceMetadata.length }
-    });
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = resolve;
-      tx.onabort = tx.onerror = () => reject(tx.error || new Error("Sales data migration transaction failed. The original database remains available."));
-    });
+    const tx=targetDb.transaction(["sales_transactions","app_metadata"],"readwrite");
+    const salesStore=tx.objectStore("sales_transactions"), metadataStore=tx.objectStore("app_metadata");
+    sourceTransactions.forEach(row=>{if(!salesMap.has(String(row.id)))salesStore.add(row);});
+    sourceMetadata.forEach(row=>{if(!metadataMap.has(String(row.key)))metadataStore.add(row);});
+    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||new Error("Sales migration write failed. Original database remains available."));});
 
-    const verifyTx = targetDb.transaction(["sales_transactions", "sales_metadata"], "readonly");
-    const verifySales = verifyTx.objectStore("sales_transactions").getAll();
-    const verifyMetadata = verifyTx.objectStore("sales_metadata").getAll();
-    const verified = await new Promise((resolve, reject) => {
-      verifyTx.oncomplete = () => resolve({ sales: verifySales.result || [], metadata: verifyMetadata.result || [] });
-      verifyTx.onabort = verifyTx.onerror = () => reject(verifyTx.error || new Error("Unable to verify migrated Sales data."));
+    const verifyTx=targetDb.transaction(["sales_transactions","app_metadata"],"readonly");
+    const verifySales=verifyTx.objectStore("sales_transactions").getAll(), verifyMetadata=verifyTx.objectStore("app_metadata").getAll();
+    const verified=await new Promise((resolve,reject)=>{
+      verifyTx.oncomplete=()=>resolve({sales:verifySales.result||[],metadata:verifyMetadata.result||[]});
+      verifyTx.onabort=verifyTx.onerror=()=>reject(verifyTx.error||new Error("Unable to verify migrated Sales data."));
     });
-    const migratedTransactions = new Map(verified.sales.map(row => [String(row.id), row]));
-    const allTransactionsPresent = sourceTransactions.every(row =>
-      migratedTransactions.has(String(row.id)) &&
-      JSON.stringify(migratedTransactions.get(String(row.id))) === JSON.stringify(row)
-    );
-    const migratedMetadata = new Map(verified.metadata.map(row => [String(row.key), row]));
-    const allMetadataPresent = sourceMetadata.every(row =>
-      migratedMetadata.has(String(row.key)) &&
-      JSON.stringify(migratedMetadata.get(String(row.key))) === JSON.stringify(row)
-    );
-    if (!allTransactionsPresent || !allMetadataPresent || verified.sales.length < sourceTransactions.length) {
-      throw new Error("Sales migration verification failed. The original FABTEX_SALES_DB has been preserved; do not delete it.");
-    }
+    const finalSales=new Map(verified.sales.map(row=>[String(row.id),row]));
+    const finalMetadata=new Map(verified.metadata.map(row=>[String(row.key),row]));
+    const salesOk=sourceTransactions.every(row=>finalSales.has(String(row.id))&&JSON.stringify(finalSales.get(String(row.id)))===JSON.stringify(row));
+    const metadataOk=sourceMetadata.every(row=>finalMetadata.has(String(row.key))&&JSON.stringify(finalMetadata.get(String(row.key)))===JSON.stringify(row));
+    if(!salesOk||!metadataOk) throw new Error("Sales migration verification failed. FABTEX_SALES_DB has been preserved.");
 
-    await new Promise((resolve, reject) => {
-      const request = indexedDB.deleteDatabase("FABTEX_SALES_DB");
-      request.onsuccess = resolve;
-      request.onerror = () => reject(request.error || new Error("Migration verified, but the old Sales database could not be removed."));
-      request.onblocked = () => reject(new Error("Migration verified, but another tab is using the old Sales database. Close other FABTEX tabs and reload."));
+    await new Promise((resolve,reject)=>{
+      const request=indexedDB.deleteDatabase("FABTEX_SALES_DB");
+      request.onsuccess=resolve;
+      request.onerror=()=>reject(request.error||new Error("Migration verified, but FABTEX_SALES_DB could not be deleted."));
+      request.onblocked=()=>reject(new Error("Migration verified, but another tab is using FABTEX_SALES_DB. Close other FABTEX tabs and reload to retry deletion."));
     });
   }
 
@@ -278,18 +272,22 @@
       const databaseList = await indexedDB.databases();
       const existingNames = new Set(databaseList.map(item => item.name));
       const existingMain = databaseList.find(item => item.name === DB_NAME);
-      const needsSupplierPaymentUpgrade = Boolean(existingMain && Number(existingMain.version || 0) < DB_VERSION);
-      await exportPreMigrationBackup(existingNames, needsSupplierPaymentUpgrade);
+      const needsSalesConsolidationBackup = existingNames.has("FABTEX_SALES_DB") || Boolean(existingMain && Number(existingMain.version || 0) < DB_VERSION);
+      await exportPreMigrationBackup(existingNames, needsSalesConsolidationBackup);
       const db = await new Promise((resolve, reject) => {
       if (!("indexedDB" in window)) {
         reject(new Error("IndexedDB is not available in this browser."));
         return;
       }
       const request = indexedDB.open(DB_NAME, DB_VERSION);
+      let upgradeTransaction = null;
+      let upgradeError = null;
       request.onupgradeneeded = event => {
+        upgradeTransaction = request.transaction;
         try {
           upgradeSchema(request.result, request.transaction, event.oldVersion);
         } catch (error) {
+          upgradeError = error;
           reject(error);
         }
       };
@@ -298,7 +296,7 @@
         db.onversionchange = () => { db.close(); openPromise = null; };
         resolve(db);
       };
-      request.onerror = () => reject(request.error || new Error("Unable to open FABTEX_DB."));
+      request.onerror = () => reject(upgradeTransaction?.__fabtexMigrationError || upgradeError || request.error || new Error("Unable to open FABTEX_DB."));
       request.onblocked = () => reject(new Error("Close other FABTEX tabs and reload to complete the shared database setup."));
       });
       try {
