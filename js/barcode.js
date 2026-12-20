@@ -97,7 +97,16 @@
   function purchaseLineFor(code) {
     for (const purchase of purchaseLines) {
       const line = (purchase.items || []).find(item => String(item.genericCode || "") === String(code));
-      if (line) return { ...line, purchaseId: purchase.id, poNumber: purchase.poNumber };
+      if (line) return {
+        ...line,
+        purchaseId: purchase.id,
+        poNumber: purchase.poNumber,
+        purchaseDate: purchase.purchaseDate || "",
+        supplierId: purchase.supplierId || "",
+        supplierName: purchase.supplierName || "",
+        invoiceNo: purchase.invoice || "",
+        invoiceDate: purchase.invoiceDate || ""
+      };
     }
     return null;
   }
@@ -332,7 +341,20 @@
           if (!Number.isFinite(available - delta) || available - delta < 0) { fail(new Error("Generic Code stock balance is invalid.")); return; }
           const now = new Date().toISOString();
           balancesStore.put({ ...currentBalance, availableQuantity: available - delta, updatedAt: now });
-          records.put({ ...currentRecord, ...record, quantity: newQty, amount: Number(record.salesRate) * newQty, updatedAt: now });
+          records.put({
+            ...currentRecord,
+            ...record,
+            purchaseId: currentRecord.purchaseId || record.purchaseId,
+            poNumber: currentRecord.poNumber || record.poNumber,
+            purchaseDate: currentRecord.purchaseDate || record.purchaseDate,
+            supplierId: currentRecord.supplierId || record.supplierId,
+            supplierName: currentRecord.supplierName || record.supplierName,
+            invoiceNo: currentRecord.invoiceNo || record.invoiceNo,
+            invoiceDate: currentRecord.invoiceDate || record.invoiceDate,
+            quantity: newQty,
+            amount: Number(record.salesRate) * newQty,
+            updatedAt: now
+          });
         };
         recordRequest.onsuccess = () => { currentRecord = recordRequest.result; apply(); };
         recordRequest.onerror = () => fail(recordRequest.error);
@@ -546,10 +568,26 @@
       toast("Enter a Generic Code, Product, Unit, valid Sales Rate and a positive whole-number Quantity.", true); return;
     }
     const existing = state.records.find(item => item.id === state.editingId);
-    if (!existing && !purchaseLineFor(value.genericCode)) { toast("Select a valid Generic Code linked to a saved Purchase Entry.", true); return; }
-    const record = { ...value, quantity, salesRate, purchaseRate: Number(value.purchaseRate || 0), amount: salesRate * quantity,
+    const purchaseLine = purchaseLineFor(value.genericCode);
+    if (!purchaseLine) { toast("Select a valid Generic Code linked to a saved Purchase Entry.", true); return; }
+    if (!String(purchaseLine.supplierId || "").trim()) { toast("Supplier ID is missing for this Purchase Entry. Review Supplier Master matching in Purchase Entry before generating the barcode.", true); return; }
+    const record = {
+      ...value,
+      quantity,
+      salesRate,
+      purchaseRate: Number(value.purchaseRate || 0),
+      amount: salesRate * quantity,
+      purchaseId: purchaseLine.purchaseId,
+      poNumber: purchaseLine.poNumber,
+      purchaseDate: purchaseLine.purchaseDate,
+      supplierId: purchaseLine.supplierId,
+      supplierName: purchaseLine.supplierName,
+      invoiceNo: purchaseLine.invoiceNo,
+      invoiceDate: purchaseLine.invoiceDate,
       id: state.editingId || "barcode-" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now()),
-      reference: existing?.reference || makeReference(), status: existing?.status || "active" };
+      reference: existing?.reference || makeReference(),
+      status: existing?.status || "active"
+    };
     if (action === "product") {
       const generateButton = $("generateProductBarcode");
       generateButton.disabled = true;
