@@ -127,7 +127,7 @@
       if (!groups.has(key)) groups.set(key, {
         genericCode: key, purchaseQty: 0, openingQty: 0, saleQty: 0,
         activeRemainingQty: 0, inactiveRemainingQty: 0, unallocatedQty: 0,
-        difference: 0, exceptions: [], movements: []
+        oversoldQty: 0, difference: 0, exceptions: [], movements: []
       });
       return groups.get(key);
     };
@@ -242,9 +242,12 @@
       });
       if (Number.isFinite(barcode.qty) && barcode.qty > 0) {
         const remaining = barcode.qty - totalSales;
-        if (remaining < 0) addException(barcode.group, "Negative remaining quantity for Barcode " + reference + ".", barcode.movement);
-        if (barcode.status === "active") barcode.group.activeRemainingQty -= totalSales;
-        else barcode.group.inactiveRemainingQty -= totalSales;
+        if (remaining < 0) {
+          barcode.group.oversoldQty += Math.abs(remaining);
+          addException(barcode.group, "Negative remaining quantity for Barcode " + reference + ".", barcode.movement);
+        }
+        if (barcode.status === "active") barcode.group.activeRemainingQty += remaining;
+        else barcode.group.inactiveRemainingQty += remaining;
       }
     });
 
@@ -264,7 +267,8 @@
         addException(group, "No persisted Generic Code balance record was found.");
       }
       group.difference = group.purchaseQty + group.openingQty - group.saleQty
-        - group.activeRemainingQty - group.inactiveRemainingQty - group.unallocatedQty;
+        - group.activeRemainingQty - group.inactiveRemainingQty - group.unallocatedQty
+        - group.oversoldQty;
       if (Math.abs(group.difference) < 0.0000001) group.difference = 0;
       group.status = group.exceptions.length ? "Exception" : group.difference === 0 ? "Balanced" : "Mismatch";
     });
