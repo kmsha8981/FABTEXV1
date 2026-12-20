@@ -316,9 +316,210 @@
     return openPromise;
   }
 
+  async function reconcileGenericCodeBalances() {
+    const database = await open();
+    const stores = ["purchase_transactions", "opening_stock_transactions", "barcode_records", "generic_code_balances"];
+    if (stores.some(name => !database.objectStoreNames.contains(name))) {
+      throw new Error("Required Generic Code reconciliation stores are unavailable.");
+    }
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(stores, "readwrite");
+      const purchasesReq = tx.objectStore("purchase_transactions").getAll();
+      const openingReq = tx.objectStore("opening_stock_transactions").getAll();
+      const barcodesReq = tx.objectStore("barcode_records").getAll();
+      const balancesReq = tx.objectStore("generic_code_balances").getAll();
+      let reads = 0, failed = false, repaired = 0, skipped = [];
+      const fail = error => {
+        if (failed) return;
+        failed = true;
+        try { tx.abort(); } catch (_) {}
+        reject(error instanceof Error ? error : new Error("Generic Code balance reconciliation failed."));
+      };
+      const apply = () => {
+        if (failed || ++reads !== 4) return;
+        try {
+          const totals = new Map(), purchaseContributions = new Map(), openingContributions = new Map();
+          const invalid = new Set();
+          const add = (code, quantity, sourceMap, sourceId) => {
+            code = String(code || "").trim();
+            quantity = Number(quantity);
+            if (!code) return;
+            if (!Number.isFinite(quantity) || quantity <= 0 || !sourceId) { invalid.add(code); return; }
+            totals.set(code, (totals.get(code) || 0) + quantity);
+            if (!sourceMap.has(code)) sourceMap.set(code, {});
+            sourceMap.get(code)[String(sourceId)] = (sourceMap.get(code)[String(sourceId)] || 0) + quantity;
+          };
+          (purchasesReq.result || []).forEach(p => (p.items || []).forEach((item, index) => {
+            let code = String(item.genericCode || "").trim();
+            if (!code) {
+              const initials = value => String(value || "").normalize("NFKD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+              const digits = String(p.poNumber || "").replace(/\D/g, "");
+              if (initials(item.product).length === 2 && initials(item.category).length === 2 && digits.length >= 3) {
+                code = initials(item.product) + initials(item.category) + digits.slice(-3) + "-" + String(index + 1).padStart(3, "0");
+              }
+            }
+            add(code, item.quantity, purchaseContributions, p.id);
+          }));
+          (openingReq.result || []).filter(p => (p.status || "Active") === "Active").forEach(p =>
+            (p.items || []).forEach(item => add(item.genericCode, item.quantity, openingContributions, p.id))
+          );
+          const consumed = new Map();
+          (barcodesReq.result || []).forEach(record => {
+            const code = String(record.genericCode || "").trim();
+            if (!code) return;
+            const quantity = record.quantity === undefined || record.quantity === null || record.quantity === "" ? 1 : Number(record.quantity);
+            if (!Number.isFinite(quantity) || quantity <= 0) { invalid.add(code); return; }
+            consumed.set(code, (consumed.get(code) || 0) + quantity);
+          });
+          const existing = new Map((balancesReq.result || []).map(row => [String(row.genericCode || "").trim(), row]));
+          const now = new Date().toISOString();
+          const allCodes = new Set([...existing.keys(), ...totals.keys()]);
+          allCodes.forEach(code => {
+            if (invalid.has(code)) { skipped.push(code + " (invalid source or barcode quantity)"); return; }
+            const total = totals.get(code) || 0;
+            const remaining = total - (consumed.get(code) || 0);
+            if (!Number.isFinite(remaining) || remaining < -0.000001) { skipped.push(code + " (barcode quantity exceeds source quantity)"); return; }
+            const old = existing.get(code) || {};
+            const next = { ...old, genericCode: code, availableQuantity: Math.max(0, remaining),
+              purchaseContributions: purchaseContributions.get(code) || {},
+              openingStockContributions: openingContributions.get(code) || {}, updatedAt: now };
+            if (Number(old.availableQuantity) !== next.availableQuantity ||
+                JSON.stringify(old.purchaseContributions || {}) !== JSON.stringify(next.purchaseContributions) ||
+                JSON.stringify(old.openingStockContributions || {}) !== JSON.stringify(next.openingStockContributions)) {
+              tx.objectStore("generic_code_balances").put(next); repaired++;
+            }
+          });
+        } catch (error) { fail(error); }
+      };
+      [purchasesReq, openingReq, barcodesReq, balancesReq].forEach(req => {
+        req.onsuccess = apply;
+        req.onerror = () => fail(req.error);
+      });
+      tx.oncomplete = () => { if (!failed) resolve({ repaired, skipped }); };
+      tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Generic Code balance reconciliation failed.")); };
+    });
+  }
+
+
+  function reconcileWithinTransaction(tx, purchases, openings, barcodes, balances) {
+    const totals = new Map(), purchaseContributions = new Map(), openingContributions = new Map(), invalid = new Set();
+    const add = (code, quantity, map, sourceId) => {
+      code = String(code || "").trim(); quantity = Number(quantity);
+      if (!code) return;
+      if (!Number.isFinite(quantity) || quantity <= 0 || !sourceId) { invalid.add(code); return; }
+      totals.set(code, (totals.get(code) || 0) + quantity);
+      if (!map.has(code)) map.set(code, {});
+      map.get(code)[String(sourceId)] = (map.get(code)[String(sourceId)] || 0) + quantity;
+    };
+    purchases.forEach(p => (p.items || []).forEach((item, index) => {
+      let code = String(item.genericCode || "").trim();
+      if (!code) {
+        const initials = value => String(value || "").normalize("NFKD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+        const digits = String(p.poNumber || "").replace(/\D/g, "");
+        if (initials(item.product).length === 2 && initials(item.category).length === 2 && digits.length >= 3) code = initials(item.product) + initials(item.category) + digits.slice(-3) + "-" + String(index + 1).padStart(3, "0");
+      }
+      add(code, item.quantity, purchaseContributions, p.id);
+    }));
+    openings.filter(p => (p.status || "Active") === "Active").forEach(p => (p.items || []).forEach(item => add(item.genericCode, item.quantity, openingContributions, p.id)));
+    const consumed = new Map();
+    barcodes.forEach(record => {
+      const code = String(record.genericCode || "").trim();
+      if (!code) return;
+      const qty = record.quantity == null || record.quantity === "" ? 1 : Number(record.quantity);
+      if (!Number.isFinite(qty) || qty <= 0) { invalid.add(code); return; }
+      consumed.set(code, (consumed.get(code) || 0) + qty);
+    });
+    const balanceStore = tx.objectStore("generic_code_balances");
+    const existing = new Map(balances.map(row => [String(row.genericCode || "").trim(), row]));
+    const now = new Date().toISOString();
+    const allCodes = new Set([...existing.keys(), ...totals.keys()]);
+    allCodes.forEach(code => {
+      if (invalid.has(code)) return;
+      const total = totals.get(code) || 0;
+      const remaining = total - (consumed.get(code) || 0);
+      if (!Number.isFinite(remaining) || remaining < -0.000001) return;
+      const old = existing.get(code) || {};
+      balanceStore.put({ ...old, genericCode: code, availableQuantity: Math.max(0, remaining),
+        purchaseContributions: purchaseContributions.get(code) || {},
+        openingStockContributions: openingContributions.get(code) || {}, updatedAt: now });
+    });
+  }
+
+  async function saveOpeningStockTransaction(record, editingId, sequence) {
+    const database = await open();
+    return new Promise((resolve, reject) => {
+      const names = ["app_metadata", "opening_stock_transactions", "purchase_transactions", "barcode_records", "generic_code_balances"];
+      const tx = database.transaction(names, "readwrite");
+      const metadata = tx.objectStore("app_metadata"), openingsStore = tx.objectStore("opening_stock_transactions");
+      const requests = [
+        openingsStore.getAll(), tx.objectStore("purchase_transactions").getAll(),
+        tx.objectStore("barcode_records").getAll(), tx.objectStore("generic_code_balances").getAll(),
+        metadata.get("openingStockSequence")
+      ];
+      let done = 0, failed = false, output = null;
+      const fail = error => { if (failed) return; failed = true; try { tx.abort(); } catch (_) {} reject(error); };
+      const apply = () => {
+        if (failed || ++done !== requests.length) return;
+        try {
+          const openings = requests[0].result || [], purchases = requests[1].result || [];
+          const barcodes = requests[2].result || [], balances = requests[3].result || [];
+          const counter = Number(requests[4].result?.value || 0);
+          const isEdit = Boolean(editingId);
+          if (isEdit && !openings.some(row => row.id === editingId && (row.status || "Active") !== "Cancelled")) throw new Error("Opening Stock record is missing or Cancelled.");
+          const expectedSequence = Math.max(1, counter + 1);
+          if (!isEdit && Number(sequence) !== expectedSequence) throw new Error("Opening Stock number changed. Reload and try again.");
+          const duplicate = openings.find(row => row.id !== editingId && (row.items || []).some(item => (record.items || []).some(next => String(item.genericCode || "").trim() === String(next.genericCode || "").trim())));
+          if (duplicate) throw new Error("Generic Code already exists in saved Opening Stock " + duplicate.openingStockNo + ".");
+          const purchaseDuplicate = purchases.find(row => (row.items || []).some(item => (record.items || []).some(next => String(item.genericCode || "").trim() === String(next.genericCode || "").trim())));
+          if (purchaseDuplicate) throw new Error("Generic Code already exists in Purchase Entry " + purchaseDuplicate.poNumber + ".");
+          const existingRecord = isEdit ? openings.find(row => row.id === editingId) : null;
+          const nextRecord = { ...(existingRecord || {}), ...record, id: isEdit ? editingId : record.id, status: "Active" };
+          if (isEdit) openingsStore.put(nextRecord); else { openingsStore.add(nextRecord); metadata.put({ key: "openingStockSequence", value: expectedSequence }); }
+          const nextOpenings = isEdit ? openings.map(row => row.id === editingId ? nextRecord : row) : [...openings, nextRecord];
+          reconcileWithinTransaction(tx, purchases, nextOpenings, barcodes, balances);
+          output = nextRecord;
+        } catch (error) { fail(error); }
+      };
+      requests.forEach(req => { req.onsuccess = apply; req.onerror = () => fail(req.error || new Error("Opening Stock atomic save failed.")); });
+      tx.oncomplete = () => { if (!failed) resolve(output); };
+      tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Opening Stock atomic save failed.")); };
+    });
+  }
+
+  async function cancelOpeningStockTransaction(id) {
+    const database = await open();
+    return new Promise((resolve, reject) => {
+      const names = ["opening_stock_transactions", "purchase_transactions", "barcode_records", "generic_code_balances"];
+      const tx = database.transaction(names, "readwrite");
+      const openingsStore = tx.objectStore("opening_stock_transactions");
+      const requests = [openingsStore.getAll(), tx.objectStore("purchase_transactions").getAll(), tx.objectStore("barcode_records").getAll(), tx.objectStore("generic_code_balances").getAll()];
+      let done = 0, failed = false, output = null;
+      const fail = error => { if (failed) return; failed = true; try { tx.abort(); } catch (_) {} reject(error); };
+      const apply = () => {
+        if (failed || ++done !== requests.length) return;
+        try {
+          const openings = requests[0].result || [], current = openings.find(row => row.id === id);
+          if (!current) throw new Error("Opening Stock record not found.");
+          if ((current.status || "Active") === "Cancelled") throw new Error("Opening Stock record is already Cancelled.");
+          const next = { ...current, status: "Cancelled", cancelledAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+          openingsStore.put(next);
+          reconcileWithinTransaction(tx, requests[1].result || [], openings.map(row => row.id === id ? next : row),
+            requests[2].result || [], requests[3].result || []);
+          output = next;
+        } catch (error) { fail(error); }
+      };
+      requests.forEach(req => { req.onsuccess = apply; req.onerror = () => fail(req.error || new Error("Opening Stock cancellation failed.")); });
+      tx.oncomplete = () => { if (!failed) resolve(output); };
+      tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Opening Stock cancellation failed.")); };
+    });
+  }
+
   window.FABTEXDB = Object.freeze({
     name: DB_NAME,
     version: DB_VERSION,
-    open
+    open,
+    reconcileGenericCodeBalances,
+    saveOpeningStockTransaction,
+    cancelOpeningStockTransaction
   });
 })();
