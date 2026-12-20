@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Inventory Management | Stock Movement Report</title>
+  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/stock-movement-report.css">
+</head>
+<body>
+  <main class="content stock-report-content">
+    <header class="stock-report-heading">
+      <div>
+        <p class="eyebrow">OPERATIONS / INVENTORY MANAGEMENT</p>
+        <h1>Stock Movement Report</h1>
+        <p class="page-description">Review stock movement and current Generic Code reconciliation.</p>
+      </div>
+      <div class="report-context">Read-only report</div>
+    </header>
+
+    <section class="stock-report-card filter-card" aria-labelledby="filter-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="filter-heading">Filters</h2>
+          <p>Filter movement details by Generic Code, date and Barcode status.</p>
+        </div>
+      </div>
+      <div class="filter-grid">
+        <label for="filter-generic-code">Generic Code
+          <input id="filter-generic-code" type="search" placeholder="Search Generic Code">
+        </label>
+        <label for="filter-from-date">From Date
+          <input id="filter-from-date" type="date">
+        </label>
+        <label for="filter-to-date">To Date
+          <input id="filter-to-date" type="date">
+        </label>
+        <label for="filter-barcode-status">Barcode Status
+          <select id="filter-barcode-status">
+            <option>All</option>
+            <option>Active</option>
+            <option>Inactive</option>
+          </select>
+        </label>
+        <div class="filter-actions">
+          <button class="report-button report-button-primary" type="button">Apply</button>
+          <button class="report-button report-button-secondary" type="button">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="current-reconciliation" aria-labelledby="reconciliation-heading">
+      <div class="section-heading reconciliation-heading">
+        <div>
+          <h2 id="reconciliation-heading">Current Reconciliation</h2>
+          <p>Values reflect current persisted records, not a historical closing balance.</p>
+        </div>
+        <span class="status-pill status-neutral">Awaiting data</span>
+      </div>
+      <div class="reconciliation-grid">
+        <article class="metric-card"><span>Total Purchase Qty</span><strong>—</strong></article>
+        <article class="metric-card"><span>Active Opening Qty</span><strong>—</strong></article>
+        <article class="metric-card"><span>Barcode-linked Sale Qty</span><strong>—</strong></article>
+        <article class="metric-card"><span>Active Remaining Barcode Qty</span><strong>—</strong></article>
+        <article class="metric-card"><span>Inactive Remaining Barcode Qty</span><strong>—</strong><small>Exception monitored</small></article>
+        <article class="metric-card"><span>Unallocated Generic Code Qty</span><strong>—</strong></article>
+        <article class="metric-card metric-difference"><span>Reconciliation Difference</span><strong>—</strong></article>
+        <article class="metric-card"><span>Reconciliation Status</span><strong class="metric-status">—</strong></article>
+      </div>
+      <p class="formula-note"><strong>Reconciliation:</strong> Purchase Qty + Active Opening Qty − Barcode-linked Sale Qty − Remaining Barcode Qty − Unallocated Generic Code Qty</p>
+    </section>
+
+    <section class="stock-report-card results-card" aria-labelledby="results-heading">
+      <div class="section-heading results-heading">
+        <div>
+          <h2 id="results-heading">Generic Code Summary</h2>
+          <p>One summary row per Generic Code. Select View Details to inspect source records.</p>
+        </div>
+        <span class="result-count">0 records</span>
+      </div>
+      <div class="table-scroll" tabindex="0" aria-label="Generic Code summary table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">No.</th>
+              <th scope="col">Generic Code</th>
+              <th scope="col">Purchase Qty</th>
+              <th scope="col">Opening Qty</th>
+              <th scope="col">Barcode-linked Sale Qty</th>
+              <th scope="col">Active Remaining Barcode Qty</th>
+              <th scope="col">Inactive Remaining Barcode Qty</th>
+              <th scope="col">Unallocated Generic Code Qty</th>
+              <th scope="col">Reconciliation Difference</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="empty-state-row">
+              <td colspan="11">
+                <div class="empty-state">
+                  <span class="empty-state-mark" aria-hidden="true">▤</span>
+                  <strong>No stock movement records found.</strong>
+                  <span>Apply filters to review the available Generic Code records.</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="stock-report-card detail-card" aria-labelledby="details-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="details-heading">Source Details</h2>
+          <p>Purchase, Opening Stock, Barcode Records and Barcode-linked Sales.</p>
+        </div>
+        <span class="detail-hint">Select View Details from a summary row</span>
+      </div>
+      <div class="detail-placeholder">
+        <span>Source transaction details and exception notes will appear here.</span>
+      </div>
+    </section>
+
+    <aside class="report-information" aria-label="Report information">
+      <strong>Important:</strong> Date filters apply to movement details. Reconciliation values show current persisted balances; historical closing balance is not available from current records.
+    </aside>
+    <footer class="content-footer">FABTEX ERP <span>•</span> Inventory Management</footer>
+  </main>
+</body>
+</html>
