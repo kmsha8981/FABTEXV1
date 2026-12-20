@@ -1,5 +1,11 @@
 # Purchase Management
 
+## Current verified scope
+
+- Purchase Entry uses the approved Product and Category selections; Size, Colour and Brand are Product Master attributes for Barcode Management and are not Purchase Entry fields.
+- Supplier Payments are documented separately in [Supplier Payment release notes](supplier-payment.md); do not combine Supplier Payment behavior with Purchase Entry.
+- The Purchase Entry release note does not authorize Purchase Returns or additional payment/allocation workflows.
+
 ## Fields
 
 ### Purchase Entry
@@ -50,6 +56,11 @@
 - Duplicate PO Numbers and duplicate Generic Codes are rejected under the implemented duplicate checks.
 - Deleting a purchase transaction is prevented when the resulting balance would make available Generic Code quantity negative because barcode records have consumed stock.
 - Transaction history supports search, date and supplier filters, and View/Edit/Delete.
+
+## Current implementation boundaries
+
+- Purchase Entry requirements, fields and UI remain governed by the approved Purchase Management requirements and UI approval. No Size, Colour or Brand controls are included in Purchase Entry.
+- Supplier Payment is a separate Purchase Management submodule with its own release note and implementation boundary.
 
 ## Pending
 
