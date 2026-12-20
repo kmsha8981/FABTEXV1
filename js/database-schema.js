@@ -430,7 +430,8 @@
     const matches = report.stores.filter(store => store.name.toLowerCase().includes(query) ||
       store.fields.some(([field, type]) => (field + " " + type).toLowerCase().includes(query)));
     if (!matches.some(store => store.name === selectedStore)) selectedStore = (matches[0] || {}).name || "";
-    el.exportPanel.hidden = activeView !== "index";\n    el.leftHeading.textContent = activeView === "firebase" ? "COLLECTIONS" : "TABLES";
+    el.exportPanel.hidden = activeView !== "index";
+    el.leftHeading.textContent = activeView === "firebase" ? "COLLECTIONS" : "TABLES";
     el.leftCount.textContent = String(matches.length);
     el.list.replaceChildren();
     matches.forEach(store => {
@@ -491,7 +492,8 @@
       el.stores.textContent = String(report.stores.length);
       el.indexes.textContent = String(report.indexCount);
       if (!selectedStore || !report.stores.some(store => store.name === selectedStore)) selectedStore = report.stores[0]?.name || "";
-      exportSelection.clear(); renderExportStores();\n      status("Schema inspection completed. Only structure metadata, field names and inferred types are shown.", "success");
+      exportSelection.clear(); renderExportStores();
+      status("Schema inspection completed. Only structure metadata, field names and inferred types are shown.", "success");
       render();
     } catch (error) {
       report = null;
@@ -514,7 +516,8 @@
       render();
     });
   });
-  el.search.addEventListener("input", render);\n  el.exportAll.addEventListener("click", () => { (report?.stores || []).forEach(store => exportSelection.add(store.name)); renderExportStores(); });\n  el.exportClear.addEventListener("click", () => { exportSelection.clear(); renderExportStores(); });\n  el.exportButton.addEventListener("click", exportSelected);
+  el.search.addEventListener("input", render);
+  el.exportAll.addEventListener("click", () => { (report?.stores || []).forEach(store => exportSelection.add(store.name)); renderExportStores(); });\n  el.exportClear.addEventListener("click", () => { exportSelection.clear(); renderExportStores(); });\n  el.exportButton.addEventListener("click", exportSelected);
   el.refresh.addEventListener("click", refresh);
   el.recordsPrev.addEventListener("click", () => { if (recordPage > 0) { recordPage--; const store = selected(); if (store) renderRecords(store); } });
   el.recordsNext.addEventListener("click", () => { recordPage++; const store = selected(); if (store) renderRecords(store); });
