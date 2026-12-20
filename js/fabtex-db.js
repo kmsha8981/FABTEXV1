@@ -373,8 +373,10 @@
           });
           const existing = new Map((balancesReq.result || []).map(row => [String(row.genericCode || "").trim(), row]));
           const now = new Date().toISOString();
-          totals.forEach((total, code) => {
+          const allCodes = new Set([...existing.keys(), ...totals.keys()]);
+          allCodes.forEach(code => {
             if (invalid.has(code)) return;
+            const total = totals.get(code) || 0;
             const remaining = total - (consumed.get(code) || 0);
             if (!Number.isFinite(remaining) || remaining < -0.000001) return;
             const old = existing.get(code) || {};
@@ -430,8 +432,10 @@
     const balanceStore = tx.objectStore("generic_code_balances");
     const existing = new Map(balances.map(row => [String(row.genericCode || "").trim(), row]));
     const now = new Date().toISOString();
-    totals.forEach((total, code) => {
+    const allCodes = new Set([...existing.keys(), ...totals.keys()]);
+    allCodes.forEach(code => {
       if (invalid.has(code)) return;
+      const total = totals.get(code) || 0;
       const remaining = total - (consumed.get(code) || 0);
       if (!Number.isFinite(remaining) || remaining < -0.000001) return;
       const old = existing.get(code) || {};
