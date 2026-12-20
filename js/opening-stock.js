@@ -202,17 +202,15 @@
             try {
               const writeTx = state.db.transaction("opening_stock_transactions", "readwrite");
               const store = writeTx.objectStore("opening_stock_transactions");
-              const current = await new Promise((resolve, reject) => {
-                const request = store.get(record.id);
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error || new Error("Unable to read transaction."));
-                writeTx.onabort = writeTx.onerror = () => reject(writeTx.error || new Error("Unable to cancel transaction."));
-              });
-              if (!current) throw new Error("Transaction was not found.");
-              current.status = "Cancelled";
-              current.cancelledAt = new Date().toISOString();
-              current.updatedAt = current.cancelledAt;
-              store.put(current);
+              const request = store.get(record.id);
+              request.onsuccess = () => {
+                const current = request.result;
+                if (!current) { writeTx.abort(); return; }
+                current.status = "Cancelled";
+                current.cancelledAt = new Date().toISOString();
+                current.updatedAt = current.cancelledAt;
+                store.put(current);
+              };
               await new Promise((resolve, reject) => {
                 writeTx.oncomplete = resolve;
                 writeTx.onabort = writeTx.onerror = () => reject(writeTx.error || new Error("Unable to cancel transaction."));
@@ -275,34 +273,33 @@
       if (state.editingTransactionId) {
         const tx = db.transaction("opening_stock_transactions", "readwrite");
         const store = tx.objectStore("opening_stock_transactions");
-        const current = await new Promise((resolve, reject) => {
-          const request = store.get(state.editingTransactionId);
-          request.onsuccess = () => resolve(request.result || null);
-          request.onerror = () => reject(request.error || new Error("Unable to read transaction for editing."));
-          tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to update transaction."));
-        });
-        if (!current) throw new Error("Transaction was not found.");
-        if ((current.status || "Active") === "Cancelled") throw new Error("Cancelled transactions cannot be edited.");
-        const openingStockNo = current.openingStockNo;
-        const items = state.items.map((item, index) => ({
-          product: item.product, category: item.category,
-          genericCode: buildGenericCode(item.product, item.category, openingStockNo, index + 1),
-          quantity: item.quantity, unit: item.unit, rate: item.rate, lineNumber: index + 1
-        }));
-        current.openingStockDate = valueOf(dateField);
-        current.remarks = valueOf(remarksField);
-        current.items = items;
-        current.totalItems = items.length;
-        current.totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-        current.totalStockValue = items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
-        current.updatedAt = new Date().toISOString();
-        store.put(current);
+        const request = store.get(state.editingTransactionId);
+        let openingStockNo = "";
+        request.onsuccess = () => {
+          const current = request.result;
+          if (!current || (current.status || "Active") === "Cancelled") { tx.abort(); return; }
+          openingStockNo = current.openingStockNo;
+          const items = state.items.map((item, index) => ({
+            product: item.product, category: item.category,
+            genericCode: buildGenericCode(item.product, item.category, openingStockNo, index + 1),
+            quantity: item.quantity, unit: item.unit, rate: item.rate, lineNumber: index + 1
+          }));
+          current.openingStockDate = valueOf(dateField);
+          current.remarks = valueOf(remarksField);
+          current.items = items;
+          current.totalItems = items.length;
+          current.totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+          current.totalStockValue = items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
+          current.updatedAt = new Date().toISOString();
+          store.put(current);
+        };
         await new Promise((resolve, reject) => {
           tx.oncomplete = resolve;
-          tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to update transaction."));
+          tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to update transaction; it may be missing or Cancelled."));
         });
         savedNo = openingStockNo;
         state.editingTransactionId = null;
+        await readNextSequence();
         notify(savedNo + " updated successfully.", "success");
       } else {
         const tx = db.transaction(["app_metadata", "opening_stock_transactions"], "readwrite");
