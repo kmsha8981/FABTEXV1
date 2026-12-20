@@ -2,7 +2,7 @@
   "use strict";
 
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 5;
+  const DB_VERSION = 6;
   const LEGACY_PRODUCT_DB = "FABTEX_PRODUCT_MASTER_DB";
   let openPromise = null;
   let legacyCleanupPromise = null;
@@ -35,6 +35,10 @@
       ["status", "status", { unique: false }]
     ]],
     ["metadata", { keyPath: "key" }, []],
+    ["opening_stock_transactions", { keyPath: "id" }, [
+      ["openingStockNo", "openingStockNo", { unique: true }],
+      ["openingStockDate", "openingStockDate", { unique: false }]
+    ]],
     ["purchase_transactions", { keyPath: "id" }, [
       ["poNumber", "poNumber", { unique: false }],
       ["purchaseDate", "purchaseDate", { unique: false }]
@@ -144,21 +148,21 @@
     const payload = {
       format: "FABTEX IndexedDB backup",
       exportedAt: new Date().toISOString(),
-      purpose: includeMainDatabase ? "Verified pre-upgrade backup before FAB-25 Supplier Payment schema upgrade" : "Pre-migration backup before consolidating Sales into FABTEX_DB",
+      purpose: includeMainDatabase ? "Verified pre-upgrade backup before FAB-27 Opening Stock schema upgrade" : "Pre-migration backup before consolidating Sales into FABTEX_DB",
       databases: snapshots
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     try {
       const backupPrompt = includeMainDatabase
-        ? "FABTEX must download a complete backup of the existing FABTEX_DB before the FAB-25 Supplier Payment database upgrade. Select OK to create the backup file."
+        ? "FABTEX must download a complete backup of the existing FABTEX_DB before the FAB-27 Opening Stock database upgrade. Select OK to create the backup file."
         : "FABTEX must download a backup of FABTEX_SALES_DB before consolidating Sales. Select OK to create the backup file.";
       if (!window.confirm(backupPrompt)) {
         throw new Error("Database migration cancelled. Download and save the backup before continuing.");
       }
       const link = document.createElement("a");
       link.href = url;
-      link.download = (includeMainDatabase ? "FABTEX-IndexedDB-backup-before-FAB-25-supplier-payment-upgrade-" : "FABTEX-IndexedDB-backup-before-sales-migration-") + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+      link.download = (includeMainDatabase ? "FABTEX-IndexedDB-backup-before-FAB-27-opening-stock-upgrade-" : "FABTEX-IndexedDB-backup-before-sales-migration-") + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
       document.body.appendChild(link);
       link.click();
       link.remove();
