@@ -316,9 +316,92 @@
     return openPromise;
   }
 
+  async function reconcileGenericCodeBalances() {
+    const database = await open();
+    const stores = ["purchase_transactions", "opening_stock_transactions", "barcode_records", "generic_code_balances"];
+    if (stores.some(name => !database.objectStoreNames.contains(name))) {
+      throw new Error("Required Generic Code reconciliation stores are unavailable.");
+    }
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(stores, "readwrite");
+      const purchasesReq = tx.objectStore("purchase_transactions").getAll();
+      const openingReq = tx.objectStore("opening_stock_transactions").getAll();
+      const barcodesReq = tx.objectStore("barcode_records").getAll();
+      const balancesReq = tx.objectStore("generic_code_balances").getAll();
+      let reads = 0, failed = false, repaired = 0;
+      const fail = error => {
+        if (failed) return;
+        failed = true;
+        try { tx.abort(); } catch (_) {}
+        reject(error instanceof Error ? error : new Error("Generic Code balance reconciliation failed."));
+      };
+      const apply = () => {
+        if (failed || ++reads !== 4) return;
+        try {
+          const totals = new Map(), purchaseContributions = new Map(), openingContributions = new Map();
+          const invalid = new Set();
+          const add = (code, quantity, sourceMap, sourceId) => {
+            code = String(code || "").trim();
+            quantity = Number(quantity);
+            if (!code) return;
+            if (!Number.isFinite(quantity) || quantity <= 0 || !sourceId) { invalid.add(code); return; }
+            totals.set(code, (totals.get(code) || 0) + quantity);
+            if (!sourceMap.has(code)) sourceMap.set(code, {});
+            sourceMap.get(code)[String(sourceId)] = (sourceMap.get(code)[String(sourceId)] || 0) + quantity;
+          };
+          (purchasesReq.result || []).forEach(p => (p.items || []).forEach((item, index) => {
+            let code = String(item.genericCode || "").trim();
+            if (!code) {
+              const initials = value => String(value || "").normalize("NFKD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
+              const digits = String(p.poNumber || "").replace(/\\D/g, "");
+              if (initials(item.product).length === 2 && initials(item.category).length === 2 && digits.length >= 3) {
+                code = initials(item.product) + initials(item.category) + digits.slice(-3) + "-" + String(index + 1).padStart(3, "0");
+              }
+            }
+            add(code, item.quantity, purchaseContributions, p.id);
+          }));
+          (openingReq.result || []).filter(p => (p.status || "Active") === "Active").forEach(p =>
+            (p.items || []).forEach(item => add(item.genericCode, item.quantity, openingContributions, p.id))
+          );
+          const consumed = new Map();
+          (barcodesReq.result || []).forEach(record => {
+            const code = String(record.genericCode || "").trim();
+            if (!code) return;
+            const quantity = record.quantity === undefined || record.quantity === null || record.quantity === "" ? 1 : Number(record.quantity);
+            if (!Number.isFinite(quantity) || quantity <= 0) { invalid.add(code); return; }
+            consumed.set(code, (consumed.get(code) || 0) + quantity);
+          });
+          const existing = new Map((balancesReq.result || []).map(row => [String(row.genericCode || "").trim(), row]));
+          const now = new Date().toISOString();
+          totals.forEach((total, code) => {
+            if (invalid.has(code)) return;
+            const remaining = total - (consumed.get(code) || 0);
+            if (!Number.isFinite(remaining) || remaining < -0.000001) return;
+            const old = existing.get(code) || {};
+            const next = { ...old, genericCode: code, availableQuantity: Math.max(0, remaining),
+              purchaseContributions: purchaseContributions.get(code) || {},
+              openingStockContributions: openingContributions.get(code) || {}, updatedAt: now };
+            if (Number(old.availableQuantity) !== next.availableQuantity ||
+                JSON.stringify(old.purchaseContributions || {}) !== JSON.stringify(next.purchaseContributions) ||
+                JSON.stringify(old.openingStockContributions || {}) !== JSON.stringify(next.openingStockContributions)) {
+              tx.objectStore("generic_code_balances").put(next); repaired++;
+            }
+          });
+        } catch (error) { fail(error); }
+      };
+      [purchasesReq, openingReq, barcodesReq, balancesReq].forEach(req => {
+        req.onsuccess = apply;
+        req.onerror = () => fail(req.error);
+      });
+      tx.oncomplete = () => { if (!failed) resolve({ repaired }); };
+      tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Generic Code balance reconciliation failed.")); };
+    });
+  }
+
   window.FABTEXDB = Object.freeze({
     name: DB_NAME,
     version: DB_VERSION,
-    open
+    open,
+    reconcileGenericCodeBalances
   });
 })();
