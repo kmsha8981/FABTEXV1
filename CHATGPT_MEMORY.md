@@ -31,12 +31,10 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - FAB-27 — Opening Stock transaction lifecycle and approved shared-stock dependency with Barcode Management.
 
 ## Current Repository / PR State
-- PR #109 is Draft/Open. Branch: FAB-12-opening-stock-barcode-fix. Head: c16de27d772591a612761c619f851833f39ca516. Four commits ahead of main, zero behind at last comparison.
-- PR #109 changes js/barcode.js, js/fabtex-db.js, js/opening-stock.js and js/purchase-entry.js. Barcode release note was updated on that PR branch.
-- PR #109 is not runtime-verified. Browser/IndexedDB and Android tablet landscape/portrait tests remain pending. No GitHub Actions push workflow run was found for its head commit.
-- No merge or deployment has been performed for PR #109.
-- Documentation refresh branch: FAB-14-project-documentation-refresh, created from main. It is not yet submitted as a PR.
-- Do not treat either branch's changes as deployed or live.
+- PR #109 (FAB-12 Opening Stock / Barcode integration) was merged by Owner on 2026-12-20; merge commit: 5610413ae344338fbb0f34838d6788d5ef9c57d7. Runtime and Android tablet landscape/portrait verification remain pending unless separately confirmed.
+- PR #119 (FAB-19 Sales metadata consolidation) was merged by Owner on 2026-12-20; merge commit: 4c19d305a337c774ae54c3bf940a7b47da166918. Owner reports GitHub Pages deployment completed. The live site could not be independently fetched in this verification session; do not claim independent live verification.
+- Documentation refresh branch: FAB-14-project-documentation-refresh was previously created from main; its current status has not been rechecked.
+- Do not treat a merged PR or Owner-reported deployment as proof of browser/IndexedDB or device runtime testing.
 
 ## Purchase Management
 - Purchase Entry requirements and UI remain governed by FAB-8/FAB-9 and implementation tickets FAB-15/FAB-16.
@@ -64,6 +62,12 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 
 ## Sales Entry
 - Sales Entry is separately tracked under FAB-19.
+- PR #119 merged the Sales metadata consolidation into main (merge commit `4c19d305a337c774ae54c3bf940a7b47da166918`).
+- Current main source uses `app_metadata` for Sales numbering; `sales_metadata` is no longer a defined object store and is referenced only by the one-time migration/removal code.
+- `FABTEX_DB` schema version is 7. Existing `sales_metadata` records are copied into `app_metadata` during the versionchange transaction with conflict protection; the old store is deleted only after successful copy. Any remaining `FABTEX_SALES_DB` transactions/metadata are backed up, migrated and verified before legacy database deletion.
+- Owner reports GitHub Pages deployment completed after PR #119. Independent live-site fetch and actual browser/IndexedDB migration were not completed in this verification session.
+- Pending runtime verification: backup download and confirmation; DB v6→v7 upgrade; identical/conflicting metadata handling; legacy database migration/deletion; Sales numbering after reload; no-loss checks for other stores; offline behavior; Android tablet landscape/portrait.
+- No production database was accessed or changed during development. Actual migration occurs only in the Owner's browser after backup confirmation.
 - Syntax checks do not establish functional readiness.
 - Do not implement inventory deduction or Generic Code/Barcode stock posting without Owner-approved posting and rollback rules.
 - Do not mix Sales Entry with Purchase or Barcode scopes.
