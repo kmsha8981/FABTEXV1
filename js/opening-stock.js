@@ -215,6 +215,13 @@
                 writeTx.oncomplete = resolve;
                 writeTx.onabort = writeTx.onerror = () => reject(writeTx.error || new Error("Unable to cancel transaction."));
               });
+              try {
+                if (!window.FABTEXDB?.reconcileGenericCodeBalances) throw new Error("Shared stock reconciliation service is unavailable.");
+                await window.FABTEXDB.reconcileGenericCodeBalances();
+              } catch (error) {
+                notify("Opening Stock was cancelled, but Generic Code balance refresh failed: " + error.message, "error");
+                return;
+              }
               notify(record.openingStockNo + " marked as Cancelled.", "success");
               await renderTransactions();
             } catch (error) { notify("Unable to cancel transaction: " + error.message, "error"); }
@@ -334,8 +341,10 @@
         notify(savedNo + " saved successfully.", "success");
         await readNextSequence();
       }
+      if (!window.FABTEXDB?.reconcileGenericCodeBalances) throw new Error("Shared stock reconciliation service is unavailable.");
+      await window.FABTEXDB.reconcileGenericCodeBalances();
       clearEntry(); await renderTransactions();
-    } catch (error) { notify("Unable to save Opening Stock: " + error.message, "error"); }
+    } catch (error) { notify("Unable to save Opening Stock or refresh Generic Code balances: " + error.message, "error"); }
     finally { state.saving = false; saveButton.disabled = !state.db; }
   });
 
