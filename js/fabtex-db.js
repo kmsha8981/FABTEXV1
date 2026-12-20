@@ -2,7 +2,7 @@
   "use strict";
 
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 7;
+  const DB_VERSION = 8;
   const LEGACY_PRODUCT_DB = "FABTEX_PRODUCT_MASTER_DB";
   let openPromise = null;
   let legacyCleanupPromise = null;
@@ -34,7 +34,6 @@
       ["normalizedName", "normalizedName", { unique: true }],
       ["status", "status", { unique: false }]
     ]],
-    ["metadata", { keyPath: "key" }, []],
     ["opening_stock_transactions", { keyPath: "id" }, [
       ["openingStockNo", "openingStockNo", { unique: true }],
       ["openingStockDate", "openingStockDate", { unique: false }]
@@ -81,10 +80,34 @@
       indexes.forEach(([indexName, keyPath, indexOptions]) => ensureIndex(store, indexName, keyPath, indexOptions));
     });
 
+    // FAB-19 Owner-approved retirement of the empty legacy metadata store.
+    // The complete database backup and explicit confirmation run before this upgrade.
+    // Never discard unexpected records: abort and preserve the store if it is non-empty.
+    if (oldVersion < DB_VERSION && db.objectStoreNames.contains("metadata")) {
+      const legacyMetadata = transaction.objectStore("metadata");
+      const countRequest = legacyMetadata.count();
+      countRequest.onsuccess = () => {
+        if (countRequest.result !== 0) {
+          transaction.__fabtexMigrationError = new Error("Legacy metadata store is not empty. Database upgrade stopped; records were preserved.");
+          transaction.abort();
+          return;
+        }
+        try { db.deleteObjectStore("metadata"); }
+        catch (error) {
+          transaction.__fabtexMigrationError = new Error("Unable to retire empty metadata store: " + error.message);
+          transaction.abort();
+        }
+      };
+      countRequest.onerror = () => {
+        transaction.__fabtexMigrationError = new Error("Unable to verify legacy metadata store. Database upgrade stopped.");
+        transaction.abort();
+      };
+    }
+
     // FAB-19 Owner-approved Sales test-data cleanup.
     // The full FABTEX_DB backup is downloaded and explicitly confirmed before this upgrade starts.
     // Clear Sales transactions only; do not touch any non-Sales object store or database.
-    if (oldVersion < DB_VERSION) {
+    if (oldVersion < 7) {
       transaction.objectStore("sales_transactions").clear();
       transaction.objectStore("app_metadata").put({ key: "nextSalesNumber", value: 1000 });
     }

@@ -486,7 +486,6 @@
   async function exportBackup() {
     const stores={};
     for(const [key,store] of lists){const tx=state.db.transaction(store,"readonly");stores[store]=await req(tx.objectStore(store).getAll());await done(tx);}
-    const tx=state.db.transaction("metadata","readonly");stores.metadata=await req(tx.objectStore("metadata").getAll());await done(tx);
     return {application:"FABTEX",database:DB,schemaVersion:VERSION,exportedAt:new Date().toISOString(),stores};
   }
   async function restoreBackup(backup) {
@@ -497,10 +496,9 @@
       values.forEach(r=>{const n=norm(r?.name);if(!r||typeof r.id!=="string"||!n||!["Active","Inactive"].includes(r.status)||ids.has(r.id)||names.has(n))throw new Error("Invalid or duplicate "+store+" record.");ids.add(r.id);names.add(n);});
     }
     if(!confirm("Restore Product Master backup? Existing Product Master records will be replaced."))return false;
-    const names=[...lists.map(x=>x[1]),"metadata"],tx=state.db.transaction(names,"readwrite");
+    const names=lists.map(x=>x[1]),tx=state.db.transaction(names,"readwrite");
     names.forEach(name=>tx.objectStore(name).clear());
     lists.forEach(([key,store])=>backup.stores[store].forEach(r=>tx.objectStore(store).add({...r,normalizedName:norm(r.name)})));
-    (Array.isArray(backup.stores.metadata)?backup.stores.metadata:[]).forEach(r=>{if(r&&typeof r.key==="string")tx.objectStore("metadata").put(r);});
     await done(tx);await load();return true;
   }
 
