@@ -53,7 +53,7 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
-  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content"];
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content", "supplier-payment-content"];
 
   function setScreenClass(screenClass = null) {
     content.classList.remove(...screenClasses);
@@ -62,6 +62,7 @@
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
+    const isSupplierPayments = item.label === "Supplier Payments";
     const isBarcodeManagement = item.label === "Barcode Management";
     const isSalesManagement = item.label === "Sales Management";
     const isBusinessSetup = item.label === "Business Setup";
@@ -80,6 +81,8 @@
         event.preventDefault();
         loadPurchaseEntry();
       });
+    } else if (isSupplierPayments) {
+      button.addEventListener("click", () => loadSupplierPayments());
     } else if (isBarcodeManagement) {
       button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
     } else if (isSalesManagement) {
@@ -171,6 +174,38 @@
     }
   }
 
+
+  async function loadSupplierPayments() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/purchase/supplier-payment.html");
+      if (!response.ok) throw new Error("Unable to load Supplier Payments.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const paymentContent = page.querySelector(".supplier-payment-content");
+      if (!paymentContent) throw new Error("Supplier Payment content was not found.");
+      content.innerHTML = paymentContent.outerHTML;
+      setScreenClass("supplier-payment-content");
+      if (!document.querySelector('link[data-module-style="supplier-payment"]')) {
+        const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet";
+        stylesheet.href = "css/supplier-payment.css";
+        stylesheet.dataset.moduleStyle = "supplier-payment";
+        document.head.appendChild(stylesheet);
+      }
+      section.textContent = "Supplier Payments";
+      navRoot.querySelectorAll(".nav-item").forEach(item => {
+        const active = item.dataset.label === "Supplier Payments";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+    } catch (error) {
+      console.error("FABTEX Supplier Payments load failed:", error);
+      setScreenClass();
+      content.innerHTML = '<div class="placeholder-panel"><h2>Supplier Payments unavailable</h2><p>Unable to load Supplier Payments. Please try again.</p></div>';
+    }
+  }
 
   async function loadSalesManagement() {
     closeMenu();
