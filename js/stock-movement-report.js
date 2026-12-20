@@ -222,6 +222,7 @@
           addException(barcode.group || groupFor(code), "Invalid or non-positive Barcode-linked Sales quantity.", movement);
           return;
         }
+        movement.barcodeStatus = barcode.status || "Unknown";
         if (!salesByReference.has(reference)) salesByReference.set(reference, []);
         salesByReference.get(reference).push({ qty, movement, genericCode: code });
       });
@@ -271,7 +272,8 @@
     const status = $("#filter-barcode-status").value;
     if (from && (movement.date === "—" || movement.date < from)) return false;
     if (to && (movement.date === "—" || movement.date > to)) return false;
-    if (status !== "All" && movement.type === "Barcode Record" && movement.barcodeStatus.toLowerCase() !== status.toLowerCase()) return false;
+    if (status !== "All" && (movement.type === "Barcode Record" || movement.type === "Barcode-linked Sale")
+      && movement.barcodeStatus.toLowerCase() !== status.toLowerCase()) return false;
     return true;
   }
 
@@ -423,8 +425,9 @@
       state.globalExceptions = report.globalExceptions;
       applyFilters();
       const global = report.globalExceptions.length;
+      const globalReasons = report.globalExceptions.map(item => item.reason).filter(Boolean);
       notify("Read-only report loaded. " + state.rows.length + " Generic Code records reviewed." +
-        (global ? " " + global + " source-level exception(s) require attention." : ""));
+        (global ? " Source-level exceptions: " + globalReasons.join(" ") : ""));
     } catch (error) {
       console.error("FAB-28 Stock Movement Report read failed:", error);
       state.sources = null; state.rows = []; state.filteredRows = [];
