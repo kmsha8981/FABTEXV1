@@ -323,6 +323,10 @@
       if (!report) throw new Error("Database Schema report content was not found.");
       content.innerHTML = report.innerHTML;
       setScreenClass("database-schema-content");
+      // The shared .content node survives navigation. Clear the previous report
+      // initialization guard after replacing its markup so the report can bind
+      // fresh controls and re-inspect IndexedDB on every visit.
+      delete content.dataset.initialized;
       section.textContent = "Database Schema";
       navRoot.querySelectorAll(".nav-item").forEach(item => {
         const active = item.dataset.label === "Database Schema";
