@@ -24,8 +24,10 @@
   const fromFilter = filterInput("From Date");
   const toFilter = filterInput("To Date");
   const tbody = root.querySelector(".sp-table tbody");
-  const transactionsToggle = root.querySelector(".sp-collapse-toggle");
-  const transactionsContent = root.querySelector("#sp-transactions-content");
+  const entryTab = root.querySelector("#sp-tab-entry");
+  const transactionsTab = root.querySelector("#sp-tab-transactions");
+  const entryPanel = root.querySelector("#sp-entry-panel");
+  const transactionsPanel = root.querySelector("#sp-transactions-panel");
   const balanceOpening=root.querySelector("#sp-balance-opening");
   const balancePurchase=root.querySelector("#sp-balance-purchase");
   const balancePayment=root.querySelector("#sp-balance-payment");
@@ -276,11 +278,27 @@
     balanceClosing.classList.toggle("is-payable",closing>.005);balanceClosing.classList.toggle("is-receivable",closing<-.005);
   }
 
-  transactionsToggle?.addEventListener("click", () => {
-    const expanded = transactionsToggle.getAttribute("aria-expanded") === "true";
-    transactionsToggle.setAttribute("aria-expanded", String(!expanded));
-    transactionsContent.hidden = expanded;
-    transactionsToggle.textContent = expanded ? "Expand" : "Collapse";
+  function activatePaymentTab(tab) {
+    const showTransactions = tab === transactionsTab;
+    entryTab.classList.toggle("is-active", !showTransactions);
+    transactionsTab.classList.toggle("is-active", showTransactions);
+    entryTab.setAttribute("aria-selected", String(!showTransactions));
+    transactionsTab.setAttribute("aria-selected", String(showTransactions));
+    entryTab.tabIndex = showTransactions ? -1 : 0;
+    transactionsTab.tabIndex = showTransactions ? 0 : -1;
+    entryPanel.hidden = showTransactions;
+    transactionsPanel.hidden = !showTransactions;
+  }
+  entryTab?.addEventListener("click", () => activatePaymentTab(entryTab));
+  transactionsTab?.addEventListener("click", () => activatePaymentTab(transactionsTab));
+  [entryTab, transactionsTab].filter(Boolean).forEach((tab, index, tabs) => {
+    tab.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const next = tabs[event.key === "ArrowRight" ? (index + 1) % tabs.length : (index + tabs.length - 1) % tabs.length];
+      activatePaymentTab(next);
+      next.focus();
+    });
   });
 
   form.addEventListener("submit", event => event.preventDefault());
