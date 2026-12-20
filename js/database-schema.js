@@ -54,7 +54,7 @@
       let inspected = 0;
       request.onsuccess = () => {
         const cursor = request.result;
-        if (!cursor || inspected >= 100) return;
+        if (!cursor) return;
         inspected++;
         const value = cursor.value;
         if (value && typeof value === "object" && !Array.isArray(value)) {
