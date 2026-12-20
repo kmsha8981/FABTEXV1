@@ -328,7 +328,7 @@
       const openingReq = tx.objectStore("opening_stock_transactions").getAll();
       const barcodesReq = tx.objectStore("barcode_records").getAll();
       const balancesReq = tx.objectStore("generic_code_balances").getAll();
-      let reads = 0, failed = false, repaired = 0;
+      let reads = 0, failed = false, repaired = 0, skipped = [];
       const fail = error => {
         if (failed) return;
         failed = true;
@@ -375,10 +375,10 @@
           const now = new Date().toISOString();
           const allCodes = new Set([...existing.keys(), ...totals.keys()]);
           allCodes.forEach(code => {
-            if (invalid.has(code)) return;
+            if (invalid.has(code)) { skipped.push(code + " (invalid source or barcode quantity)"); return; }
             const total = totals.get(code) || 0;
             const remaining = total - (consumed.get(code) || 0);
-            if (!Number.isFinite(remaining) || remaining < -0.000001) return;
+            if (!Number.isFinite(remaining) || remaining < -0.000001) { skipped.push(code + " (barcode quantity exceeds source quantity)"); return; }
             const old = existing.get(code) || {};
             const next = { ...old, genericCode: code, availableQuantity: Math.max(0, remaining),
               purchaseContributions: purchaseContributions.get(code) || {},
@@ -395,7 +395,7 @@
         req.onsuccess = apply;
         req.onerror = () => fail(req.error);
       });
-      tx.oncomplete = () => { if (!failed) resolve({ repaired }); };
+      tx.oncomplete = () => { if (!failed) resolve({ repaired, skipped }); };
       tx.onabort = tx.onerror = () => { if (!failed) reject(tx.error || new Error("Generic Code balance reconciliation failed.")); };
     });
   }
