@@ -325,12 +325,18 @@
     ]);
     purchaseLines = normalizePurchaseLines(purchases);
     const legacyBackfill = await backfillLegacyBarcodePurchaseSnapshots(records, purchases);
-    state.records = records.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    const refreshedRecords = legacyBackfill.updated ? await readStore("barcode_records") : records;
+    state.records = refreshedRecords.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     balances = balanceRows;
     await loadMasterVariants();
     renderGenericCodes();
     renderRows();
     renderSelectedCodeRows();
+    if (legacyBackfill.backupCancelled) {
+      toast("Legacy Barcode snapshot update was cancelled. No existing Barcode Records were changed.", true);
+    } else if (legacyBackfill.updated) {
+      toast("Purchase details added to " + legacyBackfill.updated + " existing Barcode Record(s).");
+    }
     if (reconstruction.skipped.length) {
       toast("Some legacy Generic Codes were skipped because their historical quantities need review.", true);
     }
