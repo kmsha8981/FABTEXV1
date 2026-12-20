@@ -1,0 +1,71 @@
+/* FAB-28 — Static Stock Movement Report UI only. No report logic or data access. */
+.stock-report-content { max-width: 1600px; }
+.stock-report-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:20px; }
+.stock-report-heading .eyebrow { margin-bottom:6px; }
+.stock-report-heading h1 { font-size:clamp(23px,2.4vw,30px); letter-spacing:-.5px; }
+.stock-report-heading .page-description { margin-top:6px; }
+.report-context { flex:0 0 auto; padding:8px 12px; border:1px solid #dce4f2; border-radius:6px; color:#52627c; background:#fff; font-size:11px; font-weight:700; }
+.stock-report-card,.current-reconciliation { min-width:0; margin-bottom:14px; padding:16px; border:1px solid #e1e5eb; border-radius:8px; background:#fff; }
+.section-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
+.section-heading h2 { margin:0; color:#263247; font-size:15px; letter-spacing:-.1px; }
+.section-heading p { margin:5px 0 0; color:#778196; font-size:11px; line-height:1.5; }
+.filter-grid { display:grid; grid-template-columns:minmax(190px,1.5fr) repeat(3,minmax(135px,1fr)) auto; align-items:end; gap:12px; }
+.filter-grid label { display:flex; flex-direction:column; gap:6px; min-width:0; color:#475467; font-size:11px; font-weight:650; }
+.filter-grid input,.filter-grid select { width:100%; min-width:0; height:42px; padding:0 11px; border:1px solid #cfd6e0; border-radius:5px; outline:none; color:#263247; background:#fff; font:500 12px inherit; }
+.filter-grid input:focus,.filter-grid select:focus { border-color:#5278c8; box-shadow:0 0 0 2px #315fcb18; }
+.filter-actions { display:flex; gap:8px; }
+.report-button { min-height:42px; padding:0 15px; border:1px solid #cfd6e0; border-radius:5px; color:#475467; background:#fff; font-size:12px; font-weight:650; cursor:pointer; }
+.report-button-primary { border-color:#315fcb; color:#fff; background:#315fcb; }
+.report-button:focus-visible { outline:2px solid #315fcb; outline-offset:2px; }
+.current-reconciliation { padding:16px; }
+.reconciliation-heading { margin-bottom:13px; }
+.status-pill { display:inline-flex; align-items:center; min-height:26px; padding:0 10px; border:1px solid #dce2eb; border-radius:20px; color:#667085; background:#f7f8fa; font-size:10px; font-weight:700; white-space:nowrap; }
+.reconciliation-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.metric-card { display:flex; flex-direction:column; justify-content:center; min-height:76px; gap:8px; min-width:0; padding:12px; border:1px solid #e7ebf1; border-radius:6px; background:#fbfcfe; }
+.metric-card span { color:#667085; font-size:10px; font-weight:600; line-height:1.4; }
+.metric-card strong { color:#263247; font-size:18px; font-weight:750; font-variant-numeric:tabular-nums; }
+.metric-card small { color:#9a6a27; font-size:10px; }
+.metric-difference { border-color:#dce4f2; background:#f7f9fd; }
+.metric-status { font-size:13px !important; }
+.formula-note { margin:12px 0 0; padding:10px 12px; border-left:3px solid #9aaed6; color:#667085; background:#f7f9fc; font-size:10px; line-height:1.6; overflow-wrap:anywhere; }
+.formula-note strong { color:#344054; }
+.results-card { padding-bottom:14px; }
+.results-heading { margin-bottom:12px; }
+.result-count { color:#667085; font-size:10px; font-weight:650; white-space:nowrap; }
+.table-scroll { width:100%; overflow-x:auto; border:1px solid #e1e5eb; border-radius:6px; }
+.table-scroll:focus-visible { outline:2px solid #315fcb; outline-offset:2px; }
+.table-scroll table { width:100%; min-width:1380px; border-collapse:collapse; text-align:left; }
+.table-scroll th { padding:11px 10px; border-bottom:1px solid #dfe4eb; color:#475467; background:#f6f7f9; font-size:10px; font-weight:750; line-height:1.45; white-space:nowrap; }
+.table-scroll td { padding:12px 10px; border-top:1px solid #edf0f3; color:#344054; font-size:11px; }
+.empty-state-row td { height:132px; text-align:center; }
+.empty-state { display:flex; align-items:center; flex-direction:column; gap:7px; color:#778196; }
+.empty-state strong { color:#344054; font-size:12px; }
+.empty-state span:last-child { font-size:10px; }
+.empty-state-mark { display:grid; place-items:center; width:32px; height:32px; border-radius:8px; color:#5879c1; background:#edf3ff; font-size:18px; }
+.detail-card { margin-bottom:12px; }
+.detail-hint { color:#8993a4; font-size:10px; }
+.detail-placeholder { display:flex; align-items:center; justify-content:center; min-height:68px; padding:14px; border:1px dashed #d8dfeb; border-radius:6px; color:#8993a4; background:#fbfcfe; font-size:11px; text-align:center; }
+.report-information { padding:12px 14px; border:1px solid #e8eaf0; border-radius:6px; color:#667085; background:#fff; font-size:11px; line-height:1.6; }
+.report-information strong { color:#344054; }
+@media (max-width:1100px) {
+  .filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .filter-actions { grid-column:1/-1; }
+  .reconciliation-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:600px) {
+  .stock-report-heading { align-items:flex-start; }
+  .report-context { margin-top:4px; }
+  .stock-report-card,.current-reconciliation { padding:12px; }
+  .filter-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .filter-actions { grid-column:auto; }
+  .filter-actions .report-button { flex:1; }
+  .reconciliation-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .metric-card { min-height:72px; padding:9px; }
+  .metric-card strong { font-size:16px; }
+  .section-heading { align-items:flex-start; }
+  .detail-hint { max-width:120px; text-align:right; }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  .stock-report-card,.current-reconciliation { padding:12px; }
+  .metric-card { min-height:65px; }
+}
