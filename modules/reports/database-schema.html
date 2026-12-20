@@ -1,0 +1,52 @@
+<section class="database-schema-content">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">REPORTS &amp; ANALYTICS</p>
+      <h1 id="schemaPageTitle">Database Schema Reports</h1>
+      <p class="page-description">Read-only view of the current FABTEX database structure and compatible schema representations.</p>
+    </div>
+    <div class="schema-readonly">READ ONLY</div>
+  </div>
+
+  <div class="schema-tabs" role="tablist" aria-label="Database schema report type">
+    <button class="schema-tab is-active" type="button" role="tab" aria-selected="true" data-schema-tab="index">Index DB</button>
+    <button class="schema-tab" type="button" role="tab" aria-selected="false" data-schema-tab="cloudflare">Cloudflare Schema</button>
+    <button class="schema-tab" type="button" role="tab" aria-selected="false" data-schema-tab="firebase">Firebase Schema</button>
+  </div>
+
+  <div class="schema-toolbar">
+    <label class="schema-search-label" for="schemaSearch">Search database, store or field</label>
+    <input id="schemaSearch" class="schema-search" type="search" placeholder="Search database, store or field..." autocomplete="off">
+    <button id="schemaRefresh" class="schema-refresh" type="button">Refresh report</button>
+  </div>
+
+  <div id="schemaStatus" class="schema-status" role="status" aria-live="polite">Inspecting existing database metadata safely...</div>
+
+  <section class="schema-summary" aria-label="Database summary">
+    <article class="schema-summary-card"><span>Database</span><strong id="schemaDatabaseName">—</strong></article>
+    <article class="schema-summary-card"><span>Version</span><strong id="schemaDatabaseVersion">—</strong></article>
+    <article class="schema-summary-card"><span>Object Stores</span><strong id="schemaStoreCount">—</strong></article>
+    <article class="schema-summary-card"><span>Indexes</span><strong id="schemaIndexCount">—</strong></article>
+  </section>
+
+  <section class="schema-panel">
+    <div class="schema-panel-heading">
+      <div><h2 id="schemaViewHeading">Index DB Structure</h2><p id="schemaViewDescription">Actual browser IndexedDB metadata and source-record field structure.</p></div>
+      <span id="schemaViewTag" class="schema-view-tag">ACTUAL LOCAL SCHEMA</span>
+    </div>
+    <div class="schema-table-wrap">
+      <table class="schema-table">
+        <thead><tr><th>Object Store</th><th>Key Path</th><th>Field / Property</th><th>Data Type</th><th>Index / Constraint</th></tr></thead>
+        <tbody id="schemaTableBody"><tr><td colspan="5" class="schema-empty">Waiting for schema inspection...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="schema-panel schema-structure-panel">
+    <div class="schema-panel-heading">
+      <div><h2>Record Structure Preview</h2><p>Field names and inferred types only. Actual business values are never displayed.</p></div>
+    </div>
+    <pre id="schemaStructurePreview" class="schema-code">Structure preview will appear after inspection.</pre>
+  </section>
+  <p class="schema-footnote">Cloudflare and Firebase tabs are local format representations only. No external database connection, data write, schema change or migration is performed.</p>
+</section>
