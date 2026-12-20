@@ -472,7 +472,8 @@
           if (duplicate) throw new Error("Generic Code already exists in saved Opening Stock " + duplicate.openingStockNo + ".");
           const purchaseDuplicate = purchases.find(row => (row.items || []).some(item => (record.items || []).some(next => String(item.genericCode || "").trim() === String(next.genericCode || "").trim())));
           if (purchaseDuplicate) throw new Error("Generic Code already exists in Purchase Entry " + purchaseDuplicate.poNumber + ".");
-          const nextRecord = { ...record, id: isEdit ? editingId : record.id, status: "Active" };
+          const existingRecord = isEdit ? openings.find(row => row.id === editingId) : null;
+          const nextRecord = { ...(existingRecord || {}), ...record, id: isEdit ? editingId : record.id, status: "Active" };
           if (isEdit) openingsStore.put(nextRecord); else { openingsStore.add(nextRecord); metadata.put({ key: "openingStockSequence", value: expectedSequence }); }
           const nextOpenings = isEdit ? openings.map(row => row.id === editingId ? nextRecord : row) : [...openings, nextRecord];
           reconcileWithinTransaction(tx, purchases, nextOpenings, barcodes, balances);
