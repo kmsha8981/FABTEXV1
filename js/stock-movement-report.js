@@ -246,8 +246,8 @@
           barcode.group.oversoldQty += Math.abs(remaining);
           addException(barcode.group, "Negative remaining quantity for Barcode " + reference + ".", barcode.movement);
         }
-        if (barcode.status === "active") barcode.group.activeRemainingQty += remaining;
-        else barcode.group.inactiveRemainingQty += remaining;
+        if (barcode.status === "active") barcode.group.activeRemainingQty -= totalSales;
+        else barcode.group.inactiveRemainingQty -= totalSales;
       }
     });
 
