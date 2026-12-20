@@ -36,7 +36,7 @@
       { label: "Business Setup", icon: "building" }
     ] },
     { type: "group", label: "Insights", icon: "insights", items: [
-      { label: "Reports & Analytics", icon: "chart", children: ["Database Schema"] }
+      { label: "Reports & Analytics", icon: "chart", children: ["Database Schema", "Supplier Ledger"] }
     ]},
     { type: "group", label: "More Menu", icon: "more", items: [
       { label: "Backup & Recovery", icon: "backup" },
@@ -53,7 +53,7 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
-  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content", "supplier-payment-content"];
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content", "supplier-payment-content", "supplier-ledger-report"];
 
   function setScreenClass(screenClass = null) {
     content.classList.remove(...screenClasses);
@@ -67,6 +67,7 @@
     const isSalesManagement = item.label === "Sales Management";
     const isBusinessSetup = item.label === "Business Setup";
     const isDatabaseSchema = item.label === "Database Schema";
+    const isSupplierLedger = item.label === "Supplier Ledger";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -91,6 +92,8 @@
       button.addEventListener("click", () => loadBusinessSetup());
     } else if (isDatabaseSchema) {
       button.addEventListener("click", () => loadDatabaseSchema());
+    } else if (isSupplierLedger) {
+      button.addEventListener("click", () => loadSupplierLedgerReport());
     } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
@@ -355,6 +358,8 @@
     }
   }
 
+
+  async function loadSupplierLedgerReport(){closeMenu();try{const response=await fetch("modules/reports/supplier-ledger.html");if(!response.ok)throw new Error("Unable to load Supplier Ledger.");const markup=await response.text();const page=new DOMParser().parseFromString(markup,"text/html");const report=page.querySelector(".supplier-ledger-report");if(!report)throw new Error("Supplier Ledger report content missing.");content.innerHTML=report.outerHTML;setScreenClass("supplier-ledger-report");const link=document.createElement("link");link.rel="stylesheet";link.href="css/supplier-ledger.css";document.head.appendChild(link);section.textContent="Supplier Ledger";const script=document.createElement("script");script.src="js/supplier-ledger-report.js?load="+Date.now();document.body.appendChild(script);}catch(error){setScreenClass();content.innerHTML="<div class=\"placeholder-panel\"><h2>Supplier Ledger unavailable</h2><p>"+error.message+"</p></div>";}}
 
   async function loadDatabaseSchema() {
     closeMenu();
