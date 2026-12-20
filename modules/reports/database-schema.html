@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">REPORTS &amp; ANALYTICS</p>
       <h1 id="schemaPageTitle">Database Schema Reports</h1>
-      <p class="page-description">Read-only view of the current FABTEX database structure and compatible schema representations.</p>
+      <p class="page-description">Explore the structure of the current FABTEX database.</p>
     </div>
     <div class="schema-readonly">READ ONLY</div>
   </div>
@@ -15,38 +15,40 @@
   </div>
 
   <div class="schema-toolbar">
-    <label class="schema-search-label" for="schemaSearch">Search database, store or field</label>
-    <input id="schemaSearch" class="schema-search" type="search" placeholder="Search database, store or field..." autocomplete="off">
-    <button id="schemaRefresh" class="schema-refresh" type="button">Refresh report</button>
+    <label class="schema-search-label" for="schemaSearch">Search schema</label>
+    <input id="schemaSearch" class="schema-search" type="search" placeholder="Search tables, collections or fields..." autocomplete="off">
+    <button id="schemaRefresh" class="schema-refresh" type="button">Refresh</button>
   </div>
-
   <div id="schemaStatus" class="schema-status" role="status" aria-live="polite">Inspecting existing database metadata safely...</div>
 
   <section class="schema-summary" aria-label="Database summary">
     <article class="schema-summary-card"><span>Database</span><strong id="schemaDatabaseName">—</strong></article>
     <article class="schema-summary-card"><span>Version</span><strong id="schemaDatabaseVersion">—</strong></article>
-    <article class="schema-summary-card"><span>Object Stores</span><strong id="schemaStoreCount">—</strong></article>
+    <article class="schema-summary-card"><span>Tables / Stores</span><strong id="schemaStoreCount">—</strong></article>
     <article class="schema-summary-card"><span>Indexes</span><strong id="schemaIndexCount">—</strong></article>
   </section>
 
-  <section class="schema-panel">
-    <div class="schema-panel-heading">
-      <div><h2 id="schemaViewHeading">Index DB Structure</h2><p id="schemaViewDescription">Actual browser IndexedDB metadata and source-record field structure.</p></div>
-      <span id="schemaViewTag" class="schema-view-tag">ACTUAL LOCAL SCHEMA</span>
-    </div>
-    <div class="schema-table-wrap">
-      <table class="schema-table">
-        <thead><tr><th>Object Store</th><th>Key Path</th><th>Field / Property</th><th>Data Type</th><th>Index / Constraint</th></tr></thead>
-        <tbody id="schemaTableBody"><tr><td colspan="5" class="schema-empty">Waiting for schema inspection...</td></tr></tbody>
-      </table>
-    </div>
+  <section class="schema-explorer" aria-label="Database structure explorer">
+    <aside class="schema-browser-pane">
+      <div class="schema-pane-heading"><span id="schemaLeftHeading">TABLES</span><span id="schemaLeftCount" class="schema-count">0</span></div>
+      <div id="schemaObjectList" class="schema-object-list"><div class="schema-empty">Loading database structure...</div></div>
+    </aside>
+    <section class="schema-detail-pane">
+      <div class="schema-detail-heading">
+        <div><h2 id="schemaSelectedName">Select a table</h2><p id="schemaSelectedDescription">Choose an item from the left panel to inspect its structure.</p></div>
+        <span id="schemaViewTag" class="schema-view-tag">ACTUAL LOCAL SCHEMA</span>
+      </div>
+      <div id="schemaDetailContent" class="schema-detail-content">
+        <div class="schema-empty">Schema details will appear here.</div>
+      </div>
+    </section>
   </section>
 
   <section class="schema-panel schema-structure-panel">
     <div class="schema-panel-heading">
-      <div><h2>Record Structure Preview</h2><p>Field names and inferred types only. Actual business values are never displayed.</p></div>
+      <div><h2 id="schemaPreviewHeading">Structure Preview</h2><p id="schemaPreviewDescription">Schema definition only. Actual business data values are never displayed.</p></div>
     </div>
     <pre id="schemaStructurePreview" class="schema-code">Structure preview will appear after inspection.</pre>
   </section>
-  <p class="schema-footnote">Cloudflare and Firebase tabs are local format representations only. No external database connection, data write, schema change or migration is performed.</p>
+  <p class="schema-footnote">Cloudflare and Firebase are local format representations only. No external database connection, data write, schema change or migration is performed.</p>
 </section>
