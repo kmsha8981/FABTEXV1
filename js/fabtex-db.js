@@ -150,7 +150,10 @@
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     try {
-      if (!window.confirm("FABTEX must download a backup of FABTEX_DB and FABTEX_SALES_DB before consolidating Sales. Select OK to create the backup file.")) {
+      const backupPrompt = includeMainDatabase
+        ? "FABTEX must download a complete backup of the existing FABTEX_DB before the FAB-25 Supplier Payment database upgrade. Select OK to create the backup file."
+        : "FABTEX must download a backup of FABTEX_SALES_DB before consolidating Sales. Select OK to create the backup file.";
+      if (!window.confirm(backupPrompt)) {
         throw new Error("Database migration cancelled. Download and save the backup before continuing.");
       }
       const link = document.createElement("a");
