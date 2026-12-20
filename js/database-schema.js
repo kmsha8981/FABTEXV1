@@ -517,7 +517,9 @@
     });
   });
   el.search.addEventListener("input", render);
-  el.exportAll.addEventListener("click", () => { (report?.stores || []).forEach(store => exportSelection.add(store.name)); renderExportStores(); });\n  el.exportClear.addEventListener("click", () => { exportSelection.clear(); renderExportStores(); });\n  el.exportButton.addEventListener("click", exportSelected);
+  el.exportAll.addEventListener("click", () => { (report?.stores || []).forEach(store => exportSelection.add(store.name)); renderExportStores(); });
+  el.exportClear.addEventListener("click", () => { exportSelection.clear(); renderExportStores(); });
+  el.exportButton.addEventListener("click", exportSelected);
   el.refresh.addEventListener("click", refresh);
   el.recordsPrev.addEventListener("click", () => { if (recordPage > 0) { recordPage--; const store = selected(); if (store) renderRecords(store); } });
   el.recordsNext.addEventListener("click", () => { recordPage++; const store = selected(); if (store) renderRecords(store); });
