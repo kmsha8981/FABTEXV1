@@ -24,6 +24,8 @@
   const fromFilter = filterInput("From Date");
   const toFilter = filterInput("To Date");
   const tbody = root.querySelector(".sp-table tbody");
+  const ledgerBody = root.querySelector(".sp-ledger-table tbody");
+  const ledgerDescription = root.querySelector("#sp-ledger-description");
   const stageNote = root.querySelector(".sp-stage-note");
   let db = null;
   let records = [];
@@ -77,6 +79,7 @@
     suppliers.forEach(supplier => supplierSelect.add(new Option(supplier.supplierName, supplier.supplierId)));
     await allocateNextPaymentNumber();
     renderTransactions();
+    await renderSupplierLedger();
   }
 
   async function allocateNextPaymentNumber() {
@@ -92,6 +95,7 @@
     paymentDate.value = today();
     saveButton.textContent = "Save Payment";
     allocateNextPaymentNumber().catch(error => notify(error.message, true));
+    renderSupplierLedger().catch(error => notify("Unable to refresh Supplier Ledger: " + error.message, true));
   }
 
   async function persistPayment(record) {
@@ -216,6 +220,7 @@
     saveButton.textContent = "Update Payment";
     notify("Payment loaded. Save changes to update this record.");
     paymentDate.focus();
+    renderSupplierLedger().catch(error => notify("Unable to load Supplier Ledger: " + error.message, true));
   }
 
   async function reloadRecords() {
@@ -224,9 +229,9 @@
     await transactionDone(tx);
     records.sort((a, b) => String(b.paymentDate || "").localeCompare(String(a.paymentDate || "")) || String(b.paymentNo || "").localeCompare(String(a.paymentNo || "")));
     renderTransactions();
+    await renderSupplierLedger();
   }
 
-  // Ledger data is derived from the approved sources; no duplicate ledger store is created.
   async function getSupplierLedger(supplierId) {
     const tx = db.transaction(["purchase_transactions", "supplier_payments"], "readonly");
     const purchaseRequest = tx.objectStore("purchase_transactions").getAll();
@@ -246,6 +251,42 @@
     entries.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.reference).localeCompare(String(b.reference)));
     let balance = 0;
     return entries.map(entry => ({ ...entry, balance: (balance += entry.debit - entry.credit) }));
+  }
+
+  async function renderSupplierLedger() {
+    if (!ledgerBody) return;
+    const supplierId = supplierSelect.value;
+    ledgerBody.replaceChildren();
+    if (!supplierId) {
+      ledgerDescription.textContent = "Select a supplier in Payment Entry to view the ledger.";
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6; td.className = "sp-empty";
+      td.textContent = "Select a supplier to view ledger transactions.";
+      tr.append(td); ledgerBody.append(tr);
+      return;
+    }
+    const supplier = suppliers.find(row => String(row.supplierId) === String(supplierId));
+    ledgerDescription.textContent = supplier ? "Ledger for " + supplier.supplierName : "Supplier Ledger";
+    const entries = await getSupplierLedger(supplierId);
+    if (!entries.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6; td.className = "sp-empty";
+      td.textContent = "No ledger transactions found for this supplier.";
+      tr.append(td); ledgerBody.append(tr);
+      return;
+    }
+    entries.forEach(entry => {
+      const tr = document.createElement("tr");
+      const values = [entry.date || "—", entry.reference || "—", entry.type, "₹ " + money(entry.debit), "₹ " + money(entry.credit), "₹ " + money(entry.balance)];
+      values.forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.append(td);
+      });
+      ledgerBody.append(tr);
+    });
   }
 
   form.addEventListener("submit", event => event.preventDefault());
@@ -282,6 +323,9 @@
   clearButton.addEventListener("click", event => { event.preventDefault(); resetEntry(); });
   [paymentNumberFilter, supplierFilter, modeFilter, fromFilter, toFilter].filter(Boolean).forEach(node => node.addEventListener("input", renderTransactions));
   modeFilter?.addEventListener("change", renderTransactions);
+  supplierSelect.addEventListener("change", () => {
+    renderSupplierLedger().catch(error => notify("Unable to load Supplier Ledger: " + error.message, true));
+  });
   form.addEventListener("keydown", event => { if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") event.preventDefault(); });
 
   paymentDate.value = today();
@@ -293,6 +337,5 @@
     notify(error.message, true);
   });
 
-  // Expose read-only ledger calculation for module-level integration without adding UI.
   root.getSupplierLedger = getSupplierLedger;
 })();
