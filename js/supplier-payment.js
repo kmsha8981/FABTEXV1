@@ -238,6 +238,27 @@
     await renderPaymentBalanceSummary();
   }
 
+  async function getSupplierLedger(supplierId) {
+    const tx = db.transaction(["purchase_transactions", "supplier_payments"], "readonly");
+    const purchaseRequest = tx.objectStore("purchase_transactions").getAll();
+    const paymentRequest = tx.objectStore("supplier_payments").getAll();
+    const [purchases, payments] = await Promise.all([requestResult(purchaseRequest), requestResult(paymentRequest)]);
+    await transactionDone(tx);
+    const entries = [];
+    purchases.filter(row => String(row.supplierId || "") === String(supplierId)).forEach(row => {
+      entries.push({ date: row.purchaseDate || "", reference: row.poNumber || "", type: "Purchase", debit: Number(row.net) || 0, credit: 0 });
+      const paid = Number(row.paid) || 0;
+      if (paid > 0) entries.push({ date: row.purchaseDate || "", reference: row.poNumber || "", type: "Existing Purchase Paid", debit: 0, credit: paid });
+    });
+    payments.filter(row => String(row.supplierId || "") === String(supplierId) && row.status !== "Cancelled").forEach(row => {
+      if (row.entryType === "opening_balance") entries.push({ date: row.paymentDate || "", reference: row.paymentNo, type: "Opening Balance", debit: Number(row.paymentAmount) || 0, credit: 0 });
+      else entries.push({ date: row.paymentDate || "", reference: row.paymentNo, type: "Supplier Payment", debit: 0, credit: Number(row.paymentAmount) || 0 });
+    });
+    entries.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.reference).localeCompare(String(b.reference)));
+    let balance = 0;
+    return entries.map(entry => ({ ...entry, balance: (balance += entry.debit - entry.credit) }));
+  }
+
   async function renderPaymentBalanceSummary(){
     const id=supplierSelect.value;
     if(!id){[balanceOpening,balancePurchase,balancePayment,balanceClosing].forEach(n=>n.textContent="—");balanceOpeningType.textContent="Select supplier";balanceClosingType.textContent="Select supplier";balanceClosing.classList.remove("is-payable","is-receivable");return;}
