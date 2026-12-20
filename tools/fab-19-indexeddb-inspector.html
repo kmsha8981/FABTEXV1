@@ -16,7 +16,7 @@
 </head>
 <body>
   <h1>FAB-19 IndexedDB Inspector</h1>
-  <p class="note">Read-only inspection. This page reads only the nextSalesNumber records from app_metadata and sales_metadata. It does not write, upgrade, or delete anything.</p>
+  <p class="note">Read-only inspection. Reads only nextSalesNumber from the two metadata stores and salesNo values from sales_transactions. No records are changed or deleted.</p>
   <p>Open this page from the FABTEX GitHub Pages origin in the same Chrome profile that you use for FABTEX, then select the button.</p>
   <button id="inspect" type="button">Inspect IndexedDB</button>
   <pre id="result" aria-live="polite">Not inspected yet.</pre>
@@ -50,6 +50,35 @@
       });
     }
 
+    function readSalesNumbers(db) {
+      if (!db.objectStoreNames.contains("sales_transactions")) {
+        return Promise.resolve({ present: false, reason: "Object store not present" });
+      }
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("sales_transactions", "readonly");
+        const request = tx.objectStore("sales_transactions").getAll();
+        request.onsuccess = () => {
+          const salesNumbers = (request.result || [])
+            .map(record => record && typeof record.salesNo === "string" ? record.salesNo : null)
+            .filter(Boolean);
+          const numericSuffixes = salesNumbers
+            .map(value => {
+              const match = value.match(/(\d+)$/);
+              return match ? Number(match[1]) : null;
+            })
+            .filter(value => Number.isSafeInteger(value));
+          resolve({
+            present: true,
+            count: salesNumbers.length,
+            salesNumbers,
+            highestNumericSuffix: numericSuffixes.length ? Math.max(...numericSuffixes) : null
+          });
+        };
+        request.onerror = () => reject(request.error || new Error("Unable to read Sales Number values."));
+        tx.onabort = () => reject(tx.error || new Error("Read-only Sales Number transaction aborted."));
+      });
+    }
+
     button.addEventListener("click", async () => {
       button.disabled = true;
       output.textContent = "Inspecting…";
@@ -64,7 +93,8 @@
           origin: location.origin,
           databases: databases.map(({ name, version }) => ({ name, version: version ?? null })),
           FABTEX_DB: null,
-          nextSalesNumber: null
+          nextSalesNumber: null,
+          salesNumberAudit: null
         };
 
         if (databases.some(dbInfo => dbInfo.name === "FABTEX_DB")) {
@@ -77,6 +107,7 @@
             app_metadata: await readMetadataKey(db, "app_metadata", "nextSalesNumber"),
             sales_metadata: await readMetadataKey(db, "sales_metadata", "nextSalesNumber")
           };
+          report.salesNumberAudit = await readSalesNumbers(db);
         } else {
           report.error = "FABTEX_DB is not present for this origin.";
         }
