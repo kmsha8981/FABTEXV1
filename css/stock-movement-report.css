@@ -69,3 +69,22 @@
   .stock-report-card,.current-reconciliation { padding:12px; }
   .metric-card { min-height:65px; }
 }
+
+/* FAB-28 — Functional report states and detail presentation. */
+.stock-report-notice { margin:0 0 14px; padding:10px 12px; border:1px solid #dce4f2; border-radius:6px; color:#52627c; background:#fff; font-size:11px; line-height:1.55; }
+.stock-report-notice[data-type="error"] { border-color:#e7c5c5; color:#9b3434; background:#fffafa; }
+.report-button:disabled { opacity:.55; cursor:wait; }
+.table-scroll thead th { cursor:pointer; user-select:none; }
+.table-scroll thead th:last-child,.table-scroll thead th:first-child { cursor:default; }
+.status-cell { font-weight:750; }
+.status-balanced { color:#18764a !important; }
+.status-mismatch { color:#a45a18 !important; }
+.status-exception { color:#a33434 !important; }
+.selected-code-heading { margin:14px 0 10px; color:#344054; font-size:12px; font-weight:700; }
+.detail-card h3 { margin:16px 0 8px; color:#344054; font-size:12px; }
+.detail-empty { margin:0; padding:10px; color:#8993a4; background:#fbfcfe; font-size:10px; }
+.detail-table-scroll { width:100%; overflow-x:auto; border:1px solid #e1e5eb; border-radius:5px; }
+.detail-table-scroll table { width:100%; min-width:720px; border-collapse:collapse; text-align:left; }
+.detail-table-scroll th { padding:9px; color:#475467; background:#f6f7f9; font-size:10px; white-space:nowrap; }
+.detail-table-scroll td { padding:9px; border-top:1px solid #edf0f3; color:#344054; font-size:10px; white-space:nowrap; }
+.exception-list { margin:0; padding:10px 10px 10px 28px; border:1px solid #f0d9d9; border-radius:5px; color:#963d3d; background:#fffafa; font-size:10px; line-height:1.7; }
