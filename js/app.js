@@ -36,7 +36,7 @@
       { label: "Business Setup", icon: "building" }
     ] },
     { type: "group", label: "Insights", icon: "insights", items: [
-      { label: "Reports & Analytics", icon: "chart" }
+      { label: "Reports & Analytics", icon: "chart", children: ["Database Schema"] }
     ]},
     { type: "group", label: "More Menu", icon: "more", items: [
       { label: "Backup & Recovery", icon: "backup" },
@@ -65,6 +65,7 @@
     const isBarcodeManagement = item.label === "Barcode Management";
     const isSalesManagement = item.label === "Sales Management";
     const isBusinessSetup = item.label === "Business Setup";
+    const isDatabaseSchema = item.label === "Database Schema";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -85,6 +86,8 @@
       button.addEventListener("click", () => loadSalesManagement());
     } else if (isBusinessSetup) {
       button.addEventListener("click", () => loadBusinessSetup());
+    } else if (isDatabaseSchema) {
+      button.addEventListener("click", () => loadDatabaseSchema());
     } else if (selectable) {
       button.addEventListener("click", () => selectItem(item.label));
     }
@@ -305,6 +308,41 @@
     } catch (error) {
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Barcode Management unavailable</h2><p>Unable to load the Barcode Management screen. Please try again.</p></div>';
+    }
+  }
+
+
+  async function loadDatabaseSchema() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/reports/database-schema.html", { cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to load Database Schema.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const report = page.querySelector(".database-schema-content");
+      if (!report) throw new Error("Database Schema report content was not found.");
+      content.innerHTML = report.innerHTML;
+      setScreenClass("database-schema-content");
+      section.textContent = "Database Schema";
+      navRoot.querySelectorAll(".nav-item").forEach(item => {
+        const active = item.dataset.label === "Database Schema";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+      const script = document.createElement("script");
+      script.src = "js/database-schema.js?load=" + Date.now();
+      script.onerror = () => {
+        const notice = document.createElement("p");
+        notice.className = "schema-status is-error";
+        notice.textContent = "Database Schema report could not be loaded. Refresh and try again.";
+        content.prepend(notice);
+      };
+      document.body.appendChild(script);
+    } catch (error) {
+      console.error("FABTEX Database Schema load failed:", error);
+      setScreenClass();
+      content.innerHTML = '<div class="placeholder-panel"><h2>Database Schema unavailable</h2><p>Unable to load the Database Schema report. Please try again.</p></div>';
     }
   }
 
