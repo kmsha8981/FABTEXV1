@@ -197,7 +197,7 @@
     if (!category) { categoryField.focus(); notify("Select a Category.", "error"); return; }
     if (!Number.isFinite(quantity) || quantity <= 0) { quantityField.focus(); notify("Quantity must be greater than zero.", "error"); return; }
     if (!unit) { unitField.focus(); notify("Select a Unit.", "error"); return; }
-    if (!Number.isFinite(rate) || rate < 0) { rateField.focus(); notify("Enter a valid Purchase Rate.", "error"); return; }
+    if (!valueOf(rateField) || !Number.isFinite(rate) || rate < 0) { rateField.focus(); notify("Purchase Rate is required and must be zero or greater.", "error"); return; }
     let genericCode;
     try {
       genericCode = buildGenericCode(product, category, valueOf(referenceField), lineNumberFor());
