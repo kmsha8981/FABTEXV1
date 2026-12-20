@@ -1,0 +1,55 @@
+/* FAB-27 — Owner-approved static Opening Stock UI. Visual tab pattern follows Purchase Entry (FAB-9). */
+.opening-stock-content { max-width:1500px; }
+.opening-stock-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.opening-stock-heading .eyebrow { margin-bottom:5px; }
+.opening-stock-heading h1 { font-size:clamp(23px,2.4vw,29px); letter-spacing:-.45px; }
+.opening-stock-heading .page-description { margin-top:5px; }
+.opening-stock-tabs { display:flex; align-items:stretch; gap:4px; width:100%; margin:0 0 14px; padding:7px; border:1px solid #e1e5eb; border-radius:7px; background:#fff; }
+.opening-stock-tabs input { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.opening-stock-tabs label { display:flex; align-items:center; justify-content:center; min-width:180px; min-height:44px; padding:0 18px; border-radius:5px; color:#667085; font-size:13px; font-weight:650; cursor:pointer; user-select:none; }
+.opening-stock-tabs input:checked + label { color:#315fcb; background:#edf3ff; }
+.opening-stock-tabs input:focus-visible + label { outline:2px solid #315fcb; outline-offset:2px; }
+.opening-stock-tab-panel { display:block; }
+.opening-stock-tabs:has(#opening-stock-transactions-tab:checked) ~ .opening-stock-entry-panel { display:none; }
+.opening-stock-tabs:has(#opening-stock-entry-tab:checked) ~ .opening-stock-transactions-panel { display:none; }
+.opening-stock-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; }
+.opening-stock-card { min-width:0; padding:13px 14px; border:1px solid #e1e5eb; border-radius:7px; background:#fff; }
+.opening-stock-header-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:end; gap:12px; }
+.opening-stock-line-grid { display:grid; grid-template-columns:2fr 1.1fr 1.2fr 1fr .85fr 1fr 1fr auto; align-items:end; gap:9px; }
+.opening-stock-card label { display:flex; flex-direction:column; gap:6px; min-width:0; color:#475467; font-size:12px; font-weight:600; }
+.opening-stock-card input,.opening-stock-card select { width:100%; min-width:0; height:42px; padding:0 11px; border:1px solid #cfd6e0; border-radius:5px; outline:none; color:var(--ink); background:#fff; font:500 13px/1.2 inherit; }
+.opening-stock-card input:focus,.opening-stock-card select:focus { border-color:#5278c8; box-shadow:0 0 0 2px #315fcb18; }
+.opening-stock-card input[readonly] { background:#f7f8fa; color:#667085; }
+.opening-stock-line-action { display:flex; align-items:end; }
+.opening-stock-small-primary,.opening-stock-save-button,.opening-stock-clear-button,.opening-stock-cancel-button { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:0 14px; border:1px solid #315fcb; border-radius:5px; color:#fff; background:#315fcb; font-size:12px; font-weight:650; cursor:pointer; }
+.opening-stock-table-card { padding-bottom:13px; }
+.opening-stock-table-scroll { width:100%; overflow-x:auto; border:1px solid #e1e5eb; border-radius:5px; }
+.opening-stock-table-scroll table { width:100%; min-width:940px; border-collapse:collapse; text-align:left; }
+.opening-stock-table-scroll th { padding:11px 9px; border-bottom:1px solid #dfe4eb; color:#475467; background:#f6f7f9; font-size:11px; font-weight:700; white-space:nowrap; }
+.opening-stock-table-scroll td { padding:12px 9px; border-top:1px solid #edf0f3; color:#344054; font-size:12px; }
+.opening-stock-empty-row td { height:64px; color:#667085; text-align:center; }
+.opening-stock-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.opening-stock-metric { display:flex; flex-direction:column; gap:7px; min-width:0; padding:10px 0; border-bottom:1px solid #edf0f3; }
+.opening-stock-metric span { color:#667085; font-size:11px; }
+.opening-stock-metric strong { color:#263247; font-size:14px; font-variant-numeric:tabular-nums; }
+.opening-stock-total-value strong { color:#1f4f9b; font-size:18px; }
+.opening-stock-save-panel { display:flex; justify-content:flex-end; gap:8px; }
+.opening-stock-clear-button,.opening-stock-cancel-button { border-color:#cfd6e0; color:#475467; background:#fff; }
+.opening-stock-transactions-placeholder h2 { margin:0 0 6px; color:#263247; font-size:14px; }
+.opening-stock-transactions-placeholder p { margin:0; color:#667085; font-size:12px; }
+@media(max-width:1200px) { .opening-stock-header-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .opening-stock-line-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:700px) {
+  .opening-stock-content { padding:22px 14px 18px; }
+  .opening-stock-heading { align-items:flex-start; flex-direction:column; }
+  .opening-stock-tabs { gap:3px; padding:5px; }
+  .opening-stock-tabs label { flex:1 1 50%; min-width:0; min-height:42px; padding:0 8px; font-size:12px; }
+  .opening-stock-header-grid,.opening-stock-line-grid,.opening-stock-summary-grid { grid-template-columns:1fr; }
+  .opening-stock-card { padding:14px; }
+  .opening-stock-save-panel { flex-wrap:wrap; }
+  .opening-stock-save-panel button { flex:1 1 30%; }
+}
+@media(orientation:portrait) and (min-width:701px) {
+  .opening-stock-header-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .opening-stock-line-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(prefers-reduced-motion:reduce) { .opening-stock-content * { scroll-behavior:auto!important; transition:none!important; } }
