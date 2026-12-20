@@ -32,6 +32,16 @@
     <aside class="schema-browser-pane">
       <div class="schema-pane-heading"><span id="schemaLeftHeading">TABLES</span><span id="schemaLeftCount" class="schema-count">0</span></div>
       <div id="schemaObjectList" class="schema-object-list"><div class="schema-empty">Loading database structure...</div></div>
+      <section id="schemaExportPanel" class="schema-export-panel" hidden aria-label="Export IndexedDB records">
+        <div class="schema-export-heading"><strong>Export Records</strong><span id="schemaExportSelectedCount">0 selected</span></div>
+        <div class="schema-export-actions">
+          <button id="schemaExportSelectAll" type="button">Select All</button>
+          <button id="schemaExportClear" type="button">Clear</button>
+        </div>
+        <div id="schemaExportStores" class="schema-export-stores"></div>
+        <button id="schemaExportButton" class="schema-export-button" type="button" disabled>Export Selected</button>
+        <p id="schemaExportStatus" class="schema-export-status" role="status" aria-live="polite">Select one or more stores to export their records.</p>
+      </section>
     </aside>
     <section class="schema-detail-pane">
       <div class="schema-detail-heading">
