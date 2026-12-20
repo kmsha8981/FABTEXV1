@@ -167,14 +167,26 @@
 
   function buildSql(store) {
     const fields = new Map(store.fields);
-    if (typeof store.keyPath === "string" && !fields.has(store.keyPath)) fields.set(store.keyPath, "Unknown");
-    if (Array.isArray(store.keyPath)) store.keyPath.forEach(key => { if (!fields.has(key)) fields.set(key, "Unknown"); });
-    const columns = [...fields.entries()].map(([name, type]) => {
-      const primary = name === store.keyPath ? " PRIMARY KEY" : "";
-      return "  " + escapeSqlIdentifier(name) + " " + sqlType(type) + primary;
-    });
+    const keyPaths = Array.isArray(store.keyPath) ? store.keyPath : (typeof store.keyPath === "string" ? [store.keyPath] : []);
+    keyPaths.forEach(key => { if (!fields.has(key)) fields.set(key, "Unknown"); });
+    const columns = [...fields.entries()].map(([name, type]) =>
+      "  " + escapeSqlIdentifier(name) + " " + sqlType(type)
+    );
     if (!columns.length) columns.push("  /* No record fields observed in the inspected sample */");
-    return "CREATE TABLE " + escapeSqlIdentifier(store.name) + " (\n" + columns.join(",\n") + "\n);";
+    if (keyPaths.length) columns.push("  PRIMARY KEY (" + keyPaths.map(escapeSqlIdentifier).join(", ") + ")");
+    else if (store.autoIncrement) columns.push("  /* IndexedDB auto-increment key; no SQL field is declared */");
+    const statements = ["CREATE TABLE " + escapeSqlIdentifier(store.name) + " (\\n" + columns.join(",\\n") + "\\n);"];
+    store.indexes.forEach(index => {
+      const paths = Array.isArray(index.keyPath) ? index.keyPath : [index.keyPath];
+      if (index.multiEntry || !paths.every(path => typeof path === "string")) {
+        statements.push("-- Index " + index.name + " requires IndexedDB-specific multiEntry/key-path behavior; not mapped to SQL.");
+        return;
+      }
+      statements.push("CREATE " + (index.unique ? "UNIQUE " : "") + "INDEX " + escapeSqlIdentifier(index.name) +
+        " ON " + escapeSqlIdentifier(store.name) + " (" + paths.map(escapeSqlIdentifier).join(", ") + ");");
+    });
+    statements.push("-- Types are inferred from field metadata; unknown types are explicitly marked.");
+    return statements.join("\\n");
   }
 
   function buildFirebaseShape(store) {
