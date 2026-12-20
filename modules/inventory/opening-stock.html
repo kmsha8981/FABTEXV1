@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory Management | Opening Stock</title>
+  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/opening-stock.css">
+</head>
+<body>
+  <main class="content opening-stock-content">
+    <div class="opening-stock-heading">
+      <div>
+        <p class="eyebrow">OPERATIONS / INVENTORY MANAGEMENT</p>
+        <h1>Opening Stock</h1>
+        <p class="page-description">Record the initial stock quantities and their purchase value.</p>
+      </div>
+      <div class="entry-status"><span class="status-dot"></span> Workspace</div>
+    </div>
+
+    <div class="opening-stock-tabs" role="tablist" aria-label="Opening Stock">
+      <input type="radio" name="opening-stock-view" id="opening-stock-entry-tab" checked>
+      <label for="opening-stock-entry-tab" role="tab" aria-controls="opening-stock-entry-panel">Opening Stock Entry</label>
+      <input type="radio" name="opening-stock-view" id="opening-stock-transactions-tab">
+      <label for="opening-stock-transactions-tab" role="tab" aria-controls="opening-stock-transactions-panel">Opening Stock Transactions</label>
+    </div>
+
+    <section class="opening-stock-tab-panel opening-stock-entry-panel" id="opening-stock-entry-panel" role="tabpanel" aria-labelledby="opening-stock-entry-tab">
+      <div class="opening-stock-layout">
+        <section class="opening-stock-card opening-stock-header-card" aria-label="Opening Stock Header">
+          <div class="opening-stock-header-grid">
+            <label for="opening-stock-number">Opening Stock No.
+              <input id="opening-stock-number" type="text" placeholder="Auto-generated" readonly aria-readonly="true">
+            </label>
+            <label for="opening-stock-date">Opening Stock Date
+              <input id="opening-stock-date" type="date">
+            </label>
+            <label for="opening-stock-reference">Reference No.
+              <input id="opening-stock-reference" type="text" placeholder="Enter reference number">
+            </label>
+            <label for="opening-stock-remarks">Remarks
+              <input id="opening-stock-remarks" type="text" placeholder="Enter remarks">
+            </label>
+          </div>
+        </section>
+
+        <section class="opening-stock-card" aria-label="Opening Stock Item Entry">
+          <div class="opening-stock-line-grid">
+            <label for="opening-stock-product">Product
+              <select id="opening-stock-product"><option value="">Select product</option></select>
+            </label>
+            <label for="opening-stock-category">Category
+              <select id="opening-stock-category"><option value="">Select category</option></select>
+            </label>
+            <label for="opening-stock-generic-code">Generic Code
+              <input id="opening-stock-generic-code" type="text" placeholder="Auto-generated" readonly aria-readonly="true">
+            </label>
+            <label for="opening-stock-quantity">Quantity
+              <input id="opening-stock-quantity" type="number" min="0" step="any" placeholder="0.000">
+            </label>
+            <label for="opening-stock-unit">Unit
+              <select id="opening-stock-unit"><option value="">Select unit</option></select>
+            </label>
+            <label for="opening-stock-rate">Purchase Rate
+              <input id="opening-stock-rate" type="number" min="0" step="0.01" placeholder="0.00">
+            </label>
+            <label for="opening-stock-amount">Item Amount
+              <input id="opening-stock-amount" type="text" placeholder="0.00" readonly aria-readonly="true">
+            </label>
+            <div class="opening-stock-line-action"><button type="button" class="opening-stock-small-primary">＋ Add Item</button></div>
+          </div>
+        </section>
+
+        <section class="opening-stock-card opening-stock-table-card" aria-label="Opening Stock Items">
+          <div class="opening-stock-table-scroll">
+            <table>
+              <thead><tr><th>No.</th><th>Product</th><th>Category</th><th>Generic Code</th><th>Quantity</th><th>Unit</th><th>Purchase Rate</th><th>Item Amount</th><th>Action</th></tr></thead>
+              <tbody><tr class="opening-stock-empty-row"><td colspan="9">No items added. Enter an opening stock line and use Add Item.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="opening-stock-card opening-stock-summary-card" aria-label="Opening Stock Summary">
+          <div class="opening-stock-summary-grid">
+            <div class="opening-stock-metric"><span>Total Items</span><strong>0</strong></div>
+            <div class="opening-stock-metric"><span>Total Quantity</span><strong>0.000</strong></div>
+            <div class="opening-stock-metric opening-stock-total-value"><span>Total Stock Value</span><strong>₹ 0.00</strong></div>
+          </div>
+        </section>
+
+        <div class="opening-stock-save-panel">
+          <button type="button" class="opening-stock-cancel-button">Cancel</button>
+          <button type="button" class="opening-stock-clear-button">Clear</button>
+          <button type="button" class="opening-stock-save-button">Save</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="opening-stock-tab-panel opening-stock-transactions-panel" id="opening-stock-transactions-panel" role="tabpanel" aria-labelledby="opening-stock-transactions-tab">
+      <section class="opening-stock-card opening-stock-transactions-placeholder">
+        <h2>Opening Stock Transactions</h2>
+        <p>Opening Stock transaction records will be displayed in this section.</p>
+      </section>
+    </section>
+
+    <footer class="content-footer">FABTEX ERP <span>•</span> Inventory Management</footer>
+  </main>
+</body>
+</html>
