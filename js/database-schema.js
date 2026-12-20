@@ -15,7 +15,9 @@
     search: $("#schemaSearch"), refresh: $("#schemaRefresh"),
     recordsSection: $("#schemaRecordsSection"), recordsSummary: $("#schemaRecordsSummary"),
     recordsTable: $("#schemaRecordsTable"), recordsPageInfo: $("#schemaRecordsPageInfo"),
-    recordsPrev: $("#schemaRecordsPrev"), recordsNext: $("#schemaRecordsNext")
+    recordsPrev: $("#schemaRecordsPrev"), recordsNext: $("#schemaRecordsNext"),
+    exportPanel: $("#schemaExportPanel"), exportStores: $("#schemaExportStores"), exportCount: $("#schemaExportSelectedCount"),
+    exportButton: $("#schemaExportButton"), exportStatus: $("#schemaExportStatus"), exportAll: $("#schemaExportSelectAll"), exportClear: $("#schemaExportClear")
   };
   let report = null;
   let activeView = "index";
@@ -272,6 +274,130 @@
       el.recordsTable.replaceChildren(make("div", "schema-empty", error.message || "Unable to read records."));
     }
   }
+  const exportSelection = new Set();
+  function selectedExportStores() {
+    return report ? report.stores.filter(store => exportSelection.has(store.name)) : [];
+  }
+  function renderExportStores() {
+    if (!el.exportStores) return;
+    el.exportStores.replaceChildren();
+    (report?.stores || []).forEach(store => {
+      const label = make("label", "schema-export-store");
+      const checkbox = make("input");
+      checkbox.type = "checkbox"; checkbox.checked = exportSelection.has(store.name);
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) exportSelection.add(store.name); else exportSelection.delete(store.name);
+        updateExportState();
+      });
+      label.appendChild(checkbox); label.appendChild(make("span", "", store.name));
+      el.exportStores.appendChild(label);
+    });
+    updateExportState();
+  }
+  function updateExportState() {
+    const count = selectedExportStores().length;
+    el.exportCount.textContent = count + (count === 1 ? " selected" : " selected");
+    el.exportButton.disabled = count === 0;
+  }
+  function csvCell(value) {
+    let textValue = value === undefined ? "" : value === null ? "null" :
+      value instanceof Date ? value.toISOString() :
+      typeof value === "object" ? JSON.stringify(value) : String(value);
+    if (/^[=+@\\-\\t\\r]/.test(textValue)) textValue = "'" + textValue;
+    return '"' + textValue.replace(/"/g, '""') + '"';
+  }
+  function recordsToCsv(store, records) {
+    const headers = store.fields.map(([field]) => field);
+    if (!headers.length) return "\uFEFF";
+    const rows = [headers.map(csvCell).join(",")];
+    records.forEach(record => rows.push(headers.map(field => csvCell(record && typeof record === "object" ? record[field] : undefined)).join(",")));
+    return "\uFEFF" + rows.join("\r\n");
+  }
+  function readAllRecords(storeName) {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("FABTEX_DB");
+      let settled = false;
+      request.onupgradeneeded = () => {
+        try { request.transaction.abort(); } catch (_) {}
+        if (!settled) { settled = true; reject(new Error("Database upgrade detected; export stopped safely.")); }
+      };
+      request.onerror = () => { if (!settled) { settled = true; reject(request.error || new Error("Unable to open database.")); } };
+      request.onsuccess = () => {
+        const db = request.result;
+        if (settled) { db.close(); return; }
+        settled = true;
+        if (!db.objectStoreNames.contains(storeName)) { db.close(); reject(new Error("Store no longer exists: " + storeName)); return; }
+        try {
+          const tx = db.transaction(storeName, "readonly"), rows = [];
+          const cursor = tx.objectStore(storeName).openCursor();
+          cursor.onsuccess = () => { const item = cursor.result; if (item) { rows.push(item.value); item.continue(); } };
+          cursor.onerror = () => { try { tx.abort(); } catch (_) {} };
+          tx.oncomplete = () => { db.close(); resolve(rows); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || new Error("Read failed: " + storeName)); };
+        } catch (error) { db.close(); reject(error); }
+      };
+    });
+  }
+  function crc32(bytes) {
+    let crc = -1;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+    }
+    return (crc ^ -1) >>> 0;
+  }
+  function makeZip(files) {
+    const encoder = new TextEncoder(), local = [], central = [];
+    let offset = 0;
+    const stamp = new Date(), dosTime = (stamp.getHours() << 11) | (stamp.getMinutes() << 5) | Math.floor(stamp.getSeconds() / 2);
+    const dosDate = ((Math.max(1980, stamp.getFullYear()) - 1980) << 9) | ((stamp.getMonth() + 1) << 5) | stamp.getDate();
+    const u16 = (view, at, value) => view.setUint16(at, value, true);
+    const u32 = (view, at, value) => view.setUint32(at, value, true);
+    files.forEach(file => {
+      const name = encoder.encode(file.name), data = encoder.encode(file.content), crc = crc32(data);
+      const header = new Uint8Array(30 + name.length), hv = new DataView(header.buffer);
+      u32(hv,0,0x04034b50); u16(hv,4,20); u16(hv,6,0x0800); u16(hv,8,0);
+      u16(hv,10,dosTime); u16(hv,12,dosDate); u32(hv,14,crc); u32(hv,18,data.length); u32(hv,22,data.length);
+      u16(hv,26,name.length); u16(hv,28,0); header.set(name,30);
+      local.push(header,data);
+      const entry = new Uint8Array(46 + name.length), ev = new DataView(entry.buffer);
+      u32(ev,0,0x02014b50); u16(ev,4,20); u16(ev,6,20); u16(ev,8,0x0800); u16(ev,10,0);
+      u16(ev,12,dosTime); u16(ev,14,dosDate); u32(ev,16,crc); u32(ev,20,data.length); u32(ev,24,data.length);
+      u16(ev,28,name.length); u16(ev,30,0); u16(ev,32,0); u16(ev,34,0); u16(ev,36,0); u32(ev,38,0); u32(ev,42,offset);
+      entry.set(name,46); central.push(entry); offset += header.length + data.length;
+    });
+    const centralSize = central.reduce((sum,item)=>sum+item.length,0);
+    const end = new Uint8Array(22), view = new DataView(end.buffer);
+    u32(view,0,0x06054b50); u16(view,4,0); u16(view,6,0); u16(view,8,files.length); u16(view,10,files.length);
+    u32(view,12,centralSize); u32(view,16,offset); u16(view,20,0);
+    return new Blob([...local,...central,end],{type:"application/zip"});
+  }
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function exportSelected() {
+    const stores = selectedExportStores();
+    if (!stores.length) return;
+    el.exportButton.disabled = true;
+    el.exportStatus.textContent = "Reading selected stores using read-only transactions...";
+    try {
+      const files = [];
+      for (const store of stores) {
+        const records = await readAllRecords(store.name);
+        files.push({ name: store.name.replace(/[^a-z0-9._-]+/gi, "_") + ".csv", content: recordsToCsv(store, records) });
+      }
+      if (files.length === 1) {
+        downloadBlob(new Blob([files[0].content], {type:"text/csv;charset=utf-8"}), files[0].name);
+      } else {
+        downloadBlob(makeZip(files), "FABTEX_IndexDB_Export.zip");
+      }
+      el.exportStatus.textContent = "Export prepared: " + files.length + " store(s). Database data was not modified.";
+    } catch (error) {
+      el.exportStatus.textContent = error.message || "Export failed. No database changes were made.";
+    } finally { updateExportState(); }
+  }
   function renderFirebase(store) {
     const layout = make("div", "schema-firebase-layout");
     const documentPane = make("section", "schema-firebase-document");
@@ -304,6 +430,7 @@
     const matches = report.stores.filter(store => store.name.toLowerCase().includes(query) ||
       store.fields.some(([field, type]) => (field + " " + type).toLowerCase().includes(query)));
     if (!matches.some(store => store.name === selectedStore)) selectedStore = (matches[0] || {}).name || "";
+    el.exportPanel.hidden = activeView !== "index";
     el.leftHeading.textContent = activeView === "firebase" ? "COLLECTIONS" : "TABLES";
     el.leftCount.textContent = String(matches.length);
     el.list.replaceChildren();
@@ -365,6 +492,7 @@
       el.stores.textContent = String(report.stores.length);
       el.indexes.textContent = String(report.indexCount);
       if (!selectedStore || !report.stores.some(store => store.name === selectedStore)) selectedStore = report.stores[0]?.name || "";
+      exportSelection.clear(); renderExportStores();
       status("Schema inspection completed. Only structure metadata, field names and inferred types are shown.", "success");
       render();
     } catch (error) {
@@ -389,6 +517,7 @@
     });
   });
   el.search.addEventListener("input", render);
+  el.exportAll.addEventListener("click", () => { (report?.stores || []).forEach(store => exportSelection.add(store.name)); renderExportStores(); });\n  el.exportClear.addEventListener("click", () => { exportSelection.clear(); renderExportStores(); });\n  el.exportButton.addEventListener("click", exportSelected);
   el.refresh.addEventListener("click", refresh);
   el.recordsPrev.addEventListener("click", () => { if (recordPage > 0) { recordPage--; const store = selected(); if (store) renderRecords(store); } });
   el.recordsNext.addEventListener("click", () => { recordPage++; const store = selected(); if (store) renderRecords(store); });
