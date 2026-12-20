@@ -14,7 +14,7 @@
 .opening-stock-tabs:has(#opening-stock-entry-tab:checked) ~ .opening-stock-transactions-panel { display:none; }
 .opening-stock-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; }
 .opening-stock-card { min-width:0; padding:13px 14px; border:1px solid #e1e5eb; border-radius:7px; background:#fff; }
-.opening-stock-header-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:end; gap:12px; }
+.opening-stock-header-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:12px; }
 .opening-stock-line-grid { display:grid; grid-template-columns:2fr 1.1fr 1.2fr 1fr .85fr 1fr 1fr auto; align-items:end; gap:9px; }
 .opening-stock-card label { display:flex; flex-direction:column; gap:6px; min-width:0; color:#475467; font-size:12px; font-weight:600; }
 .opening-stock-card input,.opening-stock-card select { width:100%; min-width:0; height:42px; padding:0 11px; border:1px solid #cfd6e0; border-radius:5px; outline:none; color:var(--ink); background:#fff; font:500 13px/1.2 inherit; }
