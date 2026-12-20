@@ -14,3 +14,5 @@
 .sp-ledger-summary-card strong{color:#263247;font-size:clamp(16px,2vw,22px);font-weight:700;overflow-wrap:anywhere}
 @media(max-width:900px){.sp-ledger-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-ledger-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.sp-ledger-controls,.sp-ledger-summary{grid-template-columns:1fr}}
+
+.sp-balance-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}.sp-balance-card{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e1e5eb;border-radius:5px;background:#f8f9fb}.sp-balance-card span{color:#667085;font-size:12px;font-weight:600}.sp-balance-card strong{color:#263247;font-size:clamp(16px,2vw,22px)}.sp-balance-card small{color:#667085;font-size:11px;font-weight:700}.sp-balance-card .is-payable{color:#16803c}.sp-balance-card .is-receivable{color:#c62828}@media(max-width:900px){.sp-balance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.sp-balance-summary{grid-template-columns:1fr}}
