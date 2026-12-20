@@ -578,7 +578,16 @@
     if (state.dirty && !confirmAction("Discard the unsaved changes and edit this transaction?")) return;
     resetForm(false);
     state.editingTransaction = tx.id;
-    set("PO Number",tx.poNumber); set("Purchase Date",tx.purchaseDate); set("Supplier Name",tx.supplierName);
+    set("PO Number",tx.poNumber); set("Purchase Date",tx.purchaseDate);
+    const supplierSelect = field("Supplier Name");
+    if (supplierSelect && tx.supplierName && ![...supplierSelect.options].some(option => option.value === tx.supplierName)) {
+      const historicalSupplier = new Option(tx.supplierName + " (Existing value)", tx.supplierName);
+      historicalSupplier.dataset.supplierId = String(tx.supplierId || "");
+      historicalSupplier.dataset.historical = "true";
+      supplierSelect.add(historicalSupplier);
+    }
+    set("Supplier Name",tx.supplierName);
+    if (supplierSelect?.selectedOptions?.[0] && tx.supplierId) supplierSelect.selectedOptions[0].dataset.supplierId = String(tx.supplierId);
     set("Supplier Invoice No.",tx.invoice); set("Supplier Invoice Date",tx.invoiceDate);
     set("Bill Discount",tx.discount); set("Payment Mode",tx.paymentMode); set("Paid Amount",tx.paid);
     previousPaymentMode = tx.paymentMode || "";
