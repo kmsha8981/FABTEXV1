@@ -460,6 +460,7 @@
             genericCode: code,
             availableQuantity: Math.max(0, nextAvailable),
             purchaseContributions: contributions,
+            openingStockContributions: current.openingStockContributions || {},
             updatedAt: new Date().toISOString()
           });
         });
