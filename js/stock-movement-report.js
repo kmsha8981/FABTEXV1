@@ -235,6 +235,7 @@
       barcode.group.saleQty += totalSales;
       sales.forEach(item => {
         barcode.group.movements.push(item.movement);
+        if (item.movement.date === "—") addException(barcode.group, "Missing required Sales Date.", item.movement);
         if (item.genericCode && item.genericCode !== barcode.group.genericCode) {
           addException(barcode.group, "Sales Generic Code differs from the matched Barcode Record Generic Code.", item.movement);
         }
@@ -247,8 +248,10 @@
       }
     });
 
+    const balanceCodes = new Set();
     data.generic_code_balances.forEach(record => {
       const code = String(record.genericCode || "").trim();
+      if (code) balanceCodes.add(code);
       const group = groupFor(code);
       const qty = quantity(record.availableQuantity);
       if (!group) { addException(null, "Generic Code balance has no Generic Code."); return; }
@@ -257,6 +260,9 @@
     });
 
     groups.forEach(group => {
+      if (!balanceCodes.has(group.genericCode)) {
+        addException(group, "No persisted Generic Code balance record was found.");
+      }
       group.difference = group.purchaseQty + group.openingQty - group.saleQty
         - group.activeRemainingQty - group.inactiveRemainingQty - group.unallocatedQty;
       if (Math.abs(group.difference) < 0.0000001) group.difference = 0;
@@ -309,7 +315,13 @@
     const pill = $(".status-pill");
     pill.textContent = rows.length ? status : "No records";
     pill.className = "status-pill " + (exceptionCount ? "status-exception" : mismatchCount ? "status-mismatch" : "status-balanced");
-    $(".result-count").textContent = rows.length + (rows.length === 1 ? " record" : " records");
+    const activeFilters = [];
+    const genericFilter = $("#filter-generic-code").value.trim();
+    if (genericFilter) activeFilters.push("Generic Code: " + genericFilter);
+    if ($("#filter-from-date").value || $("#filter-to-date").value) activeFilters.push("Date range");
+    if ($("#filter-barcode-status").value !== "All") activeFilters.push("Barcode: " + $("#filter-barcode-status").value);
+    $(".result-count").textContent = rows.length + (rows.length === 1 ? " record" : " records")
+      + (activeFilters.length ? " · Filters: " + activeFilters.join(", ") : " · All Generic Codes");
   }
 
   function renderTable(rows) {
