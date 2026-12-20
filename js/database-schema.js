@@ -12,11 +12,17 @@
     selectedName: $("#schemaSelectedName"), selectedDescription: $("#schemaSelectedDescription"),
     detail: $("#schemaDetailContent"), tag: $("#schemaViewTag"), preview: $("#schemaStructurePreview"),
     previewHeading: $("#schemaPreviewHeading"), previewDescription: $("#schemaPreviewDescription"),
-    search: $("#schemaSearch"), refresh: $("#schemaRefresh")
+    search: $("#schemaSearch"), refresh: $("#schemaRefresh"),
+    recordsSection: $("#schemaRecordsSection"), recordsSummary: $("#schemaRecordsSummary"),
+    recordsTable: $("#schemaRecordsTable"), recordsPageInfo: $("#schemaRecordsPageInfo"),
+    recordsPrev: $("#schemaRecordsPrev"), recordsNext: $("#schemaRecordsNext")
   };
   let report = null;
   let activeView = "index";
   let selectedStore = "";
+  let recordPage = 0;
+  const recordPageSize = 50;
+  let recordRenderToken = 0;
 
   function status(message, kind = "") {
     el.status.textContent = message;
@@ -48,7 +54,7 @@
       let inspected = 0;
       request.onsuccess = () => {
         const cursor = request.result;
-        if (!cursor || inspected >= 100) return;
+        if (!cursor) return;
         inspected++;
         const value = cursor.value;
         if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -159,29 +165,112 @@
     return node;
   }
   function renderFieldTable(store, includeIndex) {
-    const table = make("table", "schema-fields-table");
+    const table = make("table", "schema-fields-table schema-field-matrix");
     const head = make("thead");
-    const header = make("tr");
-    ["Field Name", "Data Type", "Key / Constraint", ...(includeIndex ? ["Index"] : [])].forEach(label => header.appendChild(make("th", "", label)));
-    head.appendChild(header); table.appendChild(head);
-    const body = make("tbody");
-    store.fields.forEach(([field, type]) => {
-      const row = make("tr");
-      row.appendChild(make("td", "", field));
-      const typeCell = make("td");
-      typeCell.appendChild(make("span", "schema-type", type));
-      row.appendChild(typeCell);
-      const isPrimary = (Array.isArray(store.keyPath) ? store.keyPath : [store.keyPath]).includes(field);
-      row.appendChild(make("td", isPrimary ? "schema-key" : "", isPrimary ? "PRIMARY KEY" : "—"));
-      if (includeIndex) row.appendChild(make("td", "", indexForField(store, field) || "—"));
-      body.appendChild(row);
-    });
-    if (!store.fields.length) {
-      const row = make("tr"); const cell = make("td", "schema-empty", "No field metadata available.");
-      cell.colSpan = includeIndex ? 4 : 3; row.appendChild(cell); body.appendChild(row);
-    }
-    table.appendChild(body);
+    const names = make("tr");
+    names.appendChild(make("th", "schema-meta-label", "Field Name"));
+    store.fields.forEach(([field]) => names.appendChild(make("th", "", field)));
+    head.appendChild(names);
+    [["Data Type", field => store.fields.find(item => item[0] === field)?.[1] || "—"],
+     ["Key / Constraint", field => {
+       const paths = Array.isArray(store.keyPath) ? store.keyPath : [store.keyPath];
+       return paths.includes(field) ? "PRIMARY KEY" : "—";
+     }],
+     ["Index", field => indexForField(store, field) || "—"]].forEach(([label, getValue]) => {
+       const row = make("tr");
+       row.appendChild(make("th", "schema-meta-label", label));
+       store.fields.forEach(([field]) => row.appendChild(make("td", "", getValue(field))));
+       head.appendChild(row);
+     });
+    table.appendChild(head);
     return table;
+  }
+  function displayValue(value) {
+    if (value === undefined) return "—";
+    if (value === null) return "null";
+    if (value instanceof Date) return value.toISOString();
+    if (typeof value === "object") {
+      try { return JSON.stringify(value); } catch (_) { return "[Complex value]"; }
+    }
+    return String(value);
+  }
+  function readRecordPage(storeName, offset, limit) {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("FABTEX_DB");
+      let finished = false;
+      request.onupgradeneeded = () => {
+        try { request.transaction.abort(); } catch (_) {}
+        if (!finished) { finished = true; reject(new Error("Database upgrade was detected; read-only inspection was aborted.")); }
+      };
+      request.onerror = () => {
+        if (!finished) { finished = true; reject(request.error || new Error("Unable to open existing database.")); }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        if (finished) { db.close(); return; }
+        finished = true;
+        if (!db.objectStoreNames.contains(storeName)) { db.close(); reject(new Error("Selected object store is no longer available.")); return; }
+        try {
+          const tx = db.transaction(storeName, "readonly");
+          const objectStore = tx.objectStore(storeName);
+          const countRequest = objectStore.count();
+          const rows = [];
+          let skipped = 0;
+          const cursorRequest = objectStore.openCursor();
+          cursorRequest.onsuccess = () => {
+            const cursor = cursorRequest.result;
+            if (!cursor || rows.length >= limit) return;
+            if (skipped < offset) { skipped++; cursor.continue(); return; }
+            rows.push(cursor.value);
+            cursor.continue();
+          };
+          cursorRequest.onerror = () => { try { tx.abort(); } catch (_) {} };
+          tx.oncomplete = () => { db.close(); resolve({ rows, total: countRequest.result }); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || new Error("Record read failed.")); };
+        } catch (error) { db.close(); reject(error); }
+      };
+    });
+  }
+  async function renderRecords(store) {
+    if (activeView !== "index") { el.recordsSection.hidden = true; return; }
+    el.recordsSection.hidden = false;
+    const token = ++recordRenderToken;
+    el.recordsTable.replaceChildren(make("div", "schema-empty", "Loading existing records..."));
+    try {
+      const result = await readRecordPage(store.name, recordPage * recordPageSize, recordPageSize);
+      if (token !== recordRenderToken || selectedStore !== store.name || activeView !== "index") return;
+      const totalPages = Math.max(1, Math.ceil(result.total / recordPageSize));
+      if (recordPage >= totalPages) recordPage = totalPages - 1;
+      el.recordsSummary.textContent = result.total + " records • Showing " +
+        (result.total ? recordPage * recordPageSize + 1 : 0) + "–" +
+        Math.min((recordPage + 1) * recordPageSize, result.total) + " of " + result.total;
+      el.recordsPageInfo.textContent = "Page " + (recordPage + 1) + " of " + totalPages;
+      el.recordsPrev.disabled = recordPage <= 0;
+      el.recordsNext.disabled = recordPage >= totalPages - 1;
+      const table = make("table", "schema-records-table");
+      const head = make("thead");
+      const header = make("tr");
+      header.appendChild(make("th", "", "#"));
+      store.fields.forEach(([field]) => header.appendChild(make("th", "", field)));
+      head.appendChild(header); table.appendChild(head);
+      const body = make("tbody");
+      result.rows.forEach((record, index) => {
+        const row = make("tr");
+        row.appendChild(make("td", "", recordPage * recordPageSize + index + 1));
+        store.fields.forEach(([field]) => row.appendChild(make("td", "schema-record-value", displayValue(record && typeof record === "object" ? record[field] : undefined))));
+        body.appendChild(row);
+      });
+      if (!result.rows.length) {
+        const row = make("tr"); row.appendChild(make("td", "schema-empty", "No records in this object store.") );
+        row.firstChild.colSpan = Math.max(1, store.fields.length + 1); body.appendChild(row);
+      }
+      table.appendChild(body);
+      el.recordsTable.replaceChildren(table);
+    } catch (error) {
+      if (token !== recordRenderToken) return;
+      el.recordsSummary.textContent = "Record inspection unavailable";
+      el.recordsTable.replaceChildren(make("div", "schema-empty", error.message || "Unable to read records."));
+    }
   }
   function renderFirebase(store) {
     const layout = make("div", "schema-firebase-layout");
@@ -224,7 +313,7 @@
       button.appendChild(make("span", "schema-object-icon", activeView === "firebase" ? "▱" : "▦"));
       button.appendChild(make("span", "schema-object-name", store.name));
       button.setAttribute("aria-pressed", String(store.name === selectedStore));
-      button.addEventListener("click", () => { selectedStore = store.name; render(); });
+      button.addEventListener("click", () => { selectedStore = store.name; recordPage = 0; render(); });
       el.list.appendChild(button);
     });
     const store = selected();
@@ -233,6 +322,7 @@
       el.selectedName.textContent = "No matching table";
       el.selectedDescription.textContent = "Change the search text to view available schema items.";
       el.detail.appendChild(make("div", "schema-empty", "No matching schema items."));
+      el.recordsSection.hidden = true;
       el.preview.textContent = "No matching schema items.";
       return;
     }
@@ -263,6 +353,7 @@
         recordFields: Object.fromEntries(store.fields), recordsInspectedForFieldTypes: store.inspected
       }, null, 2);
     }
+    renderRecords(store);
   }
   async function refresh() {
     status("Inspecting existing FABTEX_DB metadata using read-only transactions...");
@@ -299,5 +390,7 @@
   });
   el.search.addEventListener("input", render);
   el.refresh.addEventListener("click", refresh);
+  el.recordsPrev.addEventListener("click", () => { if (recordPage > 0) { recordPage--; const store = selected(); if (store) renderRecords(store); } });
+  el.recordsNext.addEventListener("click", () => { recordPage++; const store = selected(); if (store) renderRecords(store); });
   refresh();
 })();
