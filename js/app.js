@@ -193,6 +193,15 @@
         stylesheet.dataset.moduleStyle = "supplier-payment";
         document.head.appendChild(stylesheet);
       }
+      const paymentScript = document.createElement("script");
+      paymentScript.src = "js/supplier-payment.js?load=" + Date.now();
+      paymentScript.onerror = () => {
+        const notice = document.createElement("p");
+        notice.className = "sp-feedback is-error";
+        notice.textContent = "Supplier Payment functionality could not be loaded. Refresh and try again.";
+        content.prepend(notice);
+      };
+      document.body.appendChild(paymentScript);
       section.textContent = "Supplier Payments";
       navRoot.querySelectorAll(".nav-item").forEach(item => {
         const active = item.dataset.label === "Supplier Payments";

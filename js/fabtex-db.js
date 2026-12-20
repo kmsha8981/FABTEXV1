@@ -2,7 +2,7 @@
   "use strict";
 
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 4;
+  const DB_VERSION = 5;
   const LEGACY_PRODUCT_DB = "FABTEX_PRODUCT_MASTER_DB";
   let openPromise = null;
   let legacyCleanupPromise = null;
@@ -38,6 +38,13 @@
     ["purchase_transactions", { keyPath: "id" }, [
       ["poNumber", "poNumber", { unique: false }],
       ["purchaseDate", "purchaseDate", { unique: false }]
+    ]],
+    ["supplier_payments", { keyPath: "id" }, [
+      ["paymentNo", "paymentNo", { unique: true }],
+      ["supplierId", "supplierId", { unique: false }],
+      ["paymentDate", "paymentDate", { unique: false }],
+      ["status", "status", { unique: false }],
+      ["entryType", "entryType", { unique: false }]
     ]],
     ["generic_code_balances", { keyPath: "genericCode" }, [
       ["availableQuantity", "availableQuantity", { unique: false }]
@@ -120,35 +127,38 @@
     return { name: db.name, version: db.version, stores };
   }
 
-  async function exportPreMigrationBackup(names) {
+  async function exportPreMigrationBackup(names, includeMainDatabase = false) {
     if (typeof indexedDB.databases !== "function") {
       throw new Error("Safe database listing is unavailable in this browser. Migration is stopped to protect existing data.");
     }
     const known = new Set(names);
     const snapshots = [];
-    for (const name of ["FABTEX_DB", "FABTEX_SALES_DB"]) {
+    for (const name of (includeMainDatabase ? ["FABTEX_DB", "FABTEX_SALES_DB"] : ["FABTEX_SALES_DB"])) {
       if (!known.has(name)) continue;
       const db = await openExistingDatabase(name, known);
       if (!db) continue;
       try { snapshots.push(await readDatabaseSnapshot(db)); }
       finally { db.close(); }
     }
-    if (!snapshots.some(item => item.name === "FABTEX_SALES_DB")) return;
+    if (!snapshots.length) return;
     const payload = {
       format: "FABTEX IndexedDB backup",
       exportedAt: new Date().toISOString(),
-      purpose: "Pre-migration backup before consolidating Sales into FABTEX_DB",
+      purpose: includeMainDatabase ? "Verified pre-upgrade backup before FAB-25 Supplier Payment schema upgrade" : "Pre-migration backup before consolidating Sales into FABTEX_DB",
       databases: snapshots
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     try {
-      if (!window.confirm("FABTEX must download a backup of FABTEX_DB and FABTEX_SALES_DB before consolidating Sales. Select OK to create the backup file.")) {
+      const backupPrompt = includeMainDatabase
+        ? "FABTEX must download a complete backup of the existing FABTEX_DB before the FAB-25 Supplier Payment database upgrade. Select OK to create the backup file."
+        : "FABTEX must download a backup of FABTEX_SALES_DB before consolidating Sales. Select OK to create the backup file.";
+      if (!window.confirm(backupPrompt)) {
         throw new Error("Database migration cancelled. Download and save the backup before continuing.");
       }
       const link = document.createElement("a");
       link.href = url;
-      link.download = "FABTEX-IndexedDB-backup-before-sales-migration-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+      link.download = (includeMainDatabase ? "FABTEX-IndexedDB-backup-before-FAB-25-supplier-payment-upgrade-" : "FABTEX-IndexedDB-backup-before-sales-migration-") + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -263,7 +273,9 @@
       }
       const databaseList = await indexedDB.databases();
       const existingNames = new Set(databaseList.map(item => item.name));
-      await exportPreMigrationBackup(existingNames);
+      const existingMain = databaseList.find(item => item.name === DB_NAME);
+      const needsSupplierPaymentUpgrade = Boolean(existingMain && Number(existingMain.version || 0) < DB_VERSION);
+      await exportPreMigrationBackup(existingNames, needsSupplierPaymentUpgrade);
       const db = await new Promise((resolve, reject) => {
       if (!("indexedDB" in window)) {
         reject(new Error("IndexedDB is not available in this browser."));
