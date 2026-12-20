@@ -318,7 +318,7 @@
     }
     return purchaseDb;
   };
-  const normalizeSupplierName = value => String(value || "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const normalizeSupplierName = value => String(value || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const loadActiveSuppliers = async () => {
     const select = field("Supplier Name");
     if (!select) return;
@@ -689,6 +689,7 @@
   saveButton.addEventListener("click", async () => {
     if (!validateHeader()) return;
     if (!confirmAction(state.editingTransaction ? "Save changes to this purchase transaction?" : "Save this purchase entry?")) return;
+    const isNew = !state.editingTransaction;
     const t = totals();
     const tx = {
       id: state.editingTransaction || "purchase-" + createLineId(),
@@ -706,8 +707,14 @@
       await persistPurchaseTransaction(tx);
       const index = state.transactions.findIndex(item => item.id === tx.id);
       if (index >= 0) state.transactions[index] = tx; else state.transactions.unshift(tx);
-      const po=field("PO Number"); if(po) po.value=tx.poNumber;
-      state.dirty=false; state.editingTransaction=null; renderTransactions();
+      if (isNew) {
+        resetForm(true);
+        await allocatePurchaseOrderNumber();
+      } else {
+        const po=field("PO Number"); if(po) po.value=tx.poNumber;
+        state.dirty=false; state.editingTransaction=null;
+      }
+      renderTransactions();
       notify("Purchase entry saved successfully and stored on this device.");
     } catch (error) {
       notify("Purchase entry was not saved: " + error.message, "error");
