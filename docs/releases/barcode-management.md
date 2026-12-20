@@ -1,5 +1,11 @@
 # Barcode Management
 
+## Current verified status
+
+- Barcode Management remains limited to Barcode Generation and Barcode Transaction. Printing is an action within Barcode Transaction, not a separate submodule.
+- The previously reported Generic Code dropdown/rendering issue was corrected; the Owner confirmed the screen was working after the fix. No currently confirmed open dropdown bug is recorded.
+- Temporary runtime diagnostics and the read-only Generic Code Check are not part of the active UI and must not be reintroduced without a newly reported and authorized issue.
+
 ## Fields
 
 ### Barcode Generation
@@ -57,6 +63,12 @@ The following fields are intentionally excluded from the current implementation:
 - Generic Code balance reconciliation rebuilds/reconciles balances from purchase quantities and saved barcode quantities using existing database stores.
 - Duplicate Barcode Reference/record ID insertion is rejected while multiple barcode records for the same Generic Code remain valid.
 - Uses the existing shared FABTEX_DB stores; the current barcode work does not require a new object store or schema version.
+
+## Scope boundaries
+
+- Barcode Type, Barcode Number as a user-entry field, Primary Barcode and Remarks remain excluded.
+- Barcode label content remains limited to Sales Price and the Code 128 barcode graphic; the barcode number is not printed as readable text.
+- No Barcode Scanning, separate Barcode Printing submodule, separate Barcode Dashboard or cloud synchronization is included.
 
 ## Pending
 
