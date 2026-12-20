@@ -46,9 +46,10 @@
     const amount = Number(value);
     return Number.isFinite(amount) ? "₹ " + amount.toFixed(2) : "—";
   } 
-  const DB_STORES = ["barcode_records", "generic_code_balances", "purchase_transactions", "sizes", "colors"];
+  const DB_STORES = ["barcode_records", "generic_code_balances", "purchase_transactions", "opening_stock_transactions", "sizes", "colors"];
   let db = null;
   let purchaseLines = [];
+  let openingStockLines = [];
   let balances = [];
   let activeSizes = [];
   let activeColours = [];
@@ -109,6 +110,19 @@
       };
     }
     return null;
+  }
+  function openingStockLineFor(code) {
+    for (const transaction of openingStockLines) {
+      if ((transaction.status || "Active") !== "Active") continue;
+      const line = (transaction.items || []).find(item => String(item.genericCode || "").trim() === String(code));
+      if (line) return { ...line, openingStockId: transaction.id, openingStockNo: transaction.openingStockNo, sourceType: "opening_stock" };
+    }
+    return null;
+  }
+  function sourceLineFor(code) {
+    const purchase = purchaseLineFor(code);
+    if (purchase) return { ...purchase, sourceType: "purchase" };
+    return openingStockLineFor(code);
   }
   async function backfillLegacyBarcodePurchaseSnapshots(records, purchases) {
     const purchaseByCode = new Map();
@@ -186,7 +200,7 @@
     positiveBalances
       .sort((a, b) => String(a.genericCode).localeCompare(String(b.genericCode)))
       .forEach(item => {
-        if (!purchaseLineFor(item.genericCode)) return;
+        if (!sourceLineFor(item.genericCode)) return;
         purchaseMatches += 1;
         select.add(new Option(item.genericCode + " (Available: " + Number(item.availableQuantity) + ")", item.genericCode));
       });
@@ -320,10 +334,11 @@
   async function loadBarcodeData() {
     await openDatabase();
     const reconstruction = await rebuildMissingGenericCodeBalances();
-    const [records, balanceRows, purchases] = await Promise.all([
-      readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions")
+    const [records, balanceRows, purchases, openingStocks] = await Promise.all([
+      readStore("barcode_records"), readStore("generic_code_balances"), readStore("purchase_transactions"), readStore("opening_stock_transactions")
     ]);
     purchaseLines = normalizePurchaseLines(purchases);
+    openingStockLines = openingStocks.filter(item => (item.status || "Active") === "Active");
     const legacyBackfill = await backfillLegacyBarcodePurchaseSnapshots(records, purchases);
     const refreshedRecords = legacyBackfill.updated ? await readStore("barcode_records") : records;
     state.records = refreshedRecords.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
@@ -342,10 +357,10 @@
     }
   }
   function populateFromGenericCode(code) {
-    const line = purchaseLineFor(code);
+    const line = sourceLineFor(code);
     if (!line) {
       ["productName", "categoryName", "productUnit", "purchaseRate"].forEach(id => $(id).value = "");
-      toast("Purchase details for this Generic Code could not be found.", true);
+      toast("Source details for this Generic Code could not be found.", true);
       return;
     }
     $("productName").value = line.product || "";
@@ -643,22 +658,27 @@
     }
     const existing = state.records.find(item => item.id === state.editingId);
     const purchaseLine = purchaseLineFor(value.genericCode);
-    if (!existing && !purchaseLine) { toast("Select a valid Generic Code linked to a saved Purchase Entry.", true); return; }
-    const purchaseSnapshot = purchaseLine || existing;
-    if (!String(purchaseSnapshot?.supplierId || "").trim()) { toast("Supplier ID is missing for this Purchase Entry. Review Supplier Master matching in Purchase Entry before generating the barcode.", true); return; }
+    const openingStockLine = openingStockLineFor(value.genericCode);
+    const sourceLine = purchaseLine || openingStockLine;
+    if (!existing && !sourceLine) { toast("Select a valid Generic Code linked to a saved Purchase Entry or Active Opening Stock transaction.", true); return; }
+    const purchaseSnapshot = sourceLine || existing;
+    if (purchaseLine && !String(purchaseSnapshot?.supplierId || "").trim()) { toast("Supplier ID is missing for this Purchase Entry. Review Supplier Master matching in Purchase Entry before generating the barcode.", true); return; }
     const record = {
       ...value,
       quantity,
       salesRate,
       purchaseRate: Number(value.purchaseRate || 0),
       amount: salesRate * quantity,
-      purchaseId: purchaseSnapshot.purchaseId,
-      poNumber: purchaseSnapshot.poNumber,
-      purchaseDate: purchaseSnapshot.purchaseDate,
-      supplierId: purchaseSnapshot.supplierId,
-      supplierName: purchaseSnapshot.supplierName,
-      invoiceNo: purchaseSnapshot.invoiceNo,
-      invoiceDate: purchaseSnapshot.invoiceDate,
+      purchaseId: purchaseSnapshot.purchaseId || "",
+      poNumber: purchaseSnapshot.poNumber || "",
+      purchaseDate: purchaseSnapshot.purchaseDate || "",
+      supplierId: purchaseSnapshot.supplierId || "",
+      supplierName: purchaseSnapshot.supplierName || "",
+      invoiceNo: purchaseSnapshot.invoiceNo || "",
+      invoiceDate: purchaseSnapshot.invoiceDate || "",
+      openingStockId: purchaseSnapshot.openingStockId || "",
+      openingStockNo: purchaseSnapshot.openingStockNo || "",
+      sourceType: purchaseSnapshot.sourceType || existing?.sourceType || "purchase",
       id: state.editingId || "barcode-" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now()),
       reference: existing?.reference || makeReference(),
       status: existing?.status || "active"
