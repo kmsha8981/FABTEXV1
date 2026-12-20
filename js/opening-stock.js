@@ -23,7 +23,7 @@
   const itemBody = root.querySelector(".opening-stock-table-scroll tbody");
   const summaryValues = root.querySelectorAll(".opening-stock-metric strong");
   const transactionsPanel = root.querySelector(".opening-stock-transactions-placeholder");
-  const state = { items: [], editingIndex: null, nextLineSequence: 1, db: null, saving: false };
+  const state = { items: [], editingIndex: null, editingTransactionId: null, nextLineSequence: 1, db: null, saving: false };
 
   const number = value => { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0; };
   const money = value => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(number(value));
@@ -153,14 +153,77 @@
       if (note) note.textContent = records.length ? "Saved Opening Stock transactions." : "No Opening Stock transactions found.";
       if (!records.length) return;
       const wrap = document.createElement("div"); wrap.className = "opening-stock-table-scroll opening-stock-transactions-table-wrap";
-      const table = document.createElement("table"); table.innerHTML = "<thead><tr><th>Opening Stock No.</th><th>Date</th><th>Total Items</th><th>Total Quantity</th><th>Total Stock Value</th><th>Remarks</th></tr></thead>";
+      const table = document.createElement("table");
+      table.innerHTML = "<thead><tr><th>Opening Stock No.</th><th>Date</th><th>Total Items</th><th>Total Quantity</th><th>Total Stock Value</th><th>Remarks</th><th>Status</th><th>Action</th></tr></thead>";
       const body = document.createElement("tbody");
       records.sort((a, b) => String(b.openingStockNo).localeCompare(String(a.openingStockNo))).forEach(record => {
         const row = document.createElement("tr");
-        [record.openingStockNo, record.openingStockDate, record.items.length, Number(record.totalQuantity).toFixed(3), "₹ " + money(record.totalStockValue), record.remarks || ""].forEach(value => {
+        [record.openingStockNo, record.openingStockDate, (record.items || []).length, Number(record.totalQuantity || 0).toFixed(3), "₹ " + money(record.totalStockValue), record.remarks || "", record.status || "Active"].forEach(value => {
           const cell = document.createElement("td"); cell.textContent = String(value); row.appendChild(cell);
         });
-        body.appendChild(row);
+        const actions = document.createElement("td");
+        const view = document.createElement("button"); view.type = "button"; view.className = "row-action-button"; view.textContent = "View";
+        view.addEventListener("click", () => {
+          const lines = (record.items || []).map((item, index) =>
+            (index + 1) + ". " + item.product + " | " + item.category + " | " + item.genericCode +
+            " | Qty: " + item.quantity + " " + item.unit + " | Rate: ₹ " + money(item.rate) +
+            " | Amount: ₹ " + money(item.quantity * item.rate));
+          window.alert([
+            "Opening Stock: " + record.openingStockNo,
+            "Date: " + record.openingStockDate,
+            "Status: " + (record.status || "Active"),
+            "Remarks: " + (record.remarks || "—"),
+            "",
+            ...lines,
+            "",
+            "Total Items: " + (record.items || []).length,
+            "Total Quantity: " + Number(record.totalQuantity || 0).toFixed(3),
+            "Total Stock Value: ₹ " + money(record.totalStockValue)
+          ].join("\n"));
+        });
+        actions.appendChild(view);
+        if ((record.status || "Active") !== "Cancelled") {
+          const edit = document.createElement("button"); edit.type = "button"; edit.className = "row-action-button"; edit.textContent = "Edit";
+          edit.addEventListener("click", () => {
+            state.editingTransactionId = record.id;
+            state.items = (record.items || []).map((item, index) => ({ ...item, lineNumber: index + 1 }));
+            state.nextLineSequence = state.items.length + 1;
+            numberField.value = record.openingStockNo;
+            dateField.value = record.openingStockDate || "";
+            remarksField.value = record.remarks || "";
+            numberField.dataset.previewSequence = String(Number(String(record.openingStockNo).replace(/\D/g, "")) || 1);
+            clearLine(); render();
+            byId("opening-stock-entry-tab").checked = true;
+            notify("Editing " + record.openingStockNo + ". Save to update this transaction.", "info");
+          });
+          const remove = document.createElement("button"); remove.type = "button"; remove.className = "row-action-button delete-row-action"; remove.textContent = "Delete";
+          remove.addEventListener("click", async () => {
+            if (!window.confirm("Cancel Opening Stock transaction " + record.openingStockNo + "? The transaction will be retained with Cancelled status.")) return;
+            try {
+              const writeTx = state.db.transaction("opening_stock_transactions", "readwrite");
+              const store = writeTx.objectStore("opening_stock_transactions");
+              const current = await new Promise((resolve, reject) => {
+                const request = store.get(record.id);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error || new Error("Unable to read transaction."));
+                writeTx.onabort = writeTx.onerror = () => reject(writeTx.error || new Error("Unable to cancel transaction."));
+              });
+              if (!current) throw new Error("Transaction was not found.");
+              current.status = "Cancelled";
+              current.cancelledAt = new Date().toISOString();
+              current.updatedAt = current.cancelledAt;
+              store.put(current);
+              await new Promise((resolve, reject) => {
+                writeTx.oncomplete = resolve;
+                writeTx.onabort = writeTx.onerror = () => reject(writeTx.error || new Error("Unable to cancel transaction."));
+              });
+              notify(record.openingStockNo + " marked as Cancelled.", "success");
+              await renderTransactions();
+            } catch (error) { notify("Unable to cancel transaction: " + error.message, "error"); }
+          });
+          actions.append(document.createTextNode(" "), edit, document.createTextNode(" "), remove);
+        }
+        row.appendChild(actions); body.appendChild(row);
       });
       table.appendChild(body); wrap.appendChild(table); transactionsPanel.appendChild(wrap);
     } catch (error) { notify("Unable to load Opening Stock transactions: " + error.message, "error"); }
@@ -189,8 +252,8 @@
   });
 
   const clearEntry = () => {
-    state.items = []; state.nextLineSequence = 1; state.editingIndex = null;
-    dateField.value = ""; remarksField.value = ""; clearLine(); render();
+    state.items = []; state.nextLineSequence = 1; state.editingIndex = null; state.editingTransactionId = null;
+    numberField.value = ""; dateField.value = ""; remarksField.value = ""; clearLine(); render();
   };
   clearButton.addEventListener("click", () => {
     if (!window.confirm("Clear all Opening Stock entry fields and items?")) return;
@@ -208,36 +271,73 @@
     state.saving = true; saveButton.disabled = true;
     try {
       const db = state.db;
-      const tx = db.transaction(["app_metadata", "opening_stock_transactions"], "readwrite");
-      const metadata = tx.objectStore("app_metadata"), store = tx.objectStore("opening_stock_transactions");
-      const sequenceRequest = metadata.get("openingStockSequence");
-      let savedRecord = null;
-      sequenceRequest.onsuccess = () => {
-        const sequence = Math.max(1, Number(sequenceRequest.result?.value || 0) + 1);
-        const openingStockNo = documentNo(sequence);
+      let savedNo = "";
+      if (state.editingTransactionId) {
+        const tx = db.transaction("opening_stock_transactions", "readwrite");
+        const store = tx.objectStore("opening_stock_transactions");
+        const current = await new Promise((resolve, reject) => {
+          const request = store.get(state.editingTransactionId);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error || new Error("Unable to read transaction for editing."));
+          tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to update transaction."));
+        });
+        if (!current) throw new Error("Transaction was not found.");
+        if ((current.status || "Active") === "Cancelled") throw new Error("Cancelled transactions cannot be edited.");
+        const openingStockNo = current.openingStockNo;
         const items = state.items.map((item, index) => ({
           product: item.product, category: item.category,
           genericCode: buildGenericCode(item.product, item.category, openingStockNo, index + 1),
           quantity: item.quantity, unit: item.unit, rate: item.rate, lineNumber: index + 1
         }));
-        const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-        const totalStockValue = items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
-        savedRecord = {
-          id: "opening-stock-" + sequence + "-" + Date.now(),
-          openingStockNo, openingStockDate: valueOf(dateField), remarks: valueOf(remarksField),
-          items, totalItems: items.length, totalQuantity, totalStockValue,
-          createdAt: new Date().toISOString()
+        current.openingStockDate = valueOf(dateField);
+        current.remarks = valueOf(remarksField);
+        current.items = items;
+        current.totalItems = items.length;
+        current.totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+        current.totalStockValue = items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
+        current.updatedAt = new Date().toISOString();
+        store.put(current);
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to update transaction."));
+        });
+        savedNo = openingStockNo;
+        state.editingTransactionId = null;
+        notify(savedNo + " updated successfully.", "success");
+      } else {
+        const tx = db.transaction(["app_metadata", "opening_stock_transactions"], "readwrite");
+        const metadata = tx.objectStore("app_metadata"), store = tx.objectStore("opening_stock_transactions");
+        const sequenceRequest = metadata.get("openingStockSequence");
+        let savedRecord = null;
+        sequenceRequest.onsuccess = () => {
+          const sequence = Math.max(1, Number(sequenceRequest.result?.value || 0) + 1);
+          const openingStockNo = documentNo(sequence);
+          const items = state.items.map((item, index) => ({
+            product: item.product, category: item.category,
+            genericCode: buildGenericCode(item.product, item.category, openingStockNo, index + 1),
+            quantity: item.quantity, unit: item.unit, rate: item.rate, lineNumber: index + 1
+          }));
+          savedRecord = {
+            id: "opening-stock-" + sequence + "-" + Date.now(),
+            openingStockNo, openingStockDate: valueOf(dateField), remarks: valueOf(remarksField),
+            items, totalItems: items.length,
+            totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
+            totalStockValue: items.reduce((sum, item) => sum + item.quantity * item.rate, 0),
+            status: "Active", createdAt: new Date().toISOString()
+          };
+          metadata.put({ key: "openingStockSequence", value: sequence });
+          store.add(savedRecord);
         };
-        metadata.put({ key: "openingStockSequence", value: sequence });
-        store.add(savedRecord);
-      };
-      await new Promise((resolve, reject) => {
-        tx.oncomplete = resolve;
-        tx.onabort = tx.onerror = () => reject(tx.error || new Error("Opening Stock save transaction failed."));
-        sequenceRequest.onerror = () => { try { tx.abort(); } catch (_) {} };
-      });
-      notify(savedRecord.openingStockNo + " saved successfully.", "success");
-      clearEntry(); await readNextSequence(); await renderTransactions();
+        await new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onabort = tx.onerror = () => reject(tx.error || new Error("Opening Stock save transaction failed."));
+          sequenceRequest.onerror = () => { try { tx.abort(); } catch (_) {} };
+        });
+        savedNo = savedRecord.openingStockNo;
+        notify(savedNo + " saved successfully.", "success");
+        await readNextSequence();
+      }
+      clearEntry(); await renderTransactions();
     } catch (error) { notify("Unable to save Opening Stock: " + error.message, "error"); }
     finally { state.saving = false; saveButton.disabled = !state.db; }
   });
