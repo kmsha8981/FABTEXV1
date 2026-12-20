@@ -24,6 +24,8 @@
   const fromFilter = filterInput("From Date");
   const toFilter = filterInput("To Date");
   const tbody = root.querySelector(".sp-table tbody");
+  const transactionsToggle = root.querySelector(".sp-collapse-toggle");
+  const transactionsContent = root.querySelector("#sp-transactions-content");
   const balanceOpening=root.querySelector("#sp-balance-opening");
   const balancePurchase=root.querySelector("#sp-balance-purchase");
   const balancePayment=root.querySelector("#sp-balance-payment");
@@ -273,6 +275,13 @@
     balanceClosing.textContent="₹ "+money(Math.abs(closing));balanceClosingType.textContent=type(closing);
     balanceClosing.classList.toggle("is-payable",closing>.005);balanceClosing.classList.toggle("is-receivable",closing<-.005);
   }
+
+  transactionsToggle?.addEventListener("click", () => {
+    const expanded = transactionsToggle.getAttribute("aria-expanded") === "true";
+    transactionsToggle.setAttribute("aria-expanded", String(!expanded));
+    transactionsContent.hidden = expanded;
+    transactionsToggle.textContent = expanded ? "Expand" : "Collapse";
+  });
 
   form.addEventListener("submit", event => event.preventDefault());
   saveButton.addEventListener("click", async () => {
