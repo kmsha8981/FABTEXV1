@@ -1,0 +1,246 @@
+FABTEX UAT REPORT
+=================
+
+Date: 2026-12-20
+Environment: Local browser test at http://127.0.0.1:4173/
+Browser test viewport: Desktop 1920x1080 and tablet 768x1024
+Database: Fresh IndexedDB browser profile
+
+EXECUTIVE SUMMARY
+-----------------
+
+Overall result: CONDITIONAL PASS
+
+The implemented navigation and core data-entry workflows loaded and operated correctly
+in the tested browser environment. Master data, purchase entry, barcode generation,
+sales entry, supplier payments, opening stock validation, supplier ledger, and database
+schema inspection were exercised successfully.
+
+UAT is not fully production-ready because the following defects or pending areas remain:
+
+1. Purchase Entry does not advance/reset PO Number after a successful save.
+2. Sales transactions do not update barcode or Generic Code stock balances.
+3. Supplier Ledger CSV export may use an incorrect running balance for filtered date ranges.
+4. Supplier name whitespace matching contains an incorrect regular expression.
+5. The favicon is missing and produces a browser 404.
+6. Camera scanning, real Android tablet hardware, offline device mode, and production
+   deployment still require separate device acceptance testing.
+
+TEST SUMMARY
+------------
+
+Total test areas: 12
+Passed: 8
+Passed with limitations: 3
+Failed: 1
+
+RESULT: FAIL
+Reason: A High-priority functional defect prevents a smooth second purchase entry,
+and inventory posting is not implemented. The application is suitable for continued
+development and owner review, but should not be accepted as final production UAT.
+
+DETAILED TEST CASES
+-------------------
+
+TC-01 Application Shell and Navigation
+Result: PASS
+Evidence:
+- FABTEX ERP home page loaded successfully.
+- Side navigation rendered.
+- Operations, Business Setup, Insights, and More Menu groups loaded.
+- Module navigation changed the page title and content area correctly.
+- At 768x1024, the navigation moved behind the menu button and opened correctly.
+
+TC-02 Supplier Master Creation
+Result: PASS
+Evidence:
+- Supplier Management screen loaded.
+- Created UAT Supplier with ID S5001.
+- Mobile, GST, address, and status fields were saved.
+- The supplier appeared in the Supplier List with Active status.
+
+TC-03 Product Master - Product
+Result: PASS
+Evidence:
+- Product Master tab loaded.
+- Cotton Shirt was created and displayed as Active.
+- Edit and status controls were present.
+
+TC-04 Product Master - Category
+Result: PASS
+Evidence:
+- Category tab loaded.
+- Apparel was created and displayed as Active.
+
+TC-05 Purchase Entry
+Result: PASS WITH DEFECT
+Evidence:
+- UAT Supplier, Cotton Shirt, and Apparel were available from shared IndexedDB data.
+- Entered purchase quantity 10 Pcs at purchase rate 500.00.
+- Gross and net amount calculated as 5,000.00.
+- Item amount, paid amount, balance amount, and payment status calculated correctly.
+- Generic Code COAP000-001 was generated.
+- Purchase entry PO#1000 was saved successfully.
+- Purchase Transaction tab displayed PO#1000, UAT Supplier, 1 item,
+  net 5,000.00, paid 5,000.00, and balance 0.00.
+
+Defect:
+- The PO Number remained PO#1000 after saving instead of advancing/resetting to PO#1001.
+- Saving a second purchase from the same form will be rejected or require reloading.
+
+TC-06 Purchase Transaction
+Result: PASS
+Evidence:
+- Purchase record appeared in the transaction list.
+- Search, date, supplier, and reset controls were present.
+- View, Edit, and Delete actions were available.
+
+TC-07 Barcode Generation
+Result: PASS
+Evidence:
+- Generic Code COAP000-001 was available with 10 units.
+- Product, category, unit, and purchase rate auto-populated.
+- Generated a barcode for quantity 2 at sales rate 650.00.
+- Barcode reference FTX...001 was generated and displayed.
+- Available quantity changed from 10 to 8.
+- Barcode record appeared in the generated barcode table.
+
+TC-08 Barcode Transactions
+Result: PASS
+Evidence:
+- Barcode Transaction tab loaded.
+- Search, category, status, and reset controls were present.
+- Barcode record controls loaded successfully.
+
+TC-09 Sales Entry
+Result: PASS WITH DEFECT
+Evidence:
+- Sales Entry loaded.
+- Cotton Shirt was found through product search.
+- One unit was added at sales rate 650.00.
+- Subtotal and net amount calculated as 650.00.
+- Paid amount 650.00 set customer outstanding to 0.00.
+- Sale SLS-001000 was saved successfully.
+
+Defect:
+- Saving the sale does not reduce barcode or Generic Code inventory.
+- The current sale is a transaction record only until stock posting rules are implemented.
+
+TC-10 Supplier Payment
+Result: PASS
+Evidence:
+- Supplier Payment Entry loaded.
+- UAT Supplier was available.
+- Saved payment SP0001 for 1,000.00 Cash.
+- Payment Transactions displayed the record with Active status.
+- View, Edit, and Cancel actions were available.
+
+TC-11 Opening Stock
+Result: PASS WITH LIMITATIONS
+Evidence:
+- Opening Stock screen loaded.
+- Cotton Shirt and Apparel were available.
+- Opening Stock number OP#0001 was generated.
+- Saving without a date was blocked with the message "Select Opening Stock Date."
+- Master dropdowns and transaction controls loaded.
+
+Not completed in this browser UAT:
+- Successful opening stock transaction creation was not exercised with a complete data set.
+- Cross-source conflict handling and cancellation require a separate owner acceptance pass.
+
+TC-12 Supplier Ledger
+Result: PASS WITH DEFECT
+Evidence:
+- Supplier Ledger loaded.
+- UAT Supplier was available.
+- Ledger totals displayed:
+  Opening Balance: 0.00
+  Total Purchase: 5,000.00
+  Total Payment: 6,000.00
+  Closing Balance: 1,000.00 Receivable
+- Tablet 768x1024 layout displayed and reflowed the ledger controls correctly.
+
+Defect:
+- CSV export balance calculation may be incorrect when From Date is used.
+- periodOpening is not updated before applying the export's running balance.
+
+TC-13 Database Schema Report
+Result: PASS
+Evidence:
+- Database Schema report loaded against FABTEX_DB version 6.
+- 15 object stores and 25 indexes were detected.
+- Store structure, fields, key paths, and record counts were inspected.
+- Read-only record view and export controls loaded.
+
+TC-14 JavaScript Syntax
+Result: PASS
+Evidence:
+- node --check passed for every js/*.js file.
+
+TC-15 Browser Console
+Result: PASS WITH DEFECT
+Evidence:
+- Module loading produced no application JavaScript exceptions.
+- A favicon 404 was observed on the local server:
+  GET /favicon.ico returned 404.
+
+DEFECTS REQUIRING CODE CHANGE
+-----------------------------
+
+DEF-01 High: Purchase numbering after save
+Location: js/purchase-entry.js, save handler and allocatePurchaseOrderNumber
+Impact: A second purchase cannot be entered cleanly without reloading or manually resetting.
+Recommended action: Reset the form and allocate the next PO number after successful save,
+or clearly reset all entry fields and show PO#1001.
+
+DEF-02 High: Sales inventory posting missing
+Location: js/sales-entry.js
+Impact: Sales do not reduce barcode or Generic Code stock.
+Recommended action: Implement an atomic sales transaction that updates barcode_records,
+generic_code_balances, and sales_transactions together, with rollback on failure.
+
+DEF-03 Medium: Supplier Ledger filtered CSV running balance
+Location: js/supplier-ledger-report.js
+Impact: Exported balances differ from the screen for date-filtered ledgers.
+Recommended action: Initialize periodOpening to the calculated opening balance and use
+the same opening balance for the CSV running balance.
+
+DEF-04 Medium: Supplier name whitespace normalization
+Location: js/purchase-entry.js line 321
+Impact: The regular expression may fail to normalize repeated whitespace.
+Recommended action: Use .replace(/\s+/g, " ") with a normal regular-expression literal.
+
+DEF-05 Low: Missing favicon
+Location: index.html and repository root
+Impact: Browser console contains a 404 and a user may see a missing site icon.
+Recommended action: Add favicon.ico or a favicon link and matching icon file.
+
+PENDING ACCEPTANCE TESTS
+------------------------
+
+The following items were not verifiable in this local desktop/tablet browser pass:
+
+- Real Android tablet landscape and portrait layouts
+- Physical camera barcode scanner behavior
+- OS camera permission flow
+- Offline reload and PWA/device behavior
+- Data persistence after browser restart and device reboot
+- Real-time multi-tab IndexedDB migration behavior
+- Production GitHub Pages deployment and HTTPS behavior
+- Opening Stock add/save/edit/cancel with real master data
+- Purchase edit, delete, cancellation, and duplicate prevention
+- Supplier payment edit and cancellation
+- Barcode edit, deactivate, delete, and print
+- Sales transaction edit, print, and cancellation behavior
+- Backup, restore, CSV export, and database export on physical devices
+- Data integrity during interrupted saves or browser crashes
+
+OVERALL ACCEPTANCE
+------------------
+
+Browser UAT status: CONDITIONAL PASS / NOT READY FOR FINAL PRODUCTION ACCEPTANCE
+
+The core implemented screens are functional and local IndexedDB persistence worked for
+the tested supplier, product, category, purchase, barcode, sales, and payment flows.
+Final acceptance should remain blocked until DEF-01 and DEF-02 are resolved and the
+pending real-device and transaction-integrity test cases are completed.
