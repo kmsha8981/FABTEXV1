@@ -27,6 +27,7 @@ Application UI language is English. Android tablets are the primary target, with
 | GitHub Pages publishing workflow | [FAB-14](https://linear.app/fabtex/issue/FAB-14/fab-deploy-001-publish-approved-fabtex-frontend-via-github-pages) | In progress; GitHub Pages is the approved hosting platform. |
 | Purchase Management requirements and UI sketch | [FAB-8](https://linear.app/fabtex/issue/FAB-8/fab-pur-req-001-purchase-management-submodule-structure-and-complete), [FAB-9](https://linear.app/fabtex/issue/FAB-9/fab-pur-sketch-002-purchase-entry-ui-sketch-and-approval) | Purchase Entry is the current implementation focus; requirements and UI approvals are maintained in the linked tickets. |
 | Purchase Entry static UI | [FAB-15](https://linear.app/fabtex/issue/FAB-15/purchase-entry-static-ui-implementation) | Implementation submitted and integrated; see ticket for the exact current acceptance and test state. |
+| Supplier Payment | [FAB-25](https://linear.app/fabtex/issue/FAB-25/fab-sup-pay-001-supplier-payment-technical-plan-and-implementation) | Payment Entry, Payment Transactions and Supplier Ledger summary are implemented; Entry Type is edit-only. Runtime acceptance tests remain pending. See [Supplier Payment release notes](docs/releases/supplier-payment.md). |
 | Purchase Entry JavaScript | [FAB-16](https://linear.app/fabtex/issue/FAB-16/purchase-entry-javascript-functionality) | In progress. IndexedDB integration is not part of the currently authorized FAB-16 stage. |
 | Barcode Management requirements and UI | [FAB-11](https://linear.app/fabtex/issue/FAB-11/fab-bar-req-001-barcode-management-sketch-requirements), [FAB-12](https://linear.app/fabtex/issue/FAB-12/fab-bar-sketch-002-barcode-management-ui-sketch-and-approval) | Generic Code dropdown/rendering issue was fixed; owner confirmed the screen is working. FAB-12 remains the detailed status reference. |
 | Sales Entry | [FAB-19](https://linear.app/fabtex/issue/FAB-19/fab-sal-impl-001-sales-entry-development-implementation) | Initial interface and JavaScript are on the development branch. Syntax checks passed; browser functional testing, integration checks and owner review remain pending. |
@@ -40,6 +41,13 @@ Application UI language is English. Android tablets are the primary target, with
 - Main shell UI verification is recorded as complete in FAB-13.
 
 ### Purchase Management
+
+#### Supplier Payment
+
+- Payment Entry and Payment Transactions are available with sequential SP numbering, supplier/payment filters, and View/Edit/Cancel actions.
+- Existing payment edits update the same record. Entry Type is shown only in Edit Mode; new entry and cleared/saved forms hide it.
+- Supplier Ledger summary and Opening Balance debit classification are implemented in the current source.
+- Runtime CRUD, IndexedDB, offline and Android tablet portrait/landscape acceptance tests remain pending. See [Supplier Payment release notes](docs/releases/supplier-payment.md).
 
 - Purchase Entry is being developed under its dedicated tickets rather than mixing Purchase Returns, Supplier Payments or Reports into the current implementation stage.
 - The approved Purchase Entry field set, actions and layout remain governed by FAB-9 and FAB-15.
