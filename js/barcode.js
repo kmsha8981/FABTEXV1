@@ -569,21 +569,22 @@
     }
     const existing = state.records.find(item => item.id === state.editingId);
     const purchaseLine = purchaseLineFor(value.genericCode);
-    if (!purchaseLine) { toast("Select a valid Generic Code linked to a saved Purchase Entry.", true); return; }
-    if (!String(purchaseLine.supplierId || "").trim()) { toast("Supplier ID is missing for this Purchase Entry. Review Supplier Master matching in Purchase Entry before generating the barcode.", true); return; }
+    if (!existing && !purchaseLine) { toast("Select a valid Generic Code linked to a saved Purchase Entry.", true); return; }
+    const purchaseSnapshot = purchaseLine || existing;
+    if (!String(purchaseSnapshot?.supplierId || "").trim()) { toast("Supplier ID is missing for this Purchase Entry. Review Supplier Master matching in Purchase Entry before generating the barcode.", true); return; }
     const record = {
       ...value,
       quantity,
       salesRate,
       purchaseRate: Number(value.purchaseRate || 0),
       amount: salesRate * quantity,
-      purchaseId: purchaseLine.purchaseId,
-      poNumber: purchaseLine.poNumber,
-      purchaseDate: purchaseLine.purchaseDate,
-      supplierId: purchaseLine.supplierId,
-      supplierName: purchaseLine.supplierName,
-      invoiceNo: purchaseLine.invoiceNo,
-      invoiceDate: purchaseLine.invoiceDate,
+      purchaseId: purchaseSnapshot.purchaseId,
+      poNumber: purchaseSnapshot.poNumber,
+      purchaseDate: purchaseSnapshot.purchaseDate,
+      supplierId: purchaseSnapshot.supplierId,
+      supplierName: purchaseSnapshot.supplierName,
+      invoiceNo: purchaseSnapshot.invoiceNo,
+      invoiceDate: purchaseSnapshot.invoiceDate,
       id: state.editingId || "barcode-" + (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now()),
       reference: existing?.reference || makeReference(),
       status: existing?.status || "active"
