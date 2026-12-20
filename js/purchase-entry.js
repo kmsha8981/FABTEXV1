@@ -270,7 +270,7 @@
         if (failed || ++reads !== 2) return;
         const byName = new Map();
         (suppliersReq.result || []).forEach(supplier => {
-          const key = normalizeSupplierName(supplier.normalizedName || supplier.supplierName);
+          const key = normalizeSupplierName(supplier.supplierName);
           if (!key) return;
           if (!byName.has(key)) byName.set(key, []);
           byName.get(key).push(supplier);
