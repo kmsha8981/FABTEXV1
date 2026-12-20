@@ -36,40 +36,28 @@
   async function loadProducts() {
     if(!window.FABTEXDB) throw new Error("Shared FABTEX database service is unavailable.");
     state.db=await window.FABTEXDB.open();
-    const required=["barcode_records","generic_code_balances","purchase_transactions","products"];
-    const missing=required.filter(name=>!state.db.objectStoreNames.contains(name));
-    if(missing.length) throw new Error("Missing shared product data: "+missing.join(", "));
-    const [barcodes,purchases,balances,masters]=await Promise.all([
-      readStore(state.db,"barcode_records"),readStore(state.db,"purchase_transactions"),
-      readStore(state.db,"generic_code_balances"),readStore(state.db,"products")
-    ]);
-    const balanceMap=new Map(balances.map(row=>[String(row.genericCode),Number(row.availableQuantity)||0]));
-    const byId=new Map();
-    barcodes.filter(row=>row.status==="active").forEach(row=>{
-      const key=String(row.id);
-      byId.set(key,{
-        id:key,barcode:String(row.reference||""),genericCode:String(row.genericCode||""),
-        product:String(row.product||""),category:String(row.category||""),size:String(row.size||""),
-        colour:String(row.colour||""),brand:String(row.brand||""),unit:String(row.unit||""),
-        salesRate:Number(row.salesRate)||0,available:Number(row.quantity)||1,source:"barcode"
-      });
-    });
-    const byGeneric=new Map();
-    (purchases||[]).forEach(purchase=>(purchase.items||[]).forEach((line,index)=>{
-      const code=String(line.genericCode||"").trim();
-      if(!code) return;
-      const key="generic:"+code;
-      if(byGeneric.has(key)) return;
-      byGeneric.set(key,{
-        id:key,barcode:"",genericCode:code,product:String(line.product||""),
-        category:String(line.category||""),size:String(line.size||""),colour:String(line.colour||""),
-        brand:String(line.brand||""),unit:String(line.unit||""),
-        salesRate:Number(line.salesRate)||0,available:balanceMap.get(code)||0,source:"generic"
-      });
-    }));
-    const masterNames=new Set(masters.map(item=>normalize(item.name)));
-    state.products=[...byId.values(),...byGeneric.values()]
-      .filter(item=>item.product && (item.source==="barcode" || item.available>0))
+    if(!state.db.objectStoreNames.contains("barcode_records")) {
+      throw new Error("Missing shared product data: barcode_records");
+    }
+    const barcodes=await readStore(state.db,"barcode_records");
+    // Sales eligibility and Sales Rate are sourced only from active Barcode Records.
+    // Purchase-only products without an active barcode record are intentionally excluded.
+    state.products=barcodes
+      .filter(row=>row.status==="active" && String(row.product||"").trim())
+      .map(row=>({
+        id:String(row.id),
+        barcode:String(row.reference||""),
+        genericCode:String(row.genericCode||""),
+        product:String(row.product||""),
+        category:String(row.category||""),
+        size:String(row.size||""),
+        colour:String(row.colour||""),
+        brand:String(row.brand||""),
+        unit:String(row.unit||""),
+        salesRate:Number(row.salesRate)||0,
+        available:Number(row.quantity)||1,
+        source:"barcode"
+      }))
       .map(item=>({...item,searchText:normalize([item.barcode,item.genericCode,item.product,item.category,item.size,item.colour,item.brand,item.unit].join(" "))}))
       .sort((a,b)=>a.product.localeCompare(b.product));
     renderSearchResults();
