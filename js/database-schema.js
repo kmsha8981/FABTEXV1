@@ -1,38 +1,27 @@
 (() => {
   "use strict";
-
   const root = document.querySelector(".database-schema-content");
   if (!root || root.dataset.initialized === "true") return;
   root.dataset.initialized = "true";
 
-  const elements = {
-    status: root.querySelector("#schemaStatus"),
-    name: root.querySelector("#schemaDatabaseName"),
-    version: root.querySelector("#schemaDatabaseVersion"),
-    stores: root.querySelector("#schemaStoreCount"),
-    indexes: root.querySelector("#schemaIndexCount"),
-    body: root.querySelector("#schemaTableBody"),
-    preview: root.querySelector("#schemaStructurePreview"),
-    search: root.querySelector("#schemaSearch"),
-    refresh: root.querySelector("#schemaRefresh"),
-    heading: root.querySelector("#schemaViewHeading"),
-    description: root.querySelector("#schemaViewDescription"),
-    tag: root.querySelector("#schemaViewTag")
+  const $ = selector => root.querySelector(selector);
+  const el = {
+    status: $("#schemaStatus"), name: $("#schemaDatabaseName"), version: $("#schemaDatabaseVersion"),
+    stores: $("#schemaStoreCount"), indexes: $("#schemaIndexCount"), list: $("#schemaObjectList"),
+    leftHeading: $("#schemaLeftHeading"), leftCount: $("#schemaLeftCount"),
+    selectedName: $("#schemaSelectedName"), selectedDescription: $("#schemaSelectedDescription"),
+    detail: $("#schemaDetailContent"), tag: $("#schemaViewTag"), preview: $("#schemaStructurePreview"),
+    previewHeading: $("#schemaPreviewHeading"), previewDescription: $("#schemaPreviewDescription"),
+    search: $("#schemaSearch"), refresh: $("#schemaRefresh")
   };
-
   let report = null;
   let activeView = "index";
+  let selectedStore = "";
 
-  function setStatus(message, kind) {
-    elements.status.textContent = message;
-    elements.status.className = "schema-status" + (kind ? " is-" + kind : "");
+  function status(message, kind = "") {
+    el.status.textContent = message;
+    el.status.className = "schema-status" + (kind ? " is-" + kind : "");
   }
-
-  function safeKeyPath(value) {
-    if (Array.isArray(value)) return value.join(", ");
-    return value === null || value === undefined ? "(out-of-line key)" : String(value);
-  }
-
   function typeName(value) {
     if (value === null) return "Null";
     if (value instanceof Date) return "Date";
@@ -40,284 +29,275 @@
     if (typeof value === "number") return Number.isInteger(value) ? "Integer / Number" : "Number";
     if (typeof value === "object") return "Object";
     if (typeof value === "boolean") return "Boolean";
-    if (typeof value === "string") return "String";
     return typeof value;
   }
-
-  function mergeType(current, next) {
-    if (!current) return next;
-    if (current === next) return current;
-    if (current.split(" | ").includes(next)) return current;
-    return current + " | " + next;
+  function mergeType(oldType, nextType) {
+    if (!oldType || oldType === nextType || oldType.split(" | ").includes(nextType)) return oldType || nextType;
+    return oldType + " | " + nextType;
   }
-
-  function collectRecordFields(db, storeName, storeMeta) {
+  function keyPathText(path) {
+    if (Array.isArray(path)) return path.join(", ");
+    return path == null ? "(out-of-line key)" : String(path);
+  }
+  function inspectFields(db, storeName, meta) {
     return new Promise((resolve, reject) => {
       const fields = new Map();
-      const transaction = db.transaction(storeName, "readonly");
-      const store = transaction.objectStore(storeName);
+      const tx = db.transaction(storeName, "readonly");
+      const store = tx.objectStore(storeName);
       const request = store.openCursor();
       let inspected = 0;
-      const maxRecords = 100;
-
       request.onsuccess = () => {
         const cursor = request.result;
-        if (!cursor || inspected >= maxRecords) return;
-        inspected += 1;
-        const record = cursor.value;
-        if (record && typeof record === "object" && !Array.isArray(record)) {
-          Object.keys(record).forEach(key => {
-            const nextType = typeName(record[key]);
-            fields.set(key, mergeType(fields.get(key), nextType));
-          });
+        if (!cursor || inspected >= 100) return;
+        inspected++;
+        const value = cursor.value;
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          Object.keys(value).forEach(key => fields.set(key, mergeType(fields.get(key), typeName(value[key]))));
         }
         cursor.continue();
       };
-      request.onerror = () => reject(request.error || new Error("Unable to inspect record structure for " + storeName + "."));
-      transaction.oncomplete = () => {
-        const declared = new Set();
-        if (typeof storeMeta.keyPath === "string") declared.add(storeMeta.keyPath);
-        else if (Array.isArray(storeMeta.keyPath)) storeMeta.keyPath.forEach(key => declared.add(key));
-        storeMeta.indexes.forEach(index => {
-          if (typeof index.keyPath === "string") declared.add(index.keyPath);
-          else if (Array.isArray(index.keyPath)) index.keyPath.forEach(key => declared.add(key));
+      request.onerror = () => reject(request.error || new Error("Unable to inspect " + storeName));
+      tx.oncomplete = () => {
+        const declared = [];
+        if (typeof meta.keyPath === "string") declared.push(meta.keyPath);
+        else if (Array.isArray(meta.keyPath)) declared.push(...meta.keyPath);
+        meta.indexes.forEach(index => {
+          if (typeof index.keyPath === "string") declared.push(index.keyPath);
+          else if (Array.isArray(index.keyPath)) declared.push(...index.keyPath);
         });
         declared.forEach(key => { if (!fields.has(key)) fields.set(key, "Unknown (declared key/index)"); });
         resolve({ fields: [...fields.entries()].sort((a, b) => a[0].localeCompare(b[0])), inspected });
       };
-      transaction.onabort = transaction.onerror = () => reject(transaction.error || new Error("Read-only schema inspection failed for " + storeName + "."));
+      tx.onabort = tx.onerror = () => reject(tx.error || new Error("Read-only inspection failed for " + storeName));
     });
   }
-
-  function openExistingDatabase(name, knownNames) {
-    if (!knownNames.has(name)) return Promise.resolve(null);
+  function openExisting(name, known) {
+    if (!known.has(name)) return Promise.resolve(null);
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(name);
-      let settled = false;
+      let finished = false;
       request.onupgradeneeded = () => {
-        try { request.transaction.abort(); } catch (_) { /* abort is best effort */ }
-        if (!settled) {
-          settled = true;
-          reject(new Error("The database changed during inspection. No database was created or upgraded; refresh and retry."));
-        }
+        try { request.transaction.abort(); } catch (_) {}
+        if (!finished) { finished = true; reject(new Error("Database changed during inspection. Opening was aborted to prevent creation or upgrade.")); }
       };
       request.onsuccess = () => {
-        if (settled) { request.result.close(); return; }
-        settled = true;
-        resolve(request.result);
+        if (finished) { request.result.close(); return; }
+        finished = true; resolve(request.result);
       };
       request.onerror = () => {
-        if (settled) return;
-        settled = true;
-        reject(request.error || new Error("Unable to open the existing database in read-only inspection mode."));
+        if (!finished) { finished = true; reject(request.error || new Error("Could not open existing database.")); }
       };
       request.onblocked = () => {
-        if (settled) return;
-        settled = true;
-        reject(new Error("Database inspection is blocked by another open tab. Close other FABTEX tabs and retry."));
+        if (!finished) { finished = true; reject(new Error("Inspection is blocked by another open tab. Close other FABTEX tabs and retry.")); }
       };
     });
   }
-
-  async function inspectDatabase() {
+  async function inspect() {
     if (!("indexedDB" in window) || typeof indexedDB.databases !== "function") {
-      throw new Error("Safe database enumeration is unavailable in this browser. Inspection stopped without opening or changing any database.");
+      throw new Error("Safe database enumeration is unavailable in this browser. Inspection stopped without opening a database.");
     }
     const listed = await indexedDB.databases();
-    const existingNames = new Set(listed.map(item => item.name).filter(Boolean));
-    if (!existingNames.has("FABTEX_DB")) throw new Error("FABTEX_DB was not found in this browser profile. No database was created.");
-    const db = await openExistingDatabase("FABTEX_DB", existingNames);
+    const names = new Set(listed.map(item => item.name).filter(Boolean));
+    if (!names.has("FABTEX_DB")) throw new Error("FABTEX_DB was not found in this browser profile. No database was created.");
+    const db = await openExisting("FABTEX_DB", names);
     if (!db) throw new Error("FABTEX_DB is unavailable.");
     try {
       const stores = [];
-      let totalIndexes = 0;
-      for (const storeName of Array.from(db.objectStoreNames)) {
-        const transaction = db.transaction(storeName, "readonly");
-        const store = transaction.objectStore(storeName);
-        const indexes = Array.from(store.indexNames).map(indexName => {
-          const index = store.index(indexName);
-          return {
-            name: index.name,
-            keyPath: index.keyPath,
-            unique: index.unique,
-            multiEntry: index.multiEntry
-          };
+      let indexCount = 0;
+      for (const name of Array.from(db.objectStoreNames)) {
+        const tx = db.transaction(name, "readonly");
+        const objectStore = tx.objectStore(name);
+        const indexes = Array.from(objectStore.indexNames).map(indexName => {
+          const index = objectStore.index(indexName);
+          return { name: index.name, keyPath: index.keyPath, unique: index.unique, multiEntry: index.multiEntry };
         });
-        totalIndexes += indexes.length;
-        const meta = { name: store.name, keyPath: store.keyPath, autoIncrement: store.autoIncrement, indexes };
-        const recordStructure = await collectRecordFields(db, storeName, meta);
-        stores.push({ ...meta, fields: recordStructure.fields, inspected: recordStructure.inspected });
+        indexCount += indexes.length;
+        const meta = { name, keyPath: objectStore.keyPath, autoIncrement: objectStore.autoIncrement, indexes };
+        const result = await inspectFields(db, name, meta);
+        stores.push({ ...meta, fields: result.fields, inspected: result.inspected });
       }
-      return { name: db.name, version: db.version, stores, totalIndexes };
-    } finally {
-      db.close();
-    }
+      return { name: db.name, version: db.version, stores, indexCount };
+    } finally { db.close(); }
   }
-
-  function escapeSqlIdentifier(value) {
-    return '"' + String(value).replace(/"/g, '""') + '"';
-  }
-
+  function selected() { return report && report.stores.find(store => store.name === selectedStore); }
+  function escapeIdentifier(value) { return '"' + String(value).replace(/"/g, '""') + '"'; }
   function sqlType(type) {
     if (/Boolean|Integer|Number/.test(type)) return "REAL";
     if (/String|Date/.test(type)) return "TEXT";
     if (/Array|Object/.test(type)) return "TEXT /* JSON representation */";
     return "TEXT /* type not inferred */";
   }
-
-  function buildSql(store) {
-    const fields = new Map(store.fields);
-    const keyPaths = Array.isArray(store.keyPath) ? store.keyPath : (typeof store.keyPath === "string" ? [store.keyPath] : []);
-    keyPaths.forEach(key => { if (!fields.has(key)) fields.set(key, "Unknown"); });
-    const columns = [...fields.entries()].map(([name, type]) =>
-      "  " + escapeSqlIdentifier(name) + " " + sqlType(type)
-    );
-    if (!columns.length) columns.push("  /* No record fields observed in the inspected sample */");
-    if (keyPaths.length) columns.push("  PRIMARY KEY (" + keyPaths.map(escapeSqlIdentifier).join(", ") + ")");
-    else if (store.autoIncrement) columns.push("  /* IndexedDB auto-increment key; no SQL field is declared */");
-    const statements = ["CREATE TABLE " + escapeSqlIdentifier(store.name) + " (\\n" + columns.join(",\\n") + "\\n);"];
+  function sqlFor(store) {
+    const keys = Array.isArray(store.keyPath) ? store.keyPath : (typeof store.keyPath === "string" ? [store.keyPath] : []);
+    const lines = store.fields.map(([name, type]) => "  " + escapeIdentifier(name) + " " + sqlType(type));
+    if (!lines.length) lines.push("  /* No record fields observed in inspected sample */");
+    if (keys.length) lines.push("  PRIMARY KEY (" + keys.map(escapeIdentifier).join(", ") + ")");
+    else if (store.autoIncrement) lines.push("  /* IndexedDB auto-increment key; no SQL field declared */");
+    const output = ["CREATE TABLE " + escapeIdentifier(store.name) + " (", lines.join(",\n"), ");"];
     store.indexes.forEach(index => {
       const paths = Array.isArray(index.keyPath) ? index.keyPath : [index.keyPath];
       if (index.multiEntry || !paths.every(path => typeof path === "string")) {
-        statements.push("-- Index " + index.name + " requires IndexedDB-specific multiEntry/key-path behavior; not mapped to SQL.");
-        return;
+        output.push("-- Index " + index.name + " is not directly mapped (multiEntry or unsupported key path).");
+      } else {
+        output.push("CREATE " + (index.unique ? "UNIQUE " : "") + "INDEX " + escapeIdentifier(index.name) +
+          " ON " + escapeIdentifier(store.name) + " (" + paths.map(escapeIdentifier).join(", ") + ");");
       }
-      statements.push("CREATE " + (index.unique ? "UNIQUE " : "") + "INDEX " + escapeSqlIdentifier(index.name) +
-        " ON " + escapeSqlIdentifier(store.name) + " (" + paths.map(escapeSqlIdentifier).join(", ") + ");");
     });
-    statements.push("-- Types are inferred from field metadata; unknown types are explicitly marked.");
-    return statements.join("\\n");
+    return output.join("\n");
   }
-
-  function buildFirebaseShape(store) {
-    const properties = {};
-    store.fields.forEach(([name, type]) => { properties[name] = "<" + type + ">"; });
-    return {
-      collection: store.name,
-      documentShape: Object.keys(properties).length ? properties : "No record fields observed in the inspected sample",
-      keyPath: store.keyPath,
-      indexes: store.indexes.map(index => ({
-        name: index.name,
-        fields: index.keyPath,
-        unique: index.unique,
-        multiEntry: index.multiEntry
-      }))
-    };
+  function indexForField(store, field) {
+    const found = store.indexes.filter(index => {
+      const paths = Array.isArray(index.keyPath) ? index.keyPath : [index.keyPath];
+      return paths.includes(field);
+    });
+    return found.map(index => index.name + (index.unique ? " (Unique)" : "") + (index.multiEntry ? " (Multi-entry)" : "")).join(", ");
   }
-
-  function getRows() {
-    if (!report) return [];
-    if (activeView === "index") return report.stores;
-    return report.stores;
+  function make(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
   }
-
+  function renderFieldTable(store, includeIndex) {
+    const table = make("table", "schema-fields-table");
+    const head = make("thead");
+    const header = make("tr");
+    ["Field Name", "Data Type", "Key / Constraint", ...(includeIndex ? ["Index"] : [])].forEach(label => header.appendChild(make("th", "", label)));
+    head.appendChild(header); table.appendChild(head);
+    const body = make("tbody");
+    store.fields.forEach(([field, type]) => {
+      const row = make("tr");
+      row.appendChild(make("td", "", field));
+      const typeCell = make("td");
+      typeCell.appendChild(make("span", "schema-type", type));
+      row.appendChild(typeCell);
+      const isPrimary = (Array.isArray(store.keyPath) ? store.keyPath : [store.keyPath]).includes(field);
+      row.appendChild(make("td", isPrimary ? "schema-key" : "", isPrimary ? "PRIMARY KEY" : "—"));
+      if (includeIndex) row.appendChild(make("td", "", indexForField(store, field) || "—"));
+      body.appendChild(row);
+    });
+    if (!store.fields.length) {
+      const row = make("tr"); const cell = make("td", "schema-empty", "No field metadata available.");
+      cell.colSpan = includeIndex ? 4 : 3; row.appendChild(cell); body.appendChild(row);
+    }
+    table.appendChild(body);
+    return table;
+  }
+  function renderFirebase(store) {
+    const layout = make("div", "schema-firebase-layout");
+    const documentPane = make("section", "schema-firebase-document");
+    documentPane.appendChild(make("div", "schema-subheading", "DOCUMENT STRUCTURE"));
+    const doc = make("div", "schema-document-card");
+    doc.appendChild(make("span", "schema-document-icon", "▤"));
+    const docText = make("div");
+    docText.appendChild(make("strong", "", "Document shape"));
+    docText.appendChild(make("small", "", "Conceptual schema • no live document read"));
+    doc.appendChild(docText); documentPane.appendChild(doc);
+    documentPane.appendChild(make("p", "schema-firebase-note", "Firestore document IDs and field values are not generated or displayed."));
+    const fieldsPane = make("section", "schema-firebase-fields");
+    fieldsPane.appendChild(make("div", "schema-subheading", "FIELDS"));
+    store.fields.forEach(([field, type]) => {
+      const item = make("div", "schema-firebase-field");
+      const left = make("div");
+      left.appendChild(make("strong", "", field));
+      left.appendChild(make("small", "", type));
+      item.appendChild(left);
+      item.appendChild(make("span", "schema-field-kind", "Field"));
+      fieldsPane.appendChild(item);
+    });
+    if (!store.fields.length) fieldsPane.appendChild(make("div", "schema-empty", "No field metadata available."));
+    layout.appendChild(documentPane); layout.appendChild(fieldsPane);
+    return layout;
+  }
   function render() {
-    const query = elements.search.value.trim().toLowerCase();
-    const rows = [];
-    getRows().forEach(store => {
-      const indexesByField = new Map();
-      store.indexes.forEach(index => {
-        const paths = Array.isArray(index.keyPath) ? index.keyPath : [index.keyPath];
-        paths.forEach(path => indexesByField.set(path, index.name + (index.unique ? " (Unique)" : "")));
-      });
-      store.fields.forEach(([field, type]) => {
-        const indexLabel = indexesByField.get(field) || (field === store.keyPath ? "Primary Key" : "—");
-        const haystack = [store.name, safeKeyPath(store.keyPath), field, type, indexLabel].join(" ").toLowerCase();
-        if (!query || haystack.includes(query)) rows.push({ store: store.name, keyPath: safeKeyPath(store.keyPath), field, type, indexLabel });
-      });
-      if (!store.fields.length && (!query || store.name.toLowerCase().includes(query))) {
-        rows.push({ store: store.name, keyPath: safeKeyPath(store.keyPath), field: "No fields observed", type: "Unknown", indexLabel: "—" });
-      }
+    if (!report) return;
+    const query = el.search.value.trim().toLowerCase();
+    const matches = report.stores.filter(store => store.name.toLowerCase().includes(query) ||
+      store.fields.some(([field, type]) => (field + " " + type).toLowerCase().includes(query)));
+    if (!matches.some(store => store.name === selectedStore)) selectedStore = (matches[0] || {}).name || "";
+    el.leftHeading.textContent = activeView === "firebase" ? "COLLECTIONS" : "TABLES";
+    el.leftCount.textContent = String(matches.length);
+    el.list.replaceChildren();
+    matches.forEach(store => {
+      const button = make("button", "schema-object-button" + (store.name === selectedStore ? " is-selected" : ""));
+      button.type = "button";
+      button.appendChild(make("span", "schema-object-icon", activeView === "firebase" ? "▱" : "▦"));
+      button.appendChild(make("span", "schema-object-name", store.name));
+      button.setAttribute("aria-pressed", String(store.name === selectedStore));
+      button.addEventListener("click", () => { selectedStore = store.name; render(); });
+      el.list.appendChild(button);
     });
-
-    elements.body.replaceChildren();
-    if (!rows.length) {
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 5;
-      td.className = "schema-empty";
-      td.textContent = "No matching schema fields were found.";
-      tr.appendChild(td);
-      elements.body.appendChild(tr);
-    } else {
-      rows.forEach(row => {
-        const tr = document.createElement("tr");
-        [row.store, row.keyPath, row.field, row.type, row.indexLabel].forEach(value => {
-          const td = document.createElement("td");
-          td.textContent = String(value);
-          tr.appendChild(td);
-        });
-        elements.body.appendChild(tr);
-      });
+    const store = selected();
+    el.detail.replaceChildren();
+    if (!store) {
+      el.selectedName.textContent = "No matching table";
+      el.selectedDescription.textContent = "Change the search text to view available schema items.";
+      el.detail.appendChild(make("div", "schema-empty", "No matching schema items."));
+      el.preview.textContent = "No matching schema items.";
+      return;
     }
-
-    if (activeView === "index") {
-      elements.heading.textContent = "Index DB Structure";
-      elements.description.textContent = "Actual browser IndexedDB metadata and source-record field structure.";
-      elements.tag.textContent = "ACTUAL LOCAL SCHEMA";
-      elements.preview.textContent = JSON.stringify({
-        database: report.name,
-        version: report.version,
-        objectStores: report.stores.map(store => ({
-          name: store.name,
-          keyPath: store.keyPath,
-          autoIncrement: store.autoIncrement,
-          indexes: store.indexes,
-          recordFields: Object.fromEntries(store.fields)
-        }))
-      }, null, 2);
+    el.selectedName.textContent = store.name;
+    el.selectedDescription.textContent = activeView === "firebase"
+      ? "Collection schema representation • " + store.fields.length + " fields"
+      : "Key path: " + keyPathText(store.keyPath) + " • " + store.indexes.length + " indexes";
+    if (activeView === "firebase") {
+      el.tag.textContent = "FORMAT REPRESENTATION ONLY";
+      el.detail.appendChild(renderFirebase(store));
+      el.previewHeading.textContent = "Document Shape Preview";
+      el.previewDescription.textContent = "Field names and types only; no document IDs or values.";
+      el.preview.textContent = JSON.stringify({ collection: store.name, documentShape: Object.fromEntries(store.fields.map(([key, type]) => [key, "<" + type + ">"])) }, null, 2);
     } else if (activeView === "cloudflare") {
-      elements.heading.textContent = "Cloudflare Schema";
-      elements.description.textContent = "D1-compatible SQL representation generated locally from the inspected schema.";
-      elements.tag.textContent = "FORMAT REPRESENTATION ONLY";
-      elements.preview.textContent = report.stores.map(buildSql).join("\n\n");
+      el.tag.textContent = "FORMAT REPRESENTATION ONLY";
+      el.detail.appendChild(renderFieldTable(store, true));
+      el.previewHeading.textContent = "D1 SQL Preview";
+      el.previewDescription.textContent = "Locally generated SQL-style schema representation.";
+      el.preview.textContent = sqlFor(store);
     } else {
-      elements.heading.textContent = "Firebase Schema";
-      elements.description.textContent = "Firebase-compatible document structure representation generated locally.";
-      elements.tag.textContent = "FORMAT REPRESENTATION ONLY";
-      elements.preview.textContent = JSON.stringify({
-        database: report.name,
-        collections: report.stores.map(buildFirebaseShape)
+      el.tag.textContent = "ACTUAL LOCAL SCHEMA";
+      el.detail.appendChild(renderFieldTable(store, true));
+      el.previewHeading.textContent = "IndexedDB Structure Preview";
+      el.previewDescription.textContent = "Actual object-store metadata and sampled field names/types.";
+      el.preview.textContent = JSON.stringify({
+        database: report.name, version: report.version, objectStore: store.name,
+        keyPath: store.keyPath, autoIncrement: store.autoIncrement, indexes: store.indexes,
+        recordFields: Object.fromEntries(store.fields), recordsInspectedForFieldTypes: store.inspected
       }, null, 2);
     }
   }
-
   async function refresh() {
-    setStatus("Inspecting existing FABTEX_DB metadata and record structure using read-only transactions...", "");
-    elements.body.innerHTML = '<tr><td colspan="5" class="schema-empty">Inspecting existing schema...</td></tr>';
+    status("Inspecting existing FABTEX_DB metadata using read-only transactions...");
+    el.list.replaceChildren(make("div", "schema-empty", "Inspecting database structure..."));
     try {
-      report = await inspectDatabase();
-      elements.name.textContent = report.name;
-      elements.version.textContent = String(report.version);
-      elements.stores.textContent = String(report.stores.length);
-      elements.indexes.textContent = String(report.totalIndexes);
-      setStatus("Schema inspection completed. Only field names and data types are displayed; business data values are not shown.", "success");
+      report = await inspect();
+      el.name.textContent = report.name;
+      el.version.textContent = String(report.version);
+      el.stores.textContent = String(report.stores.length);
+      el.indexes.textContent = String(report.indexCount);
+      if (!selectedStore || !report.stores.some(store => store.name === selectedStore)) selectedStore = report.stores[0]?.name || "";
+      status("Schema inspection completed. Only structure metadata, field names and inferred types are shown.", "success");
       render();
     } catch (error) {
       report = null;
-      elements.name.textContent = "Unavailable";
-      elements.version.textContent = "—";
-      elements.stores.textContent = "—";
-      elements.indexes.textContent = "—";
-      elements.body.innerHTML = '<tr><td colspan="5" class="schema-empty"></td></tr>';
-      elements.body.querySelector(".schema-empty").textContent = error.message || "Schema inspection is unavailable.";
-      elements.preview.textContent = "Inspection unavailable. No database changes were made.";
-      setStatus(error.message || "Schema inspection failed.", "error");
+      el.name.textContent = "Unavailable"; el.version.textContent = "—";
+      el.stores.textContent = "—"; el.indexes.textContent = "—";
+      el.list.replaceChildren(make("div", "schema-empty", error.message || "Schema inspection unavailable."));
+      el.detail.replaceChildren(make("div", "schema-empty", "Inspection unavailable. No database changes were made."));
+      el.preview.textContent = "Inspection unavailable. No database changes were made.";
+      status(error.message || "Schema inspection failed.", "error");
     }
   }
-
   root.querySelectorAll("[data-schema-tab]").forEach(button => {
     button.addEventListener("click", () => {
       activeView = button.dataset.schemaTab;
       root.querySelectorAll("[data-schema-tab]").forEach(tab => {
-        const active = tab === button;
-        tab.classList.toggle("is-active", active);
-        tab.setAttribute("aria-selected", String(active));
+        const isActive = tab === button;
+        tab.classList.toggle("is-active", isActive);
+        tab.setAttribute("aria-selected", String(isActive));
       });
       render();
     });
   });
-  elements.search.addEventListener("input", render);
-  elements.refresh.addEventListener("click", refresh);
+  el.search.addEventListener("input", render);
+  el.refresh.addEventListener("click", refresh);
   refresh();
 })();
