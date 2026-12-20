@@ -29,7 +29,7 @@
       { label: "Purchase Management", icon: "purchase", children: ["Purchase Entry", "Purchase Returns", "Supplier Payments", "Reports"] },
       { label: "Barcode Management", icon: "barcode" },
       { label: "Sales Management", icon: "sales" },
-      { label: "Inventory Management", icon: "inventory" },
+      { label: "Inventory Management", icon: "inventory", children: ["Opening Stock"] },
       { label: "Finance Management", icon: "finance" }
     ]},
     { type: "group", label: "Business Setup", icon: "building", items: [
@@ -53,7 +53,7 @@
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
   const homeContent = content.innerHTML;
-  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content", "supplier-payment-content", "supplier-ledger-report"];
+  const screenClasses = ["purchase-content", "barcode-content", "supplier-content", "business-setup-content", "sales-content", "database-schema-content", "supplier-payment-content", "supplier-ledger-report", "opening-stock-content"];
 
   function setScreenClass(screenClass = null) {
     content.classList.remove(...screenClasses);
@@ -62,12 +62,14 @@
 
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
+    const isOpeningStock = item.label === "Opening Stock";
     const isSupplierPayments = item.label === "Supplier Payments";
     const isBarcodeManagement = item.label === "Barcode Management";
     const isSalesManagement = item.label === "Sales Management";
     const isBusinessSetup = item.label === "Business Setup";
     const isDatabaseSchema = item.label === "Database Schema";
     const isSupplierLedger = item.label === "Supplier Ledger";
+    const isInventoryManagement = item.label === "Inventory Management";
     const button = document.createElement(isPurchaseEntry ? "a" : "button");
     if (isPurchaseEntry) {
       button.href = "modules/purchase/purchase-entry.html";
@@ -82,6 +84,8 @@
         event.preventDefault();
         loadPurchaseEntry();
       });
+    } else if (isOpeningStock) {
+      button.addEventListener("click", () => loadOpeningStock());
     } else if (isSupplierPayments) {
       button.addEventListener("click", () => loadSupplierPayments());
     } else if (isBarcodeManagement) {
@@ -177,6 +181,40 @@
     }
   }
 
+
+  async function loadOpeningStock() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/inventory/opening-stock.html", { cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to load Opening Stock.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const openingStockContent = page.querySelector(".opening-stock-content");
+      if (!openingStockContent) throw new Error("Opening Stock content was not found.");
+
+      content.innerHTML = openingStockContent.innerHTML;
+      setScreenClass("opening-stock-content");
+      if (!document.querySelector('link[data-module-style="opening-stock"]')) {
+        const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet";
+        stylesheet.href = "css/opening-stock.css";
+        stylesheet.dataset.moduleStyle = "opening-stock";
+        document.head.appendChild(stylesheet);
+      }
+
+      section.textContent = "Opening Stock";
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
+        const active = item.dataset.label === "Opening Stock";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+    } catch (error) {
+      console.error("FABTEX Opening Stock load failed:", error);
+      setScreenClass();
+      content.innerHTML = '<div class="placeholder-panel"><h2>Opening Stock unavailable</h2><p>Unable to load the Opening Stock screen. Please try again.</p></div>';
+    }
+  }
 
   async function loadSupplierPayments() {
     closeMenu();
