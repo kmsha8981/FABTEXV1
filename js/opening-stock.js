@@ -200,28 +200,8 @@
           remove.addEventListener("click", async () => {
             if (!window.confirm("Cancel Opening Stock transaction " + record.openingStockNo + "? The transaction will be retained with Cancelled status.")) return;
             try {
-              const writeTx = state.db.transaction("opening_stock_transactions", "readwrite");
-              const store = writeTx.objectStore("opening_stock_transactions");
-              const request = store.get(record.id);
-              request.onsuccess = () => {
-                const current = request.result;
-                if (!current) { writeTx.abort(); return; }
-                current.status = "Cancelled";
-                current.cancelledAt = new Date().toISOString();
-                current.updatedAt = current.cancelledAt;
-                store.put(current);
-              };
-              await new Promise((resolve, reject) => {
-                writeTx.oncomplete = resolve;
-                writeTx.onabort = writeTx.onerror = () => reject(writeTx.error || new Error("Unable to cancel transaction."));
-              });
-              try {
-                if (!window.FABTEXDB?.reconcileGenericCodeBalances) throw new Error("Shared stock reconciliation service is unavailable.");
-                await window.FABTEXDB.reconcileGenericCodeBalances();
-              } catch (error) {
-                notify("Opening Stock was cancelled, but Generic Code balance refresh failed: " + error.message, "error");
-                return;
-              }
+              if (!window.FABTEXDB?.cancelOpeningStockTransaction) throw new Error("Atomic Opening Stock cancellation service is unavailable.");
+              await window.FABTEXDB.cancelOpeningStockTransaction(record.id);
               notify(record.openingStockNo + " marked as Cancelled.", "success");
               await renderTransactions();
             } catch (error) { notify("Unable to cancel transaction: " + error.message, "error"); }
