@@ -260,6 +260,7 @@
     if (!window.confirm(editingId ? "Save changes to this supplier payment?" : "Save this supplier payment?")) return;
     setBusy(true);
     try {
+      const wasEditing = Boolean(editingId);
       const record = {
         paymentNo: paymentNo.value,
         paymentDate: paymentDate.value,
@@ -273,7 +274,7 @@
       await persistPayment(record);
       await reloadRecords();
       resetEntry();
-      notify(editingId ? "Supplier payment updated successfully." : "Supplier payment saved successfully.");
+      notify(wasEditing ? "Supplier payment updated successfully." : "Supplier payment saved successfully.");
     } catch (error) {
       notify("Supplier payment was not saved: " + error.message, true);
     } finally { setBusy(false); }
