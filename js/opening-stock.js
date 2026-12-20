@@ -200,21 +200,8 @@
           remove.addEventListener("click", async () => {
             if (!window.confirm("Cancel Opening Stock transaction " + record.openingStockNo + "? The transaction will be retained with Cancelled status.")) return;
             try {
-              const writeTx = state.db.transaction("opening_stock_transactions", "readwrite");
-              const store = writeTx.objectStore("opening_stock_transactions");
-              const request = store.get(record.id);
-              request.onsuccess = () => {
-                const current = request.result;
-                if (!current) { writeTx.abort(); return; }
-                current.status = "Cancelled";
-                current.cancelledAt = new Date().toISOString();
-                current.updatedAt = current.cancelledAt;
-                store.put(current);
-              };
-              await new Promise((resolve, reject) => {
-                writeTx.oncomplete = resolve;
-                writeTx.onabort = writeTx.onerror = () => reject(writeTx.error || new Error("Unable to cancel transaction."));
-              });
+              if (!window.FABTEXDB?.cancelOpeningStockTransaction) throw new Error("Atomic Opening Stock cancellation service is unavailable.");
+              await window.FABTEXDB.cancelOpeningStockTransaction(record.id);
               notify(record.openingStockNo + " marked as Cancelled.", "success");
               await renderTransactions();
             } catch (error) { notify("Unable to cancel transaction: " + error.message, "error"); }
@@ -262,6 +249,27 @@
     clearEntry(); notify("Unsaved Opening Stock entry cancelled.");
   });
 
+  const validateCrossSourceGenericCodes = async (items, editingId) => {
+    const db = state.db;
+    const tx = db.transaction(["purchase_transactions", "opening_stock_transactions"], "readonly");
+    const purchasesRequest = tx.objectStore("purchase_transactions").getAll();
+    const openingRequest = tx.objectStore("opening_stock_transactions").getAll();
+    const [purchases, openingStocks] = await Promise.all([
+      new Promise((resolve, reject) => { purchasesRequest.onsuccess = () => resolve(purchasesRequest.result || []); purchasesRequest.onerror = () => reject(purchasesRequest.error); }),
+      new Promise((resolve, reject) => { openingRequest.onsuccess = () => resolve(openingRequest.result || []); openingRequest.onerror = () => reject(openingRequest.error); })
+    ]);
+    const codes = new Set();
+    for (const item of items) {
+      const code = String(item.genericCode || "").trim();
+      if (!code || codes.has(code)) throw new Error("Duplicate Generic Code " + code + " exists in this Opening Stock entry.");
+      codes.add(code);
+    }
+    const purchaseConflict = purchases.find(record => (record.items || []).some(item => codes.has(String(item.genericCode || "").trim())));
+    if (purchaseConflict) throw new Error("A Generic Code already exists in Purchase Entry " + purchaseConflict.poNumber + ". Generic Codes must be unique across both sources.");
+    const openingConflict = openingStocks.find(record => record.id !== editingId && (record.items || []).some(item => codes.has(String(item.genericCode || "").trim())));
+    if (openingConflict) throw new Error("A Generic Code already exists in Opening Stock " + openingConflict.openingStockNo + ". Generic Codes must be unique across saved Opening Stock records.");
+  };
+
   saveButton.addEventListener("click", async () => {
     if (state.saving) return;
     if (!valueOf(dateField)) { dateField.focus(); notify("Select Opening Stock Date.", "error"); return; }
@@ -269,73 +277,47 @@
     state.saving = true; saveButton.disabled = true;
     try {
       const db = state.db;
-      let savedNo = "";
-      if (state.editingTransactionId) {
-        const tx = db.transaction("opening_stock_transactions", "readwrite");
-        const store = tx.objectStore("opening_stock_transactions");
-        const request = store.get(state.editingTransactionId);
-        let openingStockNo = "";
-        request.onsuccess = () => {
-          const current = request.result;
-          if (!current || (current.status || "Active") === "Cancelled") { tx.abort(); return; }
-          openingStockNo = current.openingStockNo;
-          const items = state.items.map((item, index) => ({
-            product: item.product, category: item.category,
-            genericCode: buildGenericCode(item.product, item.category, openingStockNo, index + 1),
-            quantity: item.quantity, unit: item.unit, rate: item.rate, lineNumber: index + 1
-          }));
-          current.openingStockDate = valueOf(dateField);
-          current.remarks = valueOf(remarksField);
-          current.items = items;
-          current.totalItems = items.length;
-          current.totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-          current.totalStockValue = items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
-          current.updatedAt = new Date().toISOString();
-          store.put(current);
-        };
-        await new Promise((resolve, reject) => {
-          tx.oncomplete = resolve;
-          tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to update transaction; it may be missing or Cancelled."));
-        });
-        savedNo = openingStockNo;
-        state.editingTransactionId = null;
-        await readNextSequence();
-        notify(savedNo + " updated successfully.", "success");
-      } else {
-        const tx = db.transaction(["app_metadata", "opening_stock_transactions"], "readwrite");
-        const metadata = tx.objectStore("app_metadata"), store = tx.objectStore("opening_stock_transactions");
-        const sequenceRequest = metadata.get("openingStockSequence");
-        let savedRecord = null;
-        sequenceRequest.onsuccess = () => {
-          const sequence = Math.max(1, Number(sequenceRequest.result?.value || 0) + 1);
-          const openingStockNo = documentNo(sequence);
-          const items = state.items.map((item, index) => ({
-            product: item.product, category: item.category,
-            genericCode: buildGenericCode(item.product, item.category, openingStockNo, index + 1),
-            quantity: item.quantity, unit: item.unit, rate: item.rate, lineNumber: index + 1
-          }));
-          savedRecord = {
-            id: "opening-stock-" + sequence + "-" + Date.now(),
-            openingStockNo, openingStockDate: valueOf(dateField), remarks: valueOf(remarksField),
-            items, totalItems: items.length,
-            totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
-            totalStockValue: items.reduce((sum, item) => sum + item.quantity * item.rate, 0),
-            status: "Active", createdAt: new Date().toISOString()
-          };
-          metadata.put({ key: "openingStockSequence", value: sequence });
-          store.add(savedRecord);
-        };
-        await new Promise((resolve, reject) => {
-          tx.oncomplete = resolve;
-          tx.onabort = tx.onerror = () => reject(tx.error || new Error("Opening Stock save transaction failed."));
-          sequenceRequest.onerror = () => { try { tx.abort(); } catch (_) {} };
-        });
-        savedNo = savedRecord.openingStockNo;
-        notify(savedNo + " saved successfully.", "success");
-        await readNextSequence();
-      }
+      const previewNo = state.editingTransactionId
+        ? await new Promise((resolve, reject) => {
+            const readTx = db.transaction("opening_stock_transactions", "readonly");
+            const req = readTx.objectStore("opening_stock_transactions").get(state.editingTransactionId);
+            req.onsuccess = () => resolve(req.result?.openingStockNo || "");
+            req.onerror = () => reject(req.error);
+          })
+        : "";
+      const sequenceValue = state.editingTransactionId ? 0 : await new Promise((resolve, reject) => {
+        const readTx = db.transaction("app_metadata", "readonly");
+        const req = readTx.objectStore("app_metadata").get("openingStockSequence");
+        req.onsuccess = () => resolve(req.result?.value || 0);
+        req.onerror = () => reject(req.error);
+      });
+      const candidateNo = previewNo || documentNo(Math.max(1, Number(sequenceValue) + 1));
+      const candidateItems = state.items.map((item, index) => ({ ...item, genericCode: buildGenericCode(item.product, item.category, candidateNo, index + 1) }));
+      await validateCrossSourceGenericCodes(candidateItems, state.editingTransactionId);
+      const sequence = Math.max(1, Number(sequenceValue) + 1);
+      const now = new Date().toISOString();
+      const savedRecord = {
+        id: state.editingTransactionId || ("opening-stock-" + sequence + "-" + Date.now()),
+        openingStockNo: candidateNo,
+        openingStockDate: valueOf(dateField),
+        remarks: valueOf(remarksField),
+        items: candidateItems.map((item, index) => ({
+          product: item.product, category: item.category, genericCode: item.genericCode,
+          quantity: item.quantity, unit: item.unit, rate: item.rate, lineNumber: index + 1
+        })),
+        totalItems: candidateItems.length,
+        totalQuantity: candidateItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
+        totalStockValue: candidateItems.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.rate || 0), 0),
+        status: "Active",
+        ...(state.editingTransactionId ? { updatedAt: now } : { createdAt: now })
+      };
+      if (!window.FABTEXDB?.saveOpeningStockTransaction) throw new Error("Atomic Opening Stock save service is unavailable.");
+      await window.FABTEXDB.saveOpeningStockTransaction(savedRecord, state.editingTransactionId, sequence);
+      notify(candidateNo + (state.editingTransactionId ? " updated successfully." : " saved successfully."), "success");
+      state.editingTransactionId = null;
+      await readNextSequence();
       clearEntry(); await renderTransactions();
-    } catch (error) { notify("Unable to save Opening Stock: " + error.message, "error"); }
+    } catch (error) { notify("Unable to save Opening Stock or refresh Generic Code balances: " + error.message, "error"); }
     finally { state.saving = false; saveButton.disabled = !state.db; }
   });
 
