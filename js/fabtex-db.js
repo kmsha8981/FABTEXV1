@@ -151,20 +151,6 @@
     // All other existing records are retained; Sales metadata is retired only after its copy succeeds.
   }
 
-  async function removeLegacyProductDatabase() {
-    if (legacyCleanupPromise) return legacromise.resolve(null);
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open(name);
-      request.onupgradeneeded = () => {
-        request.transaction.abort();
-        reject(new Error(name + " was not present during the safe database check. Migration stopped."));
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error("Unable to inspect " + name + "."));
-      request.onblocked = () => reject(new Error("Close other FABTEX tabs before database backup and migration."));
-    });
-  }
-
   async function readDatabaseSnapshot(db) {
     const stores = {};
     for (const name of Array.from(db.objectStoreNames)) {
