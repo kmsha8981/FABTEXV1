@@ -1,6 +1,6 @@
 # CHATGPT_MEMORY
 
-Last verified repository/documentation snapshot: 2026-12-21
+Last verified repository/documentation snapshot: 2026-12-21 (FAB-29 navigation PR #126 merge verified; Owner reports Pages deployment complete)
 
 ## Project Rules
 - Owner: MSHA; final approval authority.
@@ -59,6 +59,14 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - Opening Stock uses approved sequential OP numbering and Generic Code construction; cancelled records remain retained and are excluded from active stock contribution.
 - Approved shared Barcode dependency: Active Opening Stock quantities contribute to shared balance; Edit replaces prior contribution; Cancel removes contribution.
 - Do not introduce new schema/store/index/migration without separate explicit approval and backup.
+
+## Backup & Recovery — FAB-29
+- Approved static Backup & Recovery UI is present in main: `modules/settings/backup-recovery.html` and `css/backup-recovery.css`; action controls remain disabled placeholders.
+- PR #126 (`FAB-29: Open Backup & Recovery from navigation`) was merged by Owner; merge commit `f469ff2e5efce407f5192c8005948f12931058e6`.
+- Main `js/app.js` contains the Backup & Recovery navigation handler and loader; verified main file blob SHA `2267fa02db298232af56ece23329a3736aba60d7`.
+- Owner reports GitHub Pages deployment completed on 2026-12-21. Live-site and Android tablet landscape/portrait runtime verification remain pending.
+- Scope completed to date is static UI plus navigation/display only. No backup/restore JavaScript, IndexedDB access, database writes, schema changes or data operations exist in this work.
+- Backup/Restore functionality is NOT APPROVED; do not begin implementation or operate on live data until explicit Owner approval. FAB-29 remains In Progress.
 
 ## Sales Entry
 - Sales Entry is separately tracked under FAB-19.
