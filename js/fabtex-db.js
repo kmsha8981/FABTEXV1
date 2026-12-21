@@ -3,9 +3,7 @@
 
   const DB_NAME = "FABTEX_DB";
   const DB_VERSION = 8;
-  const LEGACY_PRODUCT_DB = "FABTEX_PRODUCT_MASTER_DB";
   let openPromise = null;
-  let legacyCleanupPromise = null;
 
   const definitions = [
     ["suppliers", { keyPath: "supplierId" }, [
@@ -153,21 +151,9 @@
     // All other existing records are retained; Sales metadata is retired only after its copy succeeds.
   }
 
-  function removeLegacyProductDatabase() {
-    if (legacyCleanupPromise) return legacyCleanupPromise;
-    legacyCleanupPromise = new Promise((resolve, reject) => {
-      const request = indexedDB.deleteDatabase(LEGACY_PRODUCT_DB);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error || new Error("Unable to remove the old Product Master database."));
-      request.onblocked = () => reject(new Error("Close other FABTEX tabs using the old Product Master database, then reload."));
-    }).catch(error => {
-      legacyCleanupPromise = null;
-      throw error;
-    });
-    return legacyCleanupPromise;
-  }
-
-
+  // FAB-6: Keep the legacy Product Master database untouched.
+  // Its retirement is deferred to a separately approved and verified final cleanup.
+  
   function openExistingDatabase(name, knownNames) {
     if (!knownNames.has(name)) return Promise.resolve(null);
     return new Promise((resolve, reject) => {
@@ -338,7 +324,6 @@
       });
       try {
         await migrateSalesDatabase(db, existingNames);
-        await removeLegacyProductDatabase();
         return db;
       } catch (error) {
         db.close();
