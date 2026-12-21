@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Backup &amp; Recovery | FABTEX ERP</title>
+  <link rel="stylesheet" href="../../css/backup-recovery.css">
+</head>
+<body>
+  <main class="backup-recovery-content">
+    <header class="backup-page-heading">
+      <div>
+        <p class="backup-eyebrow">SETTINGS</p>
+        <h1>Backup &amp; Recovery</h1>
+        <p class="backup-page-description">Manage local FABTEX database backups and review recovery options.</p>
+      </div>
+      <span class="backup-stage-tag">STATIC UI PREVIEW</span>
+    </header>
+
+    <section class="backup-card backup-database-card" aria-labelledby="database-status-title">
+      <div class="backup-card-heading">
+        <div>
+          <p class="backup-eyebrow">DATABASE STATUS</p>
+          <h2 id="database-status-title">Local Database</h2>
+        </div>
+        <span class="backup-status-pill is-neutral">Not checked</span>
+      </div>
+      <div class="backup-status-grid">
+        <div class="backup-status-item"><span>Database</span><strong>FABTEX_DB</strong></div>
+        <div class="backup-status-item"><span>Current Version</span><strong>—</strong></div>
+        <div class="backup-status-item"><span>Last Verified Backup</span><strong>Not available</strong></div>
+      </div>
+    </section>
+
+    <div class="backup-main-grid">
+      <section class="backup-card" aria-labelledby="manual-backup-title">
+        <div class="backup-card-heading">
+          <div>
+            <p class="backup-eyebrow">MANUAL BACKUP</p>
+            <h2 id="manual-backup-title">Create a Full Backup</h2>
+          </div>
+          <span class="backup-icon" aria-hidden="true">↓</span>
+        </div>
+        <p class="backup-card-description">Create a complete JSON backup of the FABTEX database, including its schema information and all available records.</p>
+        <ul class="backup-feature-list">
+          <li>All database stores and records</li>
+          <li>Database version and backup metadata</li>
+          <li>Integrity and structure validation</li>
+        </ul>
+        <button class="backup-primary-button" type="button" disabled>Create Full Backup</button>
+        <p class="backup-control-note">Backup actions will be enabled after functionality approval.</p>
+      </section>
+
+      <section class="backup-card" aria-labelledby="automatic-backup-title">
+        <div class="backup-card-heading">
+          <div>
+            <p class="backup-eyebrow">AUTOMATIC BACKUP</p>
+            <h2 id="automatic-backup-title">Daily Local Backup</h2>
+          </div>
+          <span class="backup-status-pill is-neutral">Not configured</span>
+        </div>
+        <p class="backup-card-description">Automatic backup availability depends on supported browser and device storage capabilities.</p>
+        <div class="backup-setting-row">
+          <div><strong>Backup frequency</strong><span>Once every day</span></div>
+          <span class="backup-setting-value">Daily</span>
+        </div>
+        <div class="backup-setting-row">
+          <div><strong>Retention</strong><span>Keep the latest verified daily backups</span></div>
+          <span class="backup-setting-value">7 backups</span>
+        </div>
+        <div class="backup-info-note">A new backup must be created and verified before an older backup can be rotated out. Existing backups must be preserved if verification fails.</div>
+      </section>
+    </div>
+
+    <section class="backup-card" aria-labelledby="backup-history-title">
+      <div class="backup-card-heading">
+        <div>
+          <p class="backup-eyebrow">BACKUP HISTORY</p>
+          <h2 id="backup-history-title">Available Backups</h2>
+        </div>
+        <span class="backup-count">0 backups</span>
+      </div>
+      <div class="backup-history-table-wrap">
+        <table class="backup-history-table">
+          <thead><tr><th scope="col">Backup Date</th><th scope="col">Database Version</th><th scope="col">File Size</th><th scope="col">Validation</th><th scope="col">Type</th></tr></thead>
+          <tbody><tr><td colspan="5" class="backup-empty-state">No backup history is available in this preview.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="backup-card backup-restore-card" aria-labelledby="restore-backup-title">
+      <div class="backup-card-heading">
+        <div>
+          <p class="backup-eyebrow">RESTORE FROM BACKUP</p>
+          <h2 id="restore-backup-title">Restore Database</h2>
+        </div>
+        <span class="backup-status-pill is-warning">Safety backup required</span>
+      </div>
+      <p class="backup-card-description">Choose a previously created FABTEX JSON backup to inspect its contents before any restore is considered.</p>
+      <div class="backup-file-picker">
+        <div class="backup-file-copy"><strong>Select Backup File</strong><span>Supported format: FABTEX JSON backup</span></div>
+        <button class="backup-secondary-button" type="button" disabled>Choose File</button>
+      </div>
+      <div class="backup-restore-steps" aria-label="Restore process">
+        <div class="backup-restore-step"><span>1</span><div><strong>Validate backup</strong><small>Check file structure and compatibility</small></div></div>
+        <div class="backup-restore-step"><span>2</span><div><strong>Preview contents</strong><small>Review database version, stores and record counts</small></div></div>
+        <div class="backup-restore-step"><span>3</span><div><strong>Create Pre-Restore Safety Backup</strong><small>Must be created and verified before live data changes</small></div></div>
+        <div class="backup-restore-step"><span>4</span><div><strong>Owner confirmation</strong><small>Explicit confirmation required before restore</small></div></div>
+      </div>
+      <div class="backup-warning-note"><strong>Important:</strong> Restoring a backup can replace current database records. The current data must be protected by a verified Pre-Restore Safety Backup before a restore can begin.</div>
+      <button class="backup-danger-button" type="button" disabled>Restore Selected Backup</button>
+      <p class="backup-control-note">Restore is unavailable in this static UI preview.</p>
+    </section>
+
+    <footer class="backup-page-footer">FABTEX ERP <span>•</span> Backup &amp; Recovery</footer>
+  </main>
+</body>
+</html>
