@@ -381,7 +381,9 @@
       });
       try {
         await migrateSalesDatabase(db, existingNames);
-        await removeLegacyProductDatabase();
+        // FAB-6: Keep the obsolete Product Master database untouched for now.
+        // Retire it only as a separately verified final cleanup step after the shared
+        // Product Master connection and all required data checks are complete.
         return db;
       } catch (error) {
         db.close();
