@@ -1,0 +1,78 @@
+/* FAB-29 — Backup & Recovery static UI only */
+.backup-recovery-content {
+  --backup-ink: #172033;
+  --backup-muted: #778196;
+  --backup-line: #e8ecf2;
+  --backup-surface: #fff;
+  --backup-canvas: #f5f7fb;
+  --backup-accent: #315fcb;
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 8px 0 24px;
+  color: var(--backup-ink);
+}
+.backup-page-heading, .backup-card-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.backup-page-heading { margin-bottom:22px; }
+.backup-eyebrow { margin:0 0 7px; color:#78849a; font-size:10px; font-weight:800; letter-spacing:1.05px; }
+.backup-page-heading h1 { margin:0; font-size:clamp(24px,3vw,30px); line-height:1.2; letter-spacing:-.6px; }
+.backup-page-description { margin:8px 0 0; color:var(--backup-muted); font-size:13px; line-height:1.55; }
+.backup-stage-tag { flex:0 0 auto; padding:8px 11px; border:1px solid #dce5f5; border-radius:8px; color:#526b9b; background:#f4f7fd; font-size:9px; font-weight:800; letter-spacing:.65px; }
+.backup-card { min-width:0; margin-bottom:16px; padding:20px; border:1px solid var(--backup-line); border-radius:13px; background:var(--backup-surface); box-shadow:0 2px 8px rgba(24,39,75,.035); }
+.backup-card h2 { margin:0; font-size:17px; letter-spacing:-.2px; }
+.backup-status-pill, .backup-count { flex:0 0 auto; padding:6px 9px; border-radius:20px; font-size:10px; font-weight:750; }
+.backup-status-pill.is-neutral { color:#657187; background:#f0f2f6; }
+.backup-status-pill.is-warning { color:#946516; background:#fff5df; }
+.backup-status-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:18px; }
+.backup-status-item { display:flex; flex-direction:column; gap:7px; min-width:0; padding:13px; border:1px solid #edf0f5; border-radius:9px; background:#fafbfd; }
+.backup-status-item span, .backup-setting-row span { color:var(--backup-muted); font-size:11px; }
+.backup-status-item strong { overflow-wrap:anywhere; font-size:14px; }
+.backup-main-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.backup-main-grid .backup-card { margin-bottom:16px; }
+.backup-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:9px; color:var(--backup-accent); background:#edf3ff; font-size:20px; font-weight:700; }
+.backup-card-description { margin:13px 0 15px; color:#667187; font-size:12px; line-height:1.65; }
+.backup-feature-list { display:grid; gap:9px; margin:0 0 18px; padding:0; list-style:none; }
+.backup-feature-list li { position:relative; padding-left:21px; color:#455168; font-size:12px; }
+.backup-feature-list li:before { position:absolute; left:1px; content:"✓"; color:#31815e; font-weight:800; }
+.backup-primary-button, .backup-secondary-button, .backup-danger-button { min-height:43px; padding:0 16px; border:0; border-radius:8px; font-size:12px; font-weight:750; }
+.backup-primary-button { color:#fff; background:#315fcb; }
+.backup-secondary-button { color:#4f5c72; background:#eef1f6; }
+.backup-danger-button { color:#fff; background:#b94b4b; }
+.backup-primary-button:disabled, .backup-secondary-button:disabled, .backup-danger-button:disabled { cursor:not-allowed; opacity:.58; }
+.backup-control-note { margin:9px 0 0; color:#8a93a3; font-size:10px; line-height:1.5; }
+.backup-setting-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid #edf0f5; }
+.backup-setting-row div { display:grid; gap:4px; }
+.backup-setting-row strong { font-size:12px; }
+.backup-setting-value { color:#344d7f !important; font-weight:800; white-space:nowrap; }
+.backup-info-note, .backup-warning-note { padding:12px 13px; border-radius:8px; font-size:11px; line-height:1.6; }
+.backup-info-note { color:#5d6980; background:#f4f7fc; }
+.backup-count { color:#596780; background:#f0f2f6; }
+.backup-history-table-wrap { overflow-x:auto; margin-top:15px; }
+.backup-history-table { width:100%; border-collapse:collapse; text-align:left; white-space:nowrap; }
+.backup-history-table th { padding:11px 12px; border-bottom:1px solid var(--backup-line); color:#7b8597; font-size:10px; font-weight:800; letter-spacing:.45px; text-transform:uppercase; }
+.backup-history-table td { padding:18px 12px; border-bottom:1px solid #f0f2f6; font-size:12px; }
+.backup-history-table .backup-empty-state { color:#8a93a3; text-align:center; white-space:normal; }
+.backup-file-picker { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px; border:1px dashed #cfd7e5; border-radius:9px; background:#fafbfd; }
+.backup-file-copy { display:grid; gap:5px; }
+.backup-file-copy strong { font-size:12px; }
+.backup-file-copy span { color:var(--backup-muted); font-size:10px; }
+.backup-restore-steps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:17px 0; }
+.backup-restore-step { display:flex; align-items:flex-start; gap:10px; min-width:0; padding:12px; border:1px solid #edf0f5; border-radius:9px; }
+.backup-restore-step > span { display:grid; place-items:center; flex:0 0 24px; width:24px; height:24px; border-radius:50%; color:#315fcb; background:#edf3ff; font-size:11px; font-weight:800; }
+.backup-restore-step div { display:grid; gap:5px; }
+.backup-restore-step strong { font-size:11px; line-height:1.4; }
+.backup-restore-step small { color:var(--backup-muted); font-size:10px; line-height:1.5; }
+.backup-warning-note { margin-bottom:15px; border:1px solid #f2dfb7; color:#79591f; background:#fff9ed; }
+.backup-page-footer { padding:10px 2px; color:#929bad; font-size:10px; }
+.backup-page-footer span { padding:0 5px; }
+@media (max-width:760px) {
+  .backup-recovery-content { padding-top:2px; }
+  .backup-card { padding:16px; }
+  .backup-main-grid { grid-template-columns:1fr; gap:0; }
+  .backup-status-grid { grid-template-columns:1fr; }
+  .backup-restore-steps { grid-template-columns:1fr; }
+}
+@media (max-width:420px) {
+  .backup-page-heading { flex-direction:column; }
+  .backup-file-picker { align-items:flex-start; flex-direction:column; }
+  .backup-secondary-button { width:100%; }
+}
