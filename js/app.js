@@ -497,6 +497,17 @@
         if (active) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
+
+      const backupScript = document.createElement("script");
+      backupScript.src = "js/backup-recovery.js?load=" + Date.now();
+      backupScript.onerror = () => {
+        const notice = document.createElement("p");
+        notice.className = "backup-runtime-message is-error";
+        notice.setAttribute("role", "alert");
+        notice.textContent = "Backup & Recovery functionality could not be loaded. Refresh and try again.";
+        content.prepend(notice);
+      };
+      document.body.appendChild(backupScript);
     } catch (error) {
       console.error("FAB-29 Backup & Recovery load failed:", error);
       setScreenClass();
