@@ -66,6 +66,7 @@
     const isStockMovementReport = item.label === "Stock Movement Report";
     const isSupplierPayments = item.label === "Supplier Payments";
     const isBarcodeManagement = item.label === "Barcode Management";
+    const isBackupRecovery = item.label === "Backup & Recovery";
     const isSalesManagement = item.label === "Sales Management";
     const isBusinessSetup = item.label === "Business Setup";
     const isDatabaseSchema = item.label === "Database Schema";
@@ -93,6 +94,8 @@
       button.addEventListener("click", () => loadSupplierPayments());
     } else if (isBarcodeManagement) {
       button.addEventListener("click", () => loadBarcodeScreen("Barcode Management"));
+    } else if (isBackupRecovery) {
+      button.addEventListener("click", () => loadBackupRecovery());
     } else if (isSalesManagement) {
       button.addEventListener("click", () => loadSalesManagement());
     } else if (isBusinessSetup) {
@@ -463,6 +466,41 @@
       console.error("FABTEX Database Schema load failed:", error);
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Database Schema unavailable</h2><p>Unable to load the Database Schema report. Please try again.</p></div>';
+    }
+  }
+
+  async function loadBackupRecovery() {
+    closeMenu();
+    try {
+      const response = await fetch("modules/settings/backup-recovery.html", { cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to load Backup & Recovery.");
+      const markup = await response.text();
+      const page = new DOMParser().parseFromString(markup, "text/html");
+      const backupContent = page.querySelector(".backup-recovery-content");
+      if (!backupContent) throw new Error("Backup & Recovery content was not found.");
+
+      content.innerHTML = backupContent.outerHTML;
+      setScreenClass();
+
+      if (!document.querySelector('link[data-module-style="backup-recovery"]')) {
+        const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet";
+        stylesheet.href = "css/backup-recovery.css";
+        stylesheet.dataset.moduleStyle = "backup-recovery";
+        document.head.appendChild(stylesheet);
+      }
+
+      section.textContent = "Backup & Recovery";
+      navRoot.querySelectorAll(".nav-item").forEach((item) => {
+        const active = item.dataset.label === "Backup & Recovery";
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+    } catch (error) {
+      console.error("FAB-29 Backup & Recovery load failed:", error);
+      setScreenClass();
+      content.innerHTML = '<div class="placeholder-panel"><h2>Backup &amp; Recovery unavailable</h2><p>Unable to load the Backup &amp; Recovery screen. Please try again.</p></div>';
     }
   }
 
