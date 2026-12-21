@@ -268,6 +268,37 @@
     }
   }
 
+  async function runDailyBackup() {
+    if (!directoryHandle || busy) return;
+    try {
+      const files = await dailyFiles(directoryHandle);
+      const today = new Date().toLocaleDateString();
+      const alreadyCreated = files.some(item => {
+        const stamp = new Date(item.modified).toLocaleDateString();
+        return stamp === today;
+      });
+      if (alreadyCreated) return;
+      const result = await createBackup("daily", true);
+      renderStatus(await currentSchema(), new Date().toLocaleString());
+      await renderHistory();
+      showMessage("Daily backup verified and saved as " + result.name + ".", "success");
+    } catch (error) {
+      showMessage("Daily backup was not completed: " + (error.message || "Unknown error") + ". Existing verified backups were preserved.", "warning");
+    }
+  }
+
+  let dailyCheckStarted = false;
+  function startDailyChecks() {
+    if (dailyCheckStarted) return;
+    dailyCheckStarted = true;
+    window.setInterval(() => {
+      if (document.visibilityState === "visible") runDailyBackup();
+    }, 15 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") runDailyBackup();
+    });
+  }
+
   async function inspectDatabase() {
     try {
       const schema = await currentSchema();
