@@ -153,14 +153,57 @@
     // All other existing records are retained; Sales metadata is retired only after its copy succeeds.
   }
 
-  function removeLegacyProductDatabase() {
+  async function removeLegacyProductDatabase() {
     if (legacyCleanupPromise) return legacyCleanupPromise;
-    legacyCleanupPromise = new Promise((resolve, reject) => {
-      const request = indexedDB.deleteDatabase(LEGACY_PRODUCT_DB);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error || new Error("Unable to remove the old Product Master database."));
-      request.onblocked = () => reject(new Error("Close other FABTEX tabs using the old Product Master database, then reload."));
-    }).catch(error => {
+    legacyCleanupPromise = (async () => {
+      if (typeof indexedDB.databases !== "function") {
+        throw new Error("Safe database listing is unavailable. The legacy Product Master database was preserved.");
+      }
+      const databaseList = await indexedDB.databases();
+      const knownNames = new Set(databaseList.map(item => item.name));
+      if (!knownNames.has(LEGACY_PRODUCT_DB)) return;
+
+      const legacyDb = await openExistingDatabase(LEGACY_PRODUCT_DB, knownNames);
+      if (!legacyDb) return;
+      let snapshot;
+      try {
+        snapshot = await readDatabaseSnapshot(legacyDb);
+      } finally {
+        legacyDb.close();
+      }
+
+      const recordCount = Object.values(snapshot.stores).reduce((total, rows) => total + rows.length, 0);
+      if (recordCount > 0) {
+        const payload = {
+          format: "FABTEX legacy Product Master database backup",
+          exportedAt: new Date().toISOString(),
+          purpose: "Safety backup before retiring the unused FABTEX_PRODUCT_MASTER_DB",
+          database: snapshot
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        try {
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "FABTEX-legacy-Product-Master-backup-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          if (!window.confirm("The old Product Master database contains " + recordCount + " record(s). A backup download was started. Confirm that you saved the backup before deleting the old database.")) {
+            throw new Error("Legacy Product Master database contains records. Backup confirmation was not given; the old database was preserved.");
+          }
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(LEGACY_PRODUCT_DB);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error || new Error("Unable to remove the old Product Master database."));
+        request.onblocked = () => reject(new Error("Close other FABTEX tabs using the old Product Master database, then reload."));
+      });
+    })().catch(error => {
       legacyCleanupPromise = null;
       throw error;
     });
