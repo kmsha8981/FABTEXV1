@@ -239,13 +239,6 @@
         !purchaseDb.objectStoreNames.contains(METADATA_STORE)) {
       throw new Error("Required FABTEX supplier/metadata stores are unavailable.");
     }
-    // FAB-23: the one-time Supplier ID backfill is retired; remove only its obsolete completion marker.
-    await new Promise((resolve, reject) => {
-      const tx = purchaseDb.transaction(METADATA_STORE, "readwrite");
-      tx.objectStore(METADATA_STORE).delete("purchaseSupplierIdBackfill_v1");
-      tx.oncomplete = resolve;
-      tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to retire the obsolete Supplier ID backfill marker."));
-    });
     return purchaseDb;
   };
   const normalizeSupplierName = value => String(value || "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
