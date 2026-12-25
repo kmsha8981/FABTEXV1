@@ -154,8 +154,6 @@
     const po = field("PO Number");
     if (po && !po.value) po.value = "PO#1000";
   };
-  const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 3;
   const SUPPLIERS_STORE = "suppliers";
   const METADATA_STORE = "app_metadata";
 
