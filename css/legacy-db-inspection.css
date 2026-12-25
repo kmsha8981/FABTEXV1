@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+:root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #202938; background: #f5f7fb; }
+body { margin: 0; min-width: 320px; }
+.inspection-shell { width: min(100% - 32px, 960px); margin: 0 auto; padding: 28px 0 40px; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+.eyebrow { margin: 0 0 8px; color: #657286; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+h1 { margin: 0; font-size: clamp(23px, 3vw, 30px); line-height: 1.2; font-weight: 650; }
+.intro { margin: 9px 0 0; color: #657286; font-size: 15px; }
+.back-link { flex: 0 0 auto; color: #334e70; font-size: 14px; text-decoration: none; border: 1px solid #cbd3de; border-radius: 6px; padding: 9px 12px; background: #fff; }
+.notice, .panel { border: 1px solid #d8dee7; border-radius: 8px; background: #fff; padding: 20px; margin-bottom: 16px; }
+.notice-warning { border-left: 4px solid #c18a32; }
+.notice h2, .panel h2 { margin: 0 0 12px; font-size: 17px; font-weight: 650; }
+.notice p { margin: 0; color: #48566a; line-height: 1.55; font-size: 14px; }
+.details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+.details div { min-width: 0; padding: 12px; border: 1px solid #e1e6ed; border-radius: 6px; background: #fafbfd; }
+dt { color: #687589; font-size: 12px; margin-bottom: 7px; }
+dd { margin: 0; color: #263449; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.support-note, .action-note { color: #687589; font-size: 13px; line-height: 1.5; }
+.primary-action { min-height: 42px; border: 1px solid #aeb9c8; border-radius: 6px; padding: 0 16px; background: #e9edf2; color: #7a8594; font-size: 14px; font-weight: 600; }
+.primary-action:disabled { cursor: not-allowed; }
+.action-note { display: inline-block; margin: 0 0 0 10px; }
+.empty-state { color: #687589; font-size: 14px; margin: 0 0 12px; }
+.report-placeholder { border: 1px dashed #cbd3de; border-radius: 6px; padding: 18px; background: #fafbfd; color: #687589; font-size: 14px; line-height: 1.5; }
+.report-placeholder p { margin: 0; }
+.page-footer { padding: 8px 2px; color: #7a8594; font-size: 12px; }
+@media (max-width: 640px) {
+  .inspection-shell { width: min(100% - 24px, 960px); padding-top: 18px; }
+  .page-header { flex-direction: column; }
+  .details { grid-template-columns: 1fr; }
+  .notice, .panel { padding: 16px; }
+  .action-note { display: block; margin: 8px 0 0; }
+}
