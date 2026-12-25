@@ -5,6 +5,17 @@
   if (!root || root.dataset.stockReportReady === "true") return;
   root.dataset.stockReportReady = "true";
 
+  // FAB-28: invalidate pending report work when the shared module container navigates away.
+  let disposed = false;
+  const cleanup = () => {
+    disposed = true;
+    if (window.__FABTEX_STOCK_REPORT_CLEANUP === cleanup) {
+      delete window.__FABTEX_STOCK_REPORT_CLEANUP;
+    }
+  };
+  window.__FABTEX_STOCK_REPORT_CLEANUP = cleanup;
+  const isActive = () => !disposed && root.isConnected && root.classList.contains("stock-report-content");
+
   const $ = selector => root.querySelector(selector);
   const state = {
     sources: null,
@@ -435,12 +446,19 @@
   }
 
   async function load() {
+    if (!isActive()) return;
     const apply = $(".filter-actions .report-button-primary");
+    if (!apply) return;
     apply.disabled = true;
     try {
       notify("Reading existing stock records in read-only mode…");
       const db = await openExistingDatabaseReadOnly();
+      if (!isActive()) {
+        db.close();
+        return;
+      }
       const data = await readAllStores(db);
+      if (!isActive()) return;
       const report = buildReport(data);
       state.sources = data;
       state.rows = report.rows;
@@ -453,12 +471,15 @@
       notify("Read-only report loaded. " + state.rows.length + " Generic Code records reviewed." +
         (global ? " Source-level exceptions: " + globalReasons.join(" ") : ""));
     } catch (error) {
+      if (!isActive()) return;
       console.error("FAB-28 Stock Movement Report read failed:", error);
       state.sources = null; state.rows = []; state.filteredRows = [];
       enableExport(false);
       render();
       notify(error.message || "Unable to read stock movement records. Retry the report.", true);
-    } finally { apply.disabled = false; }
+    } finally {
+      if (isActive()) apply.disabled = false;
+    }
   }
 
   $(".filter-actions .report-button-primary").addEventListener("click", () => {
@@ -469,7 +490,7 @@
     }
     state.selectedCode = null;
     load().then(() => {
-      if (from || to) notify("Date filter applies to movement details. Reconciliation values show current persisted balances; historical closing balance is not available from current records.");
+      if (isActive() && (from || to)) notify("Date filter applies to movement details. Reconciliation values show current persisted balances; historical closing balance is not available from current records.");
     });
   });
 
