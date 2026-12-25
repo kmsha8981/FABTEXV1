@@ -376,6 +376,7 @@
   const entryCard = root.querySelector(".pm-single-entry-card");
   const saveButton = entryCard?.querySelector(".pm-primary");
   const cancelButton = entryCard?.querySelector(".pm-secondary");
+  const typeFilter = root.querySelector("#pm-master-type-filter");
   const searchInput = root.querySelector("#pm-master-search");
   const statusSelect = root.querySelector("#pm-master-status");
   const tableBody = root.querySelector(".pm-single-list-card .pm-table tbody");
@@ -389,7 +390,14 @@
     Color: "colors",
     Brand: "brands"
   };
-  const state = { db: null, records: [], editingId: null, busy: false, currentType: typeSelect?.value || "Product" };
+  const state = {
+    db: null,
+    records: [],
+    editingId: null,
+    editingType: null,
+    busy: false,
+    currentType: typeSelect?.value || "Product"
+  };
   const normalize = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
   const requestResult = request => new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -401,7 +409,7 @@
   });
 
   if (!typeSelect || !nameInput || !form || !saveButton || !cancelButton ||
-      !searchInput || !statusSelect || !tableBody || !countLabel) return;
+      !typeFilter || !searchInput || !statusSelect || !tableBody || !countLabel) return;
 
   let noticeNode = null;
   function showNotice(message, type = "info") {
@@ -416,22 +424,27 @@
     noticeNode.setAttribute("role", type === "error" ? "alert" : "status");
   }
 
-  function selectedStore() {
-    return masterTypes[typeSelect.value] || null;
+  function selectedStore(type = typeSelect.value) {
+    return masterTypes[type] || null;
   }
 
   function setBusy(busy) {
     state.busy = busy;
     saveButton.disabled = busy || !state.db;
-    typeSelect.disabled = busy;
-    cancelButton.disabled = busy;
+    typeSelect.disabled = busy || state.editingId !== null;
+    typeFilter.disabled = busy;
+    searchInput.disabled = busy;
+    statusSelect.disabled = busy;
+    cancelButton.disabled = busy || (state.editingId === null && !nameInput.value.trim());
   }
 
   function resetForm() {
     form.reset();
     state.editingId = null;
+    state.editingType = null;
+    typeSelect.disabled = false;
     saveButton.textContent = "Save";
-    cancelButton.disabled = false;
+    cancelButton.disabled = true;
     if (!state.busy) saveButton.disabled = !state.db;
   }
 
@@ -446,27 +459,31 @@
   function render() {
     const query = normalize(searchInput.value);
     const status = statusSelect.value;
+    const selectedType = typeFilter.value;
     const visible = state.records
-      .filter(record => (!query || normalize(record.name).includes(query)) &&
+      .filter(record => (selectedType === "All Types" || record.type === selectedType) &&
+        (!query || normalize(record.name).includes(query)) &&
         (status === "All Statuses" || record.status === status))
-      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    tableBody.replaceChildren();
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)) ||
+        String(a.type).localeCompare(String(b.type)));
 
+    tableBody.replaceChildren();
     if (!visible.length) {
       const row = document.createElement("tr");
       row.className = "pm-empty";
       const cell = document.createElement("td");
-      cell.colSpan = 3;
+      cell.colSpan = 4;
       const strong = document.createElement("strong");
       strong.textContent = "No records found";
       const detail = document.createElement("span");
-      detail.textContent = "Records will appear here after they are added.";
+      detail.textContent = "Records will appear here after they are added or the filters are changed.";
       cell.append(strong, detail);
       row.append(cell);
       tableBody.append(row);
     } else {
       visible.forEach(record => {
         const row = document.createElement("tr");
+        appendCell(row, record.type);
         appendCell(row, record.name);
         appendCell(row, record.status);
         const actions = document.createElement("td");
@@ -479,11 +496,14 @@
         edit.addEventListener("click", () => {
           if (state.busy) return;
           state.editingId = record.id;
+          state.editingType = record.type;
+          typeSelect.value = record.type;
+          typeSelect.disabled = true;
           nameInput.value = record.name;
           saveButton.textContent = "Update";
           cancelButton.disabled = false;
           nameInput.focus();
-          showNotice("Editing " + typeSelect.value.toLowerCase() + " record.");
+          showNotice("Editing " + record.type.toLowerCase() + " record.");
         });
 
         const toggle = document.createElement("button");
@@ -497,29 +517,40 @@
         tableBody.append(row);
       });
     }
-    countLabel.textContent = state.records.length + " Records";
+    countLabel.textContent = visible.length + (visible.length === 1 ? " Record" : " Records");
   }
 
   async function loadRecords() {
-    const storeName = selectedStore();
-    if (!state.db || !storeName) return;
-    if (!state.db.objectStoreNames.contains(storeName)) {
-      throw new Error("The " + storeName + " store is missing from FABTEX_DB. No database changes were made.");
+    if (!state.db) return;
+    const types = Object.keys(masterTypes);
+    const storeNames = types.map(type => masterTypes[type]);
+    for (const storeName of storeNames) {
+      if (!state.db.objectStoreNames.contains(storeName)) {
+        throw new Error("The " + storeName + " store is missing from FABTEX_DB. No database changes were made.");
+      }
     }
-    const transaction = state.db.transaction(storeName, "readonly");
+
+    const transaction = state.db.transaction(storeNames, "readonly");
     const completed = transactionDone(transaction);
-    state.records = await requestResult(transaction.objectStore(storeName).getAll());
+    const requests = types.map(type => requestResult(transaction.objectStore(masterTypes[type]).getAll()));
+    const results = await Promise.all(requests);
     await completed;
+    state.records = results.flatMap((records, index) =>
+      records.map(record => ({ ...record, type: types[index] }))
+    );
     render();
   }
 
   async function changeStatus(record, nextStatus) {
     if (state.busy) return;
-    const type = typeSelect.value;
-    if (!window.confirm("Change " + type.toLowerCase() + " '" + record.name + "' to " + nextStatus + "?")) return;
+    const storeName = selectedStore(record.type);
+    if (!storeName) {
+      showNotice("Unknown Product Type. Status was not changed.", "error");
+      return;
+    }
+    if (!window.confirm("Change " + record.type.toLowerCase() + " '" + record.name + "' to " + nextStatus + "?")) return;
     setBusy(true);
     try {
-      const storeName = selectedStore();
       const transaction = state.db.transaction(storeName, "readwrite");
       const completed = transactionDone(transaction);
       const store = transaction.objectStore(storeName);
@@ -535,7 +566,7 @@
       getRequest.onerror = () => transaction.abort();
       await completed;
       await loadRecords();
-      showNotice(type + " status updated to " + nextStatus + ".");
+      showNotice(record.type + " status updated to " + nextStatus + ".");
     } catch (error) {
       showNotice("Unable to update status: " + error.message, "error");
     } finally {
@@ -547,8 +578,8 @@
     if (state.busy || !state.db) return;
     if (!form.reportValidity()) return;
 
-    const type = typeSelect.value;
-    const storeName = selectedStore();
+    const type = state.editingType || typeSelect.value;
+    const storeName = selectedStore(type);
     const name = nameInput.value.trim();
     const normalizedName = normalize(name);
     if (!storeName || !normalizedName) {
@@ -558,7 +589,9 @@
     }
 
     const duplicate = state.records.find(record =>
-      record.normalizedName === normalizedName && record.id !== state.editingId
+      record.type === type &&
+      record.normalizedName === normalizedName &&
+      !(state.editingId !== null && record.id === state.editingId && record.type === type)
     );
     if (duplicate) {
       showNotice("A " + type.toLowerCase() + " with this name already exists.", "error");
@@ -568,7 +601,7 @@
 
     const editingRecord = state.editingId === null
       ? null
-      : state.records.find(record => record.id === state.editingId);
+      : state.records.find(record => record.id === state.editingId && record.type === type);
     if (state.editingId !== null && !editingRecord) {
       showNotice("The record could not be found. Reload the list and try again.", "error");
       resetForm();
@@ -587,8 +620,10 @@
       const completed = transactionDone(transaction);
       const store = transaction.objectStore(storeName);
       if (editingRecord) {
+        const stored = await requestResult(store.get(editingRecord.id));
+        if (!stored) throw new Error("The record no longer exists.");
         store.put({
-          ...editingRecord,
+          ...stored,
           name,
           normalizedName,
           updatedAt: now
@@ -632,23 +667,14 @@
     resetForm();
     showNotice("Form cleared.");
   });
-  typeSelect.addEventListener("change", async () => {
-    if (state.editingId !== null &&
-        !window.confirm("Change Master Type and discard the current unsaved changes?")) {
-      typeSelect.value = state.currentType;
+  typeSelect.addEventListener("change", () => {
+    if (state.editingId !== null) {
+      typeSelect.value = state.editingType || state.currentType;
       return;
     }
-    resetForm();
     state.currentType = typeSelect.value;
-    searchInput.value = "";
-    statusSelect.value = "All Statuses";
-    try {
-      await loadRecords();
-      showNotice(typeSelect.value + " records loaded.");
-    } catch (error) {
-      showNotice("Unable to load records: " + error.message, "error");
-    }
   });
+  typeFilter.addEventListener("change", render);
   searchInput.addEventListener("input", render);
   statusSelect.addEventListener("change", render);
 
