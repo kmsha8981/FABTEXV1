@@ -59,8 +59,8 @@
       indexedDB.databases().then(databases => {
         const existing = databases.find(item => item.name === "FABTEX_DB");
         if (!existing) throw new Error("The existing FABTEX_DB database was not found. No database was created.");
-        if (Number(existing.version) !== 6) {
-          throw new Error("FABTEX_DB version " + existing.version + " is not the verified version 6. The report stopped without upgrading it.");
+        if (Number(existing.version) !== 9) {
+          throw new Error("FABTEX_DB version " + existing.version + " is not the verified version 9. The report stopped without upgrading it.");
         }
         return new Promise((resolveOpen, rejectOpen) => {
           const request = indexedDB.open("FABTEX_DB");
@@ -71,6 +71,17 @@
           request.onsuccess = () => {
             const db = request.result;
             db.onversionchange = () => db.close();
+            if (db.version !== 9) {
+              db.close();
+              rejectOpen(new Error("FABTEX_DB changed during report access. Expected version 9; found version " + db.version + ". The report stopped without modifying the database."));
+              return;
+            }
+            const missing = requiredStores.filter(name => !db.objectStoreNames.contains(name));
+            if (missing.length) {
+              db.close();
+              rejectOpen(new Error("Required report stores are missing: " + missing.join(", ") + ". No report data was read."));
+              return;
+            }
             resolveOpen(db);
           };
           request.onerror = () => rejectOpen(request.error || new Error("Unable to open the existing database in read-only mode."));
