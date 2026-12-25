@@ -68,7 +68,7 @@
     navigationSequence += 1;
     if (pendingModuleScript && pendingModuleScript.__fabtexCancel) pendingModuleScript.__fabtexCancel();
     pendingModuleScript = null;
-    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP"].forEach(name => {
+    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP", "__FABTEX_STOCK_REPORT_CLEANUP"].forEach(name => {
       if (typeof window[name] === "function") { try { window[name](); } catch (error) { console.error("FABTEX cleanup failed:", name, error); } }
     });
     return navigationSequence;
