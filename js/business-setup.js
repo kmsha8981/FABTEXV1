@@ -383,13 +383,8 @@
   const countLabel = root.querySelector(".pm-single-list-card .product-master-count");
   const stageNote = root.querySelector(".pm-single-ui .product-master-stage-note");
 
-  const masterTypes = {
-    Product: "products",
-    Category: "categories",
-    Size: "sizes",
-    Color: "colors",
-    Brand: "brands"
-  };
+  const MASTER_STORE = "product_master";
+  const masterTypes = ["Product", "Category", "Size", "Color", "Brand"];
   const state = {
     db: null,
     records: [],
@@ -425,7 +420,7 @@
   }
 
   function selectedStore(type = typeSelect.value) {
-    return masterTypes[type] || null;
+    return masterTypes.includes(type) ? MASTER_STORE : null;
   }
 
   function setBusy(busy) {
@@ -522,22 +517,14 @@
 
   async function loadRecords() {
     if (!state.db) return;
-    const types = Object.keys(masterTypes);
-    const storeNames = types.map(type => masterTypes[type]);
-    for (const storeName of storeNames) {
-      if (!state.db.objectStoreNames.contains(storeName)) {
-        throw new Error("The " + storeName + " store is missing from FABTEX_DB. No database changes were made.");
-      }
+    if (!state.db.objectStoreNames.contains(MASTER_STORE)) {
+      throw new Error("The product_master store is missing from FABTEX_DB. No database changes were made.");
     }
-
-    const transaction = state.db.transaction(storeNames, "readonly");
+    const transaction = state.db.transaction(MASTER_STORE, "readonly");
     const completed = transactionDone(transaction);
-    const requests = types.map(type => requestResult(transaction.objectStore(masterTypes[type]).getAll()));
-    const results = await Promise.all(requests);
+    const records = await requestResult(transaction.objectStore(MASTER_STORE).getAll());
     await completed;
-    state.records = results.flatMap((records, index) =>
-      records.map(record => ({ ...record, type: types[index] }))
-    );
+    state.records = records.filter(record => masterTypes.includes(record.type));
     render();
   }
 
@@ -551,9 +538,9 @@
     if (!window.confirm("Change " + record.type.toLowerCase() + " '" + record.name + "' to " + nextStatus + "?")) return;
     setBusy(true);
     try {
-      const transaction = state.db.transaction(storeName, "readwrite");
+      const transaction = state.db.transaction(MASTER_STORE, "readwrite");
       const completed = transactionDone(transaction);
-      const store = transaction.objectStore(storeName);
+      const store = transaction.objectStore(MASTER_STORE);
       const getRequest = store.get(record.id);
       getRequest.onsuccess = () => {
         const current = getRequest.result;
@@ -616,14 +603,15 @@
     setBusy(true);
     try {
       const now = new Date().toISOString();
-      const transaction = state.db.transaction(storeName, "readwrite");
+      const transaction = state.db.transaction(MASTER_STORE, "readwrite");
       const completed = transactionDone(transaction);
-      const store = transaction.objectStore(storeName);
+      const store = transaction.objectStore(MASTER_STORE);
       if (editingRecord) {
         const stored = await requestResult(store.get(editingRecord.id));
         if (!stored) throw new Error("The record no longer exists.");
         store.put({
           ...stored,
+          type,
           name,
           normalizedName,
           updatedAt: now
@@ -634,6 +622,7 @@
           : "pm-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
         store.add({
           id,
+          type,
           name,
           normalizedName,
           status: "Active",

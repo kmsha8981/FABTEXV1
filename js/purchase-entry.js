@@ -153,7 +153,7 @@
   const SUPPLIERS_STORE = "suppliers";
   const METADATA_STORE = "app_metadata";
 
-  const PRODUCT_MASTER_STORES = { Product: "products", Category: "categories" };
+  const PRODUCT_MASTER_STORE = "product_master";
   let productMasterDb = null;
 
   const openExistingProductMasterDatabase = async () => {
@@ -161,11 +161,11 @@
     return window.FABTEXDB.open();
   };
 
-  const readActiveMasterRecords = async (storeName) => {
-    const tx = productMasterDb.transaction(storeName, "readonly");
-    const records = await requestResult(tx.objectStore(storeName).getAll());
+  const readActiveMasterRecords = async (type) => {
+    const tx = productMasterDb.transaction(PRODUCT_MASTER_STORE, "readonly");
+    const records = await requestResult(tx.objectStore(PRODUCT_MASTER_STORE).index("typeStatus").getAll([type, "Active"]));
     await transactionDone(tx);
-    return records.filter(record => record.status === "Active" && String(record.name || "").trim())
+    return records.filter(record => String(record.name || "").trim())
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
   };
 
@@ -197,8 +197,8 @@
     try {
       productMasterDb = await openExistingProductMasterDatabase();
       const [products, categories] = await Promise.all([
-        readActiveMasterRecords(PRODUCT_MASTER_STORES.Product),
-        readActiveMasterRecords(PRODUCT_MASTER_STORES.Category)
+        readActiveMasterRecords("Product"),
+        readActiveMasterRecords("Category")
       ]);
       const populate = (select, records, placeholder) => {
         const selected = select.value;

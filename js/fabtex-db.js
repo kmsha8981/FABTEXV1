@@ -2,7 +2,7 @@
   "use strict";
 
   const DB_NAME = "FABTEX_DB";
-  const DB_VERSION = 8;
+  const DB_VERSION = 9;
   const LEGACY_PRODUCT_DB = "FABTEX_PRODUCT_MASTER_DB";
   let openPromise = null;
   let legacyCleanupPromise = null;
@@ -14,25 +14,11 @@
       ["status", "status", { unique: false }]
     ]],
     ["app_metadata", { keyPath: "key" }, []],
-    ["products", { keyPath: "id" }, [
-      ["normalizedName", "normalizedName", { unique: true }],
-      ["status", "status", { unique: false }]
-    ]],
-    ["categories", { keyPath: "id" }, [
-      ["normalizedName", "normalizedName", { unique: true }],
-      ["status", "status", { unique: false }]
-    ]],
-    ["sizes", { keyPath: "id" }, [
-      ["normalizedName", "normalizedName", { unique: true }],
-      ["status", "status", { unique: false }]
-    ]],
-    ["colors", { keyPath: "id" }, [
-      ["normalizedName", "normalizedName", { unique: true }],
-      ["status", "status", { unique: false }]
-    ]],
-    ["brands", { keyPath: "id" }, [
-      ["normalizedName", "normalizedName", { unique: true }],
-      ["status", "status", { unique: false }]
+    ["product_master", { keyPath: "id" }, [
+      ["type", "type", { unique: false }],
+      ["status", "status", { unique: false }],
+      ["typeStatus", ["type", "status"], { unique: false }],
+      ["typeNormalizedName", ["type", "normalizedName"], { unique: true }]
     ]],
     ["opening_stock_transactions", { keyPath: "id" }, [
       ["openingStockNo", "openingStockNo", { unique: true }],
@@ -80,10 +66,56 @@
       indexes.forEach(([indexName, keyPath, indexOptions]) => ensureIndex(store, indexName, keyPath, indexOptions));
     });
 
+    // FAB-30: atomically consolidate the five active Product Master stores.
+    if (oldVersion >= 8 && oldVersion < DB_VERSION) {
+      const sourceStores = [["products", "Product"], ["categories", "Category"],
+        ["sizes", "Size"], ["colors", "Color"], ["brands", "Brand"]];
+      const missing = sourceStores.filter(([name]) => !db.objectStoreNames.contains(name));
+      if (missing.length) {
+        transaction.__fabtexMigrationError = new Error("Product Master consolidation stopped. Missing source stores: " + missing.map(item => item[0]).join(", "));
+        transaction.abort();
+        return;
+      }
+      const target = transaction.objectStore("product_master");
+      let remaining = sourceStores.length;
+      let failed = false;
+      const fail = error => {
+        if (failed) return;
+        failed = true;
+        transaction.__fabtexMigrationError = error instanceof Error ? error : new Error("Product Master consolidation failed.");
+        try { transaction.abort(); } catch (_) {}
+      };
+      sourceStores.forEach(([sourceName, type]) => {
+        const request = transaction.objectStore(sourceName).openCursor();
+        request.onsuccess = () => {
+          if (failed) return;
+          const cursor = request.result;
+          if (cursor) {
+            const record = cursor.value;
+            if (!record || record.id === undefined || !String(record.name || "").trim() ||
+                !String(record.normalizedName || "").trim()) {
+              fail(new Error("Invalid " + type + " record found. Consolidation aborted; original stores were preserved."));
+              return;
+            }
+            const addRequest = target.add({ ...record, type });
+            addRequest.onerror = () => fail(new Error("Unable to copy " + type + " record " + String(record.id) + ". Consolidation aborted; original stores were preserved."));
+            try { cursor.continue(); } catch (error) { fail(error); }
+            return;
+          }
+          remaining -= 1;
+          if (remaining === 0 && !failed) {
+            try { sourceStores.forEach(([name]) => db.deleteObjectStore(name)); }
+            catch (error) { fail(new Error("Unable to retire original Product Master stores: " + error.message)); }
+          }
+        };
+        request.onerror = () => fail(new Error("Unable to read " + sourceName + ". Consolidation aborted; original stores were preserved."));
+      });
+    }
+
     // FAB-19 Owner-approved retirement of the empty legacy metadata store.
     // The complete database backup and explicit confirmation run before this upgrade.
     // Never discard unexpected records: abort and preserve the store if it is non-empty.
-    if (oldVersion < DB_VERSION && db.objectStoreNames.contains("metadata")) {
+    if (oldVersion < 8 && db.objectStoreNames.contains("metadata")) {
       const legacyMetadata = transaction.objectStore("metadata");
       const countRequest = legacyMetadata.count();
       countRequest.onsuccess = () => {
