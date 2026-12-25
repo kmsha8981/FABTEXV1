@@ -31,8 +31,8 @@
         <div><dt>Output</dt><dd>JSON backup and inspection report</dd></div>
       </dl>
       <p class="support-note">If this browser cannot safely enumerate existing IndexedDB databases, inspection must stop without opening or creating the target database.</p>
-      <button type="button" class="primary-action" disabled>Run inspection &amp; download backup</button>
-      <p class="action-note">Inspection action will be enabled after UI approval and JavaScript implementation.</p>
+      <button type="button" class="primary-action" id="runInspection">Run inspection &amp; download backup</button>
+      <p class="action-note" id="actionNote">This action reads the legacy database only. No database or record will be changed.</p>
     </section>
 
     <section class="panel" aria-labelledby="report-heading">
@@ -45,5 +45,5 @@
 
     <footer class="page-footer">Temporary diagnostic utility · No migration or database retirement is performed here.</footer>
   </main>
-</body>
+  <script src="../js/legacy-db-inspection.js" defer></script>\n</body>
 </html>
