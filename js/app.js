@@ -60,6 +60,34 @@
     if (screenClass) content.classList.add(screenClass);
   }
 
+
+  // FAB-32: only the latest navigation may replace the shared module container.
+  let navigationSequence = 0;
+  let pendingModuleScript = null;
+  function beginNavigation() {
+    navigationSequence += 1;
+    if (pendingModuleScript && pendingModuleScript.__fabtexCancel) pendingModuleScript.__fabtexCancel();
+    pendingModuleScript = null;
+    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP"].forEach(name => {
+      if (typeof window[name] === "function") { try { window[name](); } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return; console.error("FABTEX cleanup failed:", name, error); } }
+    });
+    return navigationSequence;
+  }
+  function isCurrentNavigation(id) { return id === navigationSequence; }
+  function appendModuleScript(script, id) {
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = value => { if (settled) return; settled = true; if (pendingModuleScript === script) pendingModuleScript = null; script.remove(); resolve(value); };
+      const originalError = script.onerror;
+      script.onload = () => finish(isCurrentNavigation(id));
+      script.onerror = event => { if (isCurrentNavigation(id) && typeof originalError === "function") originalError.call(script, event); finish(false); };
+      script.__fabtexCancel = () => finish(false);
+      pendingModuleScript = script;
+      appendModuleScript(script, navigationId);
+    });
+  }
+
   function makeNavItem(item, nested = false, selectable = true) {
     const isPurchaseEntry = item.label === "Purchase Entry";
     const isOpeningStock = item.label === "Opening Stock";
@@ -152,11 +180,14 @@
   }
 
   async function loadPurchaseEntry() {
+    const navigationId = beginNavigation();
     closeMenu();
     try {
       const response = await fetch("modules/purchase/purchase-entry.html");
+      if (!isCurrentNavigation(navigationId)) return;
       if (!response.ok) throw new Error("Unable to load Purchase Entry.");
       const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const purchaseContent = page.querySelector(".purchase-content");
       if (!purchaseContent) throw new Error("Purchase Entry content was not found.");
@@ -173,7 +204,7 @@
         notice.textContent = "Purchase Entry functionality could not be loaded. Refresh and try again.";
         content.prepend(notice);
       };
-      document.body.appendChild(purchaseScript);
+      appendModuleScript(purchaseScript, navigationId);
       section.textContent = "Purchase Entry";
       navRoot.querySelectorAll(".nav-item").forEach((item) => {
         const active = item.dataset.label === "Purchase Entry";
@@ -182,6 +213,7 @@
         else item.removeAttribute("aria-current");
       });
     } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return;
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Purchase Entry unavailable</h2><p>Unable to load the Purchase Entry screen. Please try again.</p></div>';
     }
@@ -189,11 +221,13 @@
 
 
   async function loadStockMovementReport() {
+    const navigationId = beginNavigation();
     closeMenu();
     try {
       const response = await fetch("modules/inventory/stock-movement-report.html", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load Stock Movement Report.");
-      const markup = await response.text(); const page = new DOMParser().parseFromString(markup, "text/html");
+      const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return; const page = new DOMParser().parseFromString(markup, "text/html");
       const report = page.querySelector(".stock-report-content"); if (!report) throw new Error("Stock Movement Report content was not found.");
       content.innerHTML = report.innerHTML; setScreenClass("stock-report-content");
       if (!document.querySelector('link[data-module-style="stock-movement-report"]')) { const stylesheet = document.createElement("link");
@@ -201,16 +235,19 @@
       section.textContent = "Stock Movement Report";
       navRoot.querySelectorAll(".nav-item").forEach(item => { const active = item.dataset.label === "Stock Movement Report"; item.classList.toggle("active", active); if (active) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current"); });
       const script = document.createElement("script"); script.src = "js/stock-movement-report.js?load=" + Date.now();
-      script.onerror = () => { const notice = document.createElement("p"); notice.className = "report-notice is-error"; notice.textContent = "Stock Movement Report functionality could not be loaded. Please try again."; content.prepend(notice); }; document.body.appendChild(script);
-    } catch (error) { console.error("FAB-28 Stock Movement Report load failed:", error); setScreenClass(); content.innerHTML = '<div class="placeholder-panel"><h2>Stock Movement Report unavailable</h2><p>' + error.message + '</p></div>'; }
+      script.onerror = () => { const notice = document.createElement("p"); notice.className = "report-notice is-error"; notice.textContent = "Stock Movement Report functionality could not be loaded. Please try again."; content.prepend(notice); }; appendModuleScript(script, navigationId);
+    } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return; console.error("FAB-28 Stock Movement Report load failed:", error); setScreenClass(); content.innerHTML = '<div class="placeholder-panel"><h2>Stock Movement Report unavailable</h2><p>' + error.message + '</p></div>'; }
   }
 
   async function loadOpeningStock() {
+    const navigationId = beginNavigation();
     closeMenu();
     try {
       const response = await fetch("modules/inventory/opening-stock.html", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load Opening Stock.");
       const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const openingStockContent = page.querySelector(".opening-stock-content");
       if (!openingStockContent) throw new Error("Opening Stock content was not found.");
@@ -240,8 +277,9 @@
         notice.textContent = "Opening Stock functionality could not be loaded. Refresh and try again.";
         content.prepend(notice);
       };
-      document.body.appendChild(openingStockScript);
+      appendModuleScript(openingStockScript, navigationId);
     } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return;
       console.error("FABTEX Opening Stock load failed:", error);
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Opening Stock unavailable</h2><p>Unable to load the Opening Stock screen. Please try again.</p></div>';
@@ -249,11 +287,13 @@
   }
 
   async function loadSupplierPayments() {
+    const navigationId = beginNavigation();
     closeMenu();
     try {
       const response = await fetch("modules/purchase/supplier-payment.html");
       if (!response.ok) throw new Error("Unable to load Supplier Payments.");
       const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const paymentContent = page.querySelector(".supplier-payment-content");
       if (!paymentContent) throw new Error("Supplier Payment content was not found.");
@@ -274,7 +314,7 @@
         notice.textContent = "Supplier Payment functionality could not be loaded. Refresh and try again.";
         content.prepend(notice);
       };
-      document.body.appendChild(paymentScript);
+      appendModuleScript(paymentScript, navigationId);
       section.textContent = "Supplier Payments";
       navRoot.querySelectorAll(".nav-item").forEach(item => {
         const active = item.dataset.label === "Supplier Payments";
@@ -283,6 +323,7 @@
         else item.removeAttribute("aria-current");
       });
     } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return;
       console.error("FABTEX Supplier Payments load failed:", error);
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Supplier Payments unavailable</h2><p>Unable to load Supplier Payments. Please try again.</p></div>';
@@ -290,11 +331,13 @@
   }
 
   async function loadSalesManagement() {
+    const navigationId = beginNavigation();
     closeMenu();
     try {
       const response = await fetch("modules/sales/sales-management.html", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load Sales Management.");
       const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const salesContent = page.querySelector(".sales-content");
       if (!salesContent) throw new Error("Sales Management content was not found.");
@@ -312,8 +355,9 @@
       script.onerror = () => {
         content.insertAdjacentHTML("afterbegin", '<p class="sales-status is-error">Sales Entry functionality could not be loaded. Refresh and try again.</p>');
       };
-      document.body.appendChild(script);
+      appendModuleScript(script, navigationId);
     } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return;
       console.error("FABTEX Sales Management load failed:", error);
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Sales Management unavailable</h2><p>Unable to load Sales Management. Please try again.</p></div>';
@@ -342,18 +386,19 @@
     panels.forEach(panel => { panel.hidden = panel.dataset.businessSection !== selected; });
   });
 
-  function loadBusinessSetupScript() {
+  function loadBusinessSetupScript(navigationId) {
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.async = false;
       script.src = new URL("./js/business-setup.js?load=" + Date.now(), document.baseURI).href;
       script.onload = () => resolve();
       script.onerror = () => reject(new Error("Business Setup JavaScript could not be loaded."));
-      document.head.appendChild(script);
+      appendModuleScript(script, navigationId).then(resolve);
     });
   }
 
   async function loadBusinessSetup() {
+    const navigationId = beginNavigation();
     const requestId = ++businessSetupLoadSequence;
     closeMenu();
     try {
@@ -361,6 +406,7 @@
       const response = await fetch(pageUrl.href, { cache: "no-store" });
       if (!response.ok) throw new Error("Business Setup HTTP " + response.status);
       const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return;
       if (requestId !== businessSetupLoadSequence) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const businessContent = page.querySelector(".business-setup-content");
@@ -382,7 +428,8 @@
       delete content.dataset.productListsReady;
       delete content.dataset.productMasterJsReady;
 
-      await loadBusinessSetupScript();
+      await loadBusinessSetupScript(navigationId);
+      if (!isCurrentNavigation(navigationId)) return;
       if (requestId !== businessSetupLoadSequence) return;
 
       // Restore the previously selected section after fresh markup initialization.
@@ -390,6 +437,7 @@
         .find(tab => tab.dataset.setupView === lastBusinessSetupView);
       if (rememberedTab) rememberedTab.click();
     } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return;
       if (requestId !== businessSetupLoadSequence) return;
       console.error("FABTEX Business Setup load failed:", error);
       setScreenClass();
@@ -399,11 +447,13 @@
   }
 
   async function loadBarcodeScreen(screen) {
+    const navigationId = beginNavigation();
     closeMenu();
     try {
       const response = await fetch("modules/barcode/barcode-management.html");
       if (!response.ok) throw new Error("Unable to load Barcode Management.");
       const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const barcodeContent = page.querySelector(".barcode-content");
       if (!barcodeContent) throw new Error("Barcode Management content was not found.");
@@ -421,22 +471,25 @@
       script.onerror = () => {
         content.insertAdjacentHTML("afterbegin", '<p class="barcode-session-note">Barcode interactions could not be loaded. Refresh the page and try again.</p>');
       };
-      document.body.appendChild(script);
+      appendModuleScript(script, navigationId);
     } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return;
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Barcode Management unavailable</h2><p>Unable to load the Barcode Management screen. Please try again.</p></div>';
     }
   }
 
 
-  async function loadSupplierLedgerReport(){closeMenu();try{const response=await fetch("modules/reports/supplier-ledger.html");if(!response.ok)throw new Error("Unable to load Supplier Ledger.");const markup=await response.text();const page=new DOMParser().parseFromString(markup,"text/html");const report=page.querySelector(".supplier-ledger-report");if(!report)throw new Error("Supplier Ledger report content missing.");content.innerHTML=report.outerHTML;setScreenClass("supplier-ledger-report");const link=document.createElement("link");link.rel="stylesheet";link.href="css/supplier-ledger.css";document.head.appendChild(link);section.textContent="Supplier Ledger";const script=document.createElement("script");script.src="js/supplier-ledger-report.js?load="+Date.now();document.body.appendChild(script);}catch(error){setScreenClass();content.innerHTML="<div class=\"placeholder-panel\"><h2>Supplier Ledger unavailable</h2><p>"+error.message+"</p></div>";}}
+  async function loadSupplierLedgerReport(){const navigationId=beginNavigation();closeMenu();try{const response=await fetch("modules/reports/supplier-ledger.html");if(!response.ok)throw new Error("Unable to load Supplier Ledger.");const markup=await response.text();if(!isCurrentNavigation(navigationId))return;const page=new DOMParser().parseFromString(markup,"text/html");const report=page.querySelector(".supplier-ledger-report");if(!report)throw new Error("Supplier Ledger report content missing.");content.innerHTML=report.outerHTML;setScreenClass("supplier-ledger-report");if(!document.querySelector('link[data-module-style="supplier-ledger"]')){const link=document.createElement("link");link.rel="stylesheet";link.href="css/supplier-ledger.css";link.dataset.moduleStyle="supplier-ledger";document.head.appendChild(link);}section.textContent="Supplier Ledger";const script=document.createElement("script");script.src="js/supplier-ledger-report.js?load="+Date.now();appendModuleScript(script, navigationId);}catch(error){setScreenClass();content.innerHTML="<div class=\"placeholder-panel\"><h2>Supplier Ledger unavailable</h2><p>"+error.message+"</p></div>";}}
 
   async function loadDatabaseSchema() {
+    const navigationId = beginNavigation();
     closeMenu();
     try {
       const response = await fetch("modules/reports/database-schema.html", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load Database Schema.");
       const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const report = page.querySelector(".database-schema-content");
       if (!report) throw new Error("Database Schema report content was not found.");
@@ -461,8 +514,9 @@
         notice.textContent = "Database Schema report could not be loaded. Refresh and try again.";
         content.prepend(notice);
       };
-      document.body.appendChild(script);
+      appendModuleScript(script, navigationId);
     } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return;
       console.error("FABTEX Database Schema load failed:", error);
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Database Schema unavailable</h2><p>Unable to load the Database Schema report. Please try again.</p></div>';
@@ -470,11 +524,13 @@
   }
 
   async function loadBackupRecovery() {
+    const navigationId = beginNavigation();
     closeMenu();
     try {
       const response = await fetch("modules/settings/backup-recovery.html", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load Backup & Recovery.");
       const markup = await response.text();
+      if (!isCurrentNavigation(navigationId)) return;
       const page = new DOMParser().parseFromString(markup, "text/html");
       const backupContent = page.querySelector(".backup-recovery-content");
       if (!backupContent) throw new Error("Backup & Recovery content was not found.");
@@ -507,8 +563,9 @@
         notice.textContent = "Backup & Recovery functionality could not be loaded. Refresh and try again.";
         content.prepend(notice);
       };
-      document.body.appendChild(backupScript);
+      appendModuleScript(backupScript, navigationId);
     } catch (error) {
+      if (!isCurrentNavigation(navigationId)) return;
       console.error("FAB-29 Backup & Recovery load failed:", error);
       setScreenClass();
       content.innerHTML = '<div class="placeholder-panel"><h2>Backup &amp; Recovery unavailable</h2><p>Unable to load the Backup &amp; Recovery screen. Please try again.</p></div>';
@@ -550,6 +607,7 @@
   }
 
   function selectItem(label) {
+    beginNavigation();
     if (label === "Home") {
       content.innerHTML = homeContent;
       setScreenClass();
