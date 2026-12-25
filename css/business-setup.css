@@ -99,3 +99,29 @@
 .business-setup-switch-tab.is-active{color:#315fcb;background:#edf3ff}
 .business-setup-section[hidden]{display:none!important}
 @media(max-width:600px){.business-setup-switch{display:grid;grid-template-columns:1fr 1fr}.business-setup-switch-tab{padding:0 8px;font-size:11px}}
+
+
+/* FAB-6 — Owner-approved single-dropdown Product Master static UI preview */
+.pm-single-ui { max-width: 100%; }
+.pm-single-entry-card { margin-top: 18px; }
+.pm-single-form { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(260px, 1.2fr); gap: 16px; }
+.pm-single-form label { display:flex; min-width:0; flex-direction:column; gap:7px; color:#536078; font-size:11px; font-weight:700; }
+.pm-single-form select,.pm-single-form input { width:100%; min-width:0; min-height:44px; padding:10px 12px; border:1px solid #dfe5ee; border-radius:7px; outline:none; color:#263248; background:#fff; font:inherit; font-size:13px; font-weight:500; }
+.pm-single-form select:focus,.pm-single-form input:focus { border-color:#8aa6e8; box-shadow:0 0 0 3px #315fcb18; }
+.pm-single-form em,.pm-single-ui .product-master-form-actions em { color:#d34d4d; font-style:normal; }
+.pm-single-ui .product-master-form-actions { margin-top:18px; }
+.pm-single-list-card { margin-top:18px; }
+.pm-single-ui .product-master-filters { display:grid; grid-template-columns:minmax(220px,1fr) 220px; gap:14px; margin-bottom:16px; }
+.pm-single-ui .product-master-filters label { display:flex; flex-direction:column; gap:7px; color:#536078; font-size:11px; font-weight:700; }
+.pm-single-ui .pm-table-wrap { width:100%; overflow-x:auto; border:1px solid #e9edf3; border-radius:8px; }
+.pm-single-ui .pm-table { width:100%; min-width:520px; border-collapse:collapse; text-align:left; }
+.pm-single-ui .pm-table th { padding:12px 14px; border-bottom:1px solid #e7ebf2; color:#68758b; background:#f7f9fc; font-size:10px; font-weight:800; }
+.pm-single-ui .pm-table td { padding:14px; border-bottom:1px solid #eef1f5; color:#46536a; font-size:12px; }
+.pm-single-ui .pm-empty td { height:100px; text-align:center; }
+.pm-single-ui .pm-empty strong,.pm-single-ui .pm-empty span { display:block; }
+.pm-single-ui .pm-empty span { margin-top:5px; color:#929bad; font-size:11px; }
+.pm-single-ui ~ .product-master-tabs,.pm-single-ui ~ .product-master-panel,.pm-single-ui ~ .product-master-stage-note { display:none !important; }
+@media (max-width:700px) {
+  .pm-single-form,.pm-single-ui .product-master-filters { grid-template-columns:1fr; }
+  .pm-single-ui .product-master-card { padding:16px; }
+}
