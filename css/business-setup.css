@@ -104,7 +104,7 @@
 /* FAB-6 — Owner-approved single-dropdown Product Master static UI preview */
 .pm-single-ui { max-width: 100%; }
 .pm-single-entry-card { margin-top: 18px; }
-.pm-single-form { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(260px, 1.2fr); gap: 16px; }
+.pm-single-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .pm-single-form label { display:flex; min-width:0; flex-direction:column; gap:7px; color:#536078; font-size:11px; font-weight:700; }
 .pm-single-form select,.pm-single-form input { width:100%; min-width:0; min-height:44px; padding:10px 12px; border:1px solid #dfe5ee; border-radius:7px; outline:none; color:#263248; background:#fff; font:inherit; font-size:13px; font-weight:500; }
 .pm-single-form select:focus,.pm-single-form input:focus { border-color:#8aa6e8; box-shadow:0 0 0 3px #315fcb18; }
