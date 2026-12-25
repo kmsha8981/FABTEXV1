@@ -1,6 +1,6 @@
 # CHATGPT_MEMORY
 
-Last verified repository/documentation snapshot: 2026-12-25 (FAB-28 PR #146 merged; Owner reports Pages deployment complete; Owner runtime verification reported complete except browser console inspection)
+Last verified repository/documentation snapshot: 2026-12-25 (FAB-28 PR #146 merged and deployed per Owner; all functional, tablet, Console navigation and IndexedDB enumeration checks reported successful by Owner; FAB-28 Linear issue marked Done)
 
 ## Project Rules
 - Owner: MSHA; final approval authority.
@@ -32,7 +32,7 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - FAB-27 — Opening Stock transaction lifecycle and approved shared-stock dependency with Barcode Management.
 
 ## Current Repository / PR State
-- PR #146 (FAB-28 Stock Movement Report async lifecycle) was merged by Owner on 2026-12-25; merge commit: `b3eab387891713a86caa104802323084a6e22aaf`. Owner reports GitHub Pages deployment completed. Owner reports fresh-open, repeated module-switch/reopen, data reload, CSV/Excel export, and Android tablet portrait/landscape tests verified. Browser console error inspection remains pending; do not claim it passed.
+- PR #146 (FAB-28 Stock Movement Report async lifecycle) was merged by Owner on 2026-12-25; merge commit: `b3eab387891713a86caa104802323084a6e22aaf`. Owner reports GitHub Pages deployment completed. Owner reports fresh-open, repeated module-switch/reopen, data reload, CSV/Excel export, Android tablet portrait/landscape, repeated-navigation Console with no errors, and IndexedDB enumeration checks successful. Exact IndexedDB database name/version output was not supplied. FAB-28 Linear issue is Done.
 - PR #141 (FAB-32 module reopening lifecycle) was merged by Owner on 2026-12-25; merge commit: `79cb3491bfe59fe9a6058f7b16d345af4e76c4df`. Owner reports GitHub Pages deployment completed. Browser runtime reproduction, console/network checks, IndexedDB regression, offline/online and Android tablet portrait/landscape verification remain pending; do not claim these passed.
 - PR #109 (FAB-12 Opening Stock / Barcode integration) was merged by Owner on 2026-12-20; merge commit: 5610413ae344338fbb0f34838d6788d5ef9c57d7. Runtime and Android tablet landscape/portrait verification remain pending unless separately confirmed.
 - PR #119 (FAB-19 Sales metadata consolidation) was merged by Owner on 2026-12-20; merge commit: 4c19d305a337c774ae54c3bf940a7b47da166918. Owner reports GitHub Pages deployment completed. The live site could not be independently fetched in this verification session; do not claim independent live verification.
@@ -94,6 +94,7 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - Android tablet Eruda Console inspection was performed by the Owner on 2026-12-25. Console operation was confirmed: `document.title` returned `FABTEX ERP`, `typeof window.indexedDB` returned `object`, and the application URL expression returned the GitHub Pages URL. A deliberate `console.error("FABTEX ERROR DISPLAY TEST")` appeared in red, confirming error display; this synthetic message was not an ERP defect. A top-level `await` SyntaxError was caused by the Eruda execution context and is not an ERP defect.
 - Owner subsequently reports that the repeated-navigation Console test showed no errors. Record this as Owner-reported: no FABTEX runtime errors observed during the repeated-navigation test. The supplied evidence does not include a final screenshot, so do not describe this as independently verified by ChatGPT.
 - Owner subsequently confirmed the remaining IndexedDB enumeration check as successful. Record this as Owner-reported success; the exact database name/version output was not supplied in the chat, so do not invent those values.
+- Owner approved final verification and requested closure; Linear FAB-28 is now marked Done. No further FAB-28 code changes are required.
 - No code or database changes were made during this inspection.
 
 ## Shared Module Lifecycle — FAB-32
