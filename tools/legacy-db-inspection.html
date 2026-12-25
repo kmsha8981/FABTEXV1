@@ -38,12 +38,13 @@
     <section class="panel" aria-labelledby="report-heading">
       <h2 id="report-heading">Inspection report</h2>
       <p class="empty-state">No inspection has been run.</p>
-      <div class="report-placeholder" aria-live="polite">
+      <div class="report-placeholder" id="inspectionReport" aria-live="polite" aria-atomic="true">
         <p>Database existence, version, object stores, key paths, indexes, record counts, and backup status will appear here.</p>
       </div>
     </section>
 
     <footer class="page-footer">Temporary diagnostic utility · No migration or database retirement is performed here.</footer>
   </main>
-  <script src="../js/legacy-db-inspection.js" defer></script>\n</body>
+  <script src="../js/legacy-db-inspection.js" defer></script>
+</body>
 </html>
