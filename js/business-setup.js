@@ -424,14 +424,14 @@
     state.busy = busy;
     saveButton.disabled = busy || !state.db;
     typeSelect.disabled = busy;
-    cancelButton.disabled = busy || state.editingId === null;
+    cancelButton.disabled = busy;
   }
 
   function resetForm() {
     form.reset();
     state.editingId = null;
     saveButton.textContent = "Save";
-    cancelButton.disabled = true;
+    cancelButton.disabled = false;
     if (!state.busy) saveButton.disabled = !state.db;
   }
 
@@ -627,8 +627,8 @@
   saveButton.addEventListener("click", saveRecord);
   cancelButton.addEventListener("click", () => {
     if (state.busy) return;
-    if (state.editingId !== null &&
-        !window.confirm("Cancel editing? Unsaved changes will be discarded.")) return;
+    if ((state.editingId !== null || nameInput.value.trim()) &&
+        !window.confirm("Clear the current Product Master form? Unsaved changes will be discarded.")) return;
     resetForm();
     showNotice("Form cleared.");
   });
