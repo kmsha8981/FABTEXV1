@@ -69,8 +69,7 @@
     if (pendingModuleScript && pendingModuleScript.__fabtexCancel) pendingModuleScript.__fabtexCancel();
     pendingModuleScript = null;
     ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP"].forEach(name => {
-      if (typeof window[name] === "function") { try { window[name](); } catch (error) {
-      if (!isCurrentNavigation(navigationId)) return; console.error("FABTEX cleanup failed:", name, error); } }
+      if (typeof window[name] === "function") { try { window[name](); } catch (error) { console.error("FABTEX cleanup failed:", name, error); } }
     });
     return navigationSequence;
   }
@@ -84,7 +83,7 @@
       script.onerror = event => { if (isCurrentNavigation(id) && typeof originalError === "function") originalError.call(script, event); finish(false); };
       script.__fabtexCancel = () => finish(false);
       pendingModuleScript = script;
-      appendModuleScript(script, navigationId);
+      document.body.appendChild(script);
     });
   }
 
@@ -480,7 +479,7 @@
   }
 
 
-  async function loadSupplierLedgerReport(){const navigationId=beginNavigation();closeMenu();try{const response=await fetch("modules/reports/supplier-ledger.html");if(!response.ok)throw new Error("Unable to load Supplier Ledger.");const markup=await response.text();if(!isCurrentNavigation(navigationId))return;const page=new DOMParser().parseFromString(markup,"text/html");const report=page.querySelector(".supplier-ledger-report");if(!report)throw new Error("Supplier Ledger report content missing.");content.innerHTML=report.outerHTML;setScreenClass("supplier-ledger-report");if(!document.querySelector('link[data-module-style="supplier-ledger"]')){const link=document.createElement("link");link.rel="stylesheet";link.href="css/supplier-ledger.css";link.dataset.moduleStyle="supplier-ledger";document.head.appendChild(link);}section.textContent="Supplier Ledger";const script=document.createElement("script");script.src="js/supplier-ledger-report.js?load="+Date.now();appendModuleScript(script, navigationId);}catch(error){setScreenClass();content.innerHTML="<div class=\"placeholder-panel\"><h2>Supplier Ledger unavailable</h2><p>"+error.message+"</p></div>";}}
+  async function loadSupplierLedgerReport(){const navigationId=beginNavigation();closeMenu();try{const response=await fetch("modules/reports/supplier-ledger.html");if(!response.ok)throw new Error("Unable to load Supplier Ledger.");const markup=await response.text();if(!isCurrentNavigation(navigationId))return;const page=new DOMParser().parseFromString(markup,"text/html");const report=page.querySelector(".supplier-ledger-report");if(!report)throw new Error("Supplier Ledger report content missing.");content.innerHTML=report.outerHTML;setScreenClass("supplier-ledger-report");if(!document.querySelector('link[data-module-style="supplier-ledger"]')){const link=document.createElement("link");link.rel="stylesheet";link.href="css/supplier-ledger.css";link.dataset.moduleStyle="supplier-ledger";document.head.appendChild(link);}section.textContent="Supplier Ledger";const script=document.createElement("script");script.src="js/supplier-ledger-report.js?load="+Date.now();appendModuleScript(script, navigationId);}catch(error){if(!isCurrentNavigation(navigationId))return;setScreenClass();content.innerHTML="<div class=\"placeholder-panel\"><h2>Supplier Ledger unavailable</h2><p>"+error.message+"</p></div>";}}
 
   async function loadDatabaseSchema() {
     const navigationId = beginNavigation();
