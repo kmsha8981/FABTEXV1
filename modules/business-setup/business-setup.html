@@ -123,6 +123,44 @@
     <section class="business-setup-section product-master-content" id="productSetupPanel" data-business-section="product" role="tabpanel" hidden>
       <div class="business-setup-section-heading"><h2>Product Master</h2><p>Maintain the five independent master lists.</p></div>
 
+      <section class="pm-single-ui" aria-label="Product Master preview">
+        <section class="product-master-card pm-single-entry-card">
+          <div class="product-master-card-heading"><div><h3>Master Details</h3><p>Select a master type and enter its name.</p></div></div>
+          <form class="pm-single-form" autocomplete="off">
+            <label for="pm-master-type">Master Type
+              <select id="pm-master-type">
+                <option value="Product">Product</option>
+                <option value="Category">Category</option>
+                <option value="Size">Size</option>
+                <option value="Color">Color</option>
+                <option value="Brand">Brand</option>
+              </select>
+            </label>
+            <label for="pm-master-name">Name <em>*</em>
+              <input id="pm-master-name" type="text" placeholder="Enter name" required>
+            </label>
+          </form>
+          <div class="product-master-form-actions">
+            <span><em>*</em> Required field</span>
+            <div><button type="button" class="pm-button pm-secondary" disabled>Cancel</button><button type="button" class="pm-button pm-primary" disabled>Save</button></div>
+          </div>
+        </section>
+
+        <section class="product-master-card pm-single-list-card">
+          <div class="product-master-card-heading"><div><h3>Master List</h3><p>Search and manage records for the selected master type.</p></div><span class="product-master-count">0 Records</span></div>
+          <div class="product-master-filters">
+            <label for="pm-master-search">Search
+              <input id="pm-master-search" type="search" placeholder="Search by name">
+            </label>
+            <label for="pm-master-status">Status
+              <select id="pm-master-status"><option>All Statuses</option><option>Active</option><option>Inactive</option></select>
+            </label>
+          </div>
+          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="3"><strong>No records found</strong><span>Records will appear here after they are added.</span></td></tr></tbody></table></div>
+        </section>
+        <p class="product-master-stage-note">Static UI preview — actions and database storage are not enabled in this stage.</p>
+      </section>
+
 
       <div class="product-master-tabs" role="tablist" aria-label="Product Master lists">
       <input type="radio" name="product-master-view" id="pm-product" checked>
