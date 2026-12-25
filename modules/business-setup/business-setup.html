@@ -147,8 +147,18 @@
         </section>
 
         <section class="product-master-card pm-single-list-card">
-          <div class="product-master-card-heading"><div><h3>Master List</h3><p>Search and manage records for the selected master type.</p></div><span class="product-master-count">0 Records</span></div>
+          <div class="product-master-card-heading"><div><h3>Master List</h3><p>View and manage records across all master types.</p></div><span class="product-master-count">0 Records</span></div>
           <div class="product-master-filters">
+            <label for="pm-master-type-filter">Product Type
+              <select id="pm-master-type-filter">
+                <option value="All Types">All Types</option>
+                <option value="Product">Product</option>
+                <option value="Category">Category</option>
+                <option value="Size">Size</option>
+                <option value="Color">Color</option>
+                <option value="Brand">Brand</option>
+              </select>
+            </label>
             <label for="pm-master-search">Search
               <input id="pm-master-search" type="search" placeholder="Search by name">
             </label>
@@ -156,7 +166,7 @@
               <select id="pm-master-status"><option>All Statuses</option><option>Active</option><option>Inactive</option></select>
             </label>
           </div>
-          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="3"><strong>No records found</strong><span>Records will appear here after they are added.</span></td></tr></tbody></table></div>
+          <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Product Type</th><th>Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="4"><strong>No records found</strong><span>Records will appear here after they are added.</span></td></tr></tbody></table></div>
         </section>
         <p class="product-master-stage-note">Static UI preview — actions and database storage are not enabled in this stage.</p>
       </section>
