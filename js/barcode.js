@@ -46,7 +46,7 @@
     const amount = Number(value);
     return Number.isFinite(amount) ? "₹ " + amount.toFixed(2) : "—";
   } 
-  const DB_STORES = ["barcode_records", "generic_code_balances", "purchase_transactions", "opening_stock_transactions", "sizes", "colors"];
+  const DB_STORES = ["barcode_records", "generic_code_balances", "purchase_transactions", "opening_stock_transactions", "product_master"];
   let db = null;
   let purchaseLines = [];
   let openingStockLines = [];
@@ -217,9 +217,9 @@
     select.value = selected;
   }
   async function loadMasterVariants() {
-    const [sizes, colours] = await Promise.all([readStore("sizes"), readStore("colors")]);
-    activeSizes = sizes.filter(item => item.status === "Active");
-    activeColours = colours.filter(item => item.status === "Active");
+    const records = await readStore("product_master");
+    activeSizes = records.filter(item => item.type === "Size" && item.status === "Active");
+    activeColours = records.filter(item => item.type === "Color" && item.status === "Active");
     populateVariantSelect("productSize", activeSizes, "Select Size");
     populateVariantSelect("productColour", activeColours, "Select Colour");
   }
