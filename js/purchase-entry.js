@@ -3,6 +3,12 @@
   const root = document.querySelector(".purchase-content");
   if (!root || root.dataset.purchaseJsReady === "true") return;
   root.dataset.purchaseJsReady = "true";
+  if (typeof window.__FABTEX_PURCHASE_CLEANUP === "function") window.__FABTEX_PURCHASE_CLEANUP();
+  const purchaseLifecycle = new AbortController();
+  window.__FABTEX_PURCHASE_CLEANUP = () => {
+    purchaseLifecycle.abort();
+    if (window.__FABTEX_PURCHASE_CLEANUP) delete window.__FABTEX_PURCHASE_CLEANUP;
+  };
 
   const byLabel = (scope, text) => [...scope.querySelectorAll("label")].find(label => label.childNodes[0]?.textContent?.trim() === text || label.textContent.trim().startsWith(text));
   const field = (text) => byLabel(root, text)?.querySelector("input,select,textarea");
@@ -638,11 +644,11 @@
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && state.dirty && confirmAction("Discard unsaved Purchase Entry changes?")) resetForm();
-  });
+  }, { signal: purchaseLifecycle.signal });
   window.addEventListener("beforeunload", event => {
     if (!state.dirty) return;
     event.preventDefault(); event.returnValue="";
-  });
+  }, { signal: purchaseLifecycle.signal });
   setHeaderDefaults();
   updateGenericCodePreview();
   openPurchaseDatabase().then(async () => {
