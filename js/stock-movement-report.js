@@ -23,10 +23,6 @@
     "generic_code_balances"
   ];
 
-  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[char]));
-
   const quantity = value => {
     if (value === null || value === undefined || value === "") return NaN;
     const parsed = Number(value);
