@@ -363,159 +363,308 @@
 })();
 
 
-/* FAB-6 — Product Master list switching within Business Setup. */
+/* FAB-6 — Single-dropdown Product Master functionality. */
 (() => {
   "use strict";
   const root = document.querySelector(".business-setup-content");
-  if (!root || root.dataset.productListsReady === "true") return;
-  root.dataset.productListsReady = "true";
-  const listTabs = [...root.querySelectorAll('.product-master-tabs input[type="radio"]')];
-  const listPanels = [...root.querySelectorAll(".product-master-panel")];
-  function updateList() {
-    const selected = listTabs.find(tab => tab.checked);
-    listPanels.forEach(panel => {
-      panel.style.display = selected && panel.id === "panel-" + selected.id.replace("pm-", "") ? "block" : "none";
-    });
+  if (!root || root.dataset.productMasterSingleReady === "true") return;
+  root.dataset.productMasterSingleReady = "true";
+
+  const typeSelect = root.querySelector("#pm-master-type");
+  const nameInput = root.querySelector("#pm-master-name");
+  const form = root.querySelector(".pm-single-form");
+  const entryCard = root.querySelector(".pm-single-entry-card");
+  const saveButton = entryCard?.querySelector(".pm-primary");
+  const cancelButton = entryCard?.querySelector(".pm-secondary");
+  const searchInput = root.querySelector("#pm-master-search");
+  const statusSelect = root.querySelector("#pm-master-status");
+  const tableBody = root.querySelector(".pm-single-list-card .pm-table tbody");
+  const countLabel = root.querySelector(".pm-single-list-card .product-master-count");
+  const stageNote = root.querySelector(".pm-single-ui .product-master-stage-note");
+
+  const masterTypes = {
+    Product: "products",
+    Category: "categories",
+    Size: "sizes",
+    Color: "colors",
+    Brand: "brands"
+  };
+  const state = { db: null, records: [], editingId: null, busy: false };
+  const normalize = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
+  const requestResult = request => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("IndexedDB request failed."));
+  });
+  const transactionDone = transaction => new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onabort = transaction.onerror = () => reject(transaction.error || new Error("IndexedDB transaction failed."));
+  });
+
+  if (!typeSelect || !nameInput || !form || !saveButton || !cancelButton ||
+      !searchInput || !statusSelect || !tableBody || !countLabel) return;
+
+  let noticeNode = null;
+  function showNotice(message, type = "info") {
+    if (!noticeNode) {
+      noticeNode = document.createElement("p");
+      noticeNode.className = "pm-js-notice";
+      noticeNode.setAttribute("role", type === "error" ? "alert" : "status");
+      entryCard.querySelector(".product-master-card-heading")?.after(noticeNode);
+    }
+    noticeNode.textContent = message;
+    noticeNode.dataset.type = type;
   }
-  listTabs.forEach(tab => tab.addEventListener("change", updateList));
-  updateList();
-})();
 
-/* FAB-6: Business Setup section switching is delegated by the persistent app content node. */
-
-/* FAB-6 — Product Master IndexedDB functionality. */
-(() => {
-  "use strict";
-  const root = document.querySelector(".business-setup-content");
-  if (!root || root.dataset.productMasterJsReady === "true") return;
-  root.dataset.productMasterJsReady = "true";
-
-  const DB = "FABTEX_DB";
-  const VERSION = 3;
-  const lists = [
-    ["product","products","Product","products"],["category","categories","Category","categories"],
-    ["size","sizes","Size","sizes"],["color","colors","Color","colors"],["brand","brands","Brand","brands"]
-  ];
-  const state = { db:null, records:{}, editing:null, busy:false };
-  const norm = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
-  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const req = request => new Promise((resolve,reject) => { request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error || new Error("IndexedDB request failed.")); });
-  const done = tx => new Promise((resolve,reject) => { tx.oncomplete=resolve; tx.onabort=tx.onerror=()=>reject(tx.error || new Error("IndexedDB transaction failed.")); });
-
-  function openDB() {
-    if (!window.FABTEXDB) return Promise.reject(new Error("Shared FABTEX database service is unavailable."));
-    return window.FABTEXDB.open();
+  function selectedStore() {
+    return masterTypes[typeSelect.value] || null;
   }
-  function notice(key,msg,type="info") {
-    const panel=root.querySelector("#panel-"+key); if(!panel)return;
-    let node=panel.querySelector(".pm-js-notice");
-    if(!node){node=document.createElement("p");node.className="pm-js-notice";node.setAttribute("role","status");panel.querySelector(".product-master-card")?.prepend(node);}
-    node.textContent=msg;node.dataset.type=type;
+
+  function setBusy(busy) {
+    state.busy = busy;
+    saveButton.disabled = busy || !state.db;
+    typeSelect.disabled = busy;
+    cancelButton.disabled = busy || state.editingId === null;
   }
-  async function load() {
-    for(const [key,store,label] of lists){
-      const tx=state.db.transaction(store,"readonly");
-      state.records[key]=await req(tx.objectStore(store).getAll());
-      await done(tx); render(key);
+
+  function resetForm() {
+    form.reset();
+    state.editingId = null;
+    saveButton.textContent = "Save";
+    cancelButton.disabled = true;
+    if (!state.busy) saveButton.disabled = !state.db;
+  }
+
+  function appendCell(row, value, className) {
+    const cell = document.createElement("td");
+    if (className) cell.className = className;
+    cell.textContent = value;
+    row.append(cell);
+    return cell;
+  }
+
+  function render() {
+    const query = normalize(searchInput.value);
+    const status = statusSelect.value;
+    const visible = state.records
+      .filter(record => (!query || normalize(record.name).includes(query)) &&
+        (status === "All Statuses" || record.status === status))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    tableBody.replaceChildren();
+
+    if (!visible.length) {
+      const row = document.createElement("tr");
+      row.className = "pm-empty";
+      const cell = document.createElement("td");
+      cell.colSpan = 3;
+      const strong = document.createElement("strong");
+      strong.textContent = "No records found";
+      const detail = document.createElement("span");
+      detail.textContent = "Records will appear here after they are added.";
+      cell.append(strong, detail);
+      row.append(cell);
+      tableBody.append(row);
+    } else {
+      visible.forEach(record => {
+        const row = document.createElement("tr");
+        appendCell(row, record.name);
+        appendCell(row, record.status);
+        const actions = document.createElement("td");
+        actions.className = "pm-row-actions";
+
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "pm-button pm-secondary";
+        edit.textContent = "Edit";
+        edit.addEventListener("click", () => {
+          if (state.busy) return;
+          state.editingId = record.id;
+          nameInput.value = record.name;
+          saveButton.textContent = "Update";
+          cancelButton.disabled = false;
+          nameInput.focus();
+          showNotice("Editing " + typeSelect.value.toLowerCase() + " record.");
+        });
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "pm-button pm-secondary";
+        const nextStatus = record.status === "Active" ? "Inactive" : "Active";
+        toggle.textContent = nextStatus === "Inactive" ? "Set Inactive" : "Set Active";
+        toggle.addEventListener("click", () => changeStatus(record, nextStatus));
+        actions.append(edit, toggle);
+        row.append(actions);
+        tableBody.append(row);
+      });
+    }
+    countLabel.textContent = state.records.length + " Records";
+  }
+
+  async function loadRecords() {
+    const storeName = selectedStore();
+    if (!state.db || !storeName) return;
+    if (!state.db.objectStoreNames.contains(storeName)) {
+      throw new Error("The " + storeName + " store is missing from FABTEX_DB. No database changes were made.");
+    }
+    const transaction = state.db.transaction(storeName, "readonly");
+    const completed = transactionDone(transaction);
+    state.records = await requestResult(transaction.objectStore(storeName).getAll());
+    await completed;
+    render();
+  }
+
+  async function changeStatus(record, nextStatus) {
+    if (state.busy) return;
+    const type = typeSelect.value;
+    if (!window.confirm("Change " + type.toLowerCase() + " '" + record.name + "' to " + nextStatus + "?")) return;
+    setBusy(true);
+    try {
+      const storeName = selectedStore();
+      const transaction = state.db.transaction(storeName, "readwrite");
+      const completed = transactionDone(transaction);
+      const store = transaction.objectStore(storeName);
+      const getRequest = store.get(record.id);
+      getRequest.onsuccess = () => {
+        const current = getRequest.result;
+        if (!current) {
+          transaction.abort();
+          return;
+        }
+        store.put({ ...current, status: nextStatus, updatedAt: new Date().toISOString() });
+      };
+      getRequest.onerror = () => transaction.abort();
+      await completed;
+      await loadRecords();
+      showNotice(type + " status updated to " + nextStatus + ".");
+    } catch (error) {
+      showNotice("Unable to update status: " + error.message, "error");
+    } finally {
+      setBusy(false);
     }
   }
-  function render(key) {
-    const list=lists.find(x=>x[0]===key), panel=root.querySelector("#panel-"+key);
-    if(!panel)return;
-    const query=(panel.querySelector('input[type="search"]')?.value||"").trim().toLocaleLowerCase();
-    const filter=panel.querySelector("select")?.value||"All Statuses";
-    const rows=state.records[key].filter(r=>(!query||r.name.toLocaleLowerCase().includes(query))&&(filter==="All Statuses"||r.status===filter));
-    const body=panel.querySelector(".pm-table tbody"); body.replaceChildren();
-    if(!rows.length){
-      const tr=document.createElement("tr");tr.className="pm-empty";const td=document.createElement("td");td.colSpan=3;
-      td.innerHTML="<strong>No "+list[3]+" found</strong><span>Add a "+list[2].toLowerCase()+" or change your search and filter.</span>";tr.append(td);body.append(tr);
-    } else rows.sort((a,b)=>a.name.localeCompare(b.name)).forEach(record=>{
-      const tr=document.createElement("tr");
-      tr.innerHTML="<td>"+esc(record.name)+"</td><td>"+esc(record.status)+"</td><td class='pm-row-actions'><button type='button' class='pm-button pm-secondary' data-action='edit'>Edit</button> <button type='button' class='pm-button pm-secondary' data-action='status'>"+(record.status==="Active"?"Set Inactive":"Set Active")+"</button></td>";
-      tr.querySelector('[data-action="edit"]').addEventListener("click",()=>{
-        state.editing={key,id:record.id};panel.querySelector(".product-master-form input").value=record.name;
-        panel.querySelector(".pm-primary").textContent="Update "+list[2];panel.querySelector(".pm-secondary").disabled=false;
-        panel.querySelector(".product-master-form input").focus();
-      });
-      tr.querySelector('[data-action="status"]').addEventListener("click",async()=>{
-        const next=record.status==="Active"?"Inactive":"Active";
-        if(!confirm("Change "+list[2].toLowerCase()+" '"+record.name+"' to "+next+"?"))return;
-        try{const tx=state.db.transaction(list[1],"readwrite"),s=tx.objectStore(list[1]),current=await req(s.get(record.id));
-          if(!current)throw new Error("Record not found.");current.status=next;current.updatedAt=new Date().toISOString();s.put(current);
-          await done(tx);await load();notice(key,"Status updated to "+next+".");
-        }catch(e){notice(key,"Unable to update status: "+e.message,"error");}
-      });
-      body.append(tr);
-    });
-    panel.querySelector(".product-master-count").textContent=state.records[key].length+" Records";
-  }
-  function reset(key) {
-    const panel=root.querySelector("#panel-"+key),list=lists.find(x=>x[0]===key);
-    panel.querySelector(".product-master-form").reset();state.editing=null;
-    panel.querySelector(".pm-primary").textContent="Save "+list[2];panel.querySelector(".pm-secondary").disabled=true;
-  }
-  async function save(key) {
-    if(state.busy)return;
-    const list=lists.find(x=>x[0]===key),panel=root.querySelector("#panel-"+key),form=panel.querySelector(".product-master-form");
-    if(!form.reportValidity())return;
-    const input=form.querySelector("input"),name=input.value.trim(),normalizedName=norm(name);
-    if(!name){notice(key,list[2]+" Name is required.","error");input.focus();return;}
-    const editing=state.editing?.key===key?state.editing:null;
-    if(state.records[key].some(r=>r.normalizedName===normalizedName&&(!editing||r.id!==editing.id))){
-      notice(key,"A "+list[2].toLowerCase()+" with this name already exists.","error");input.focus();return;
+
+  async function saveRecord() {
+    if (state.busy || !state.db) return;
+    if (!form.reportValidity()) return;
+
+    const type = typeSelect.value;
+    const storeName = selectedStore();
+    const name = nameInput.value.trim();
+    const normalizedName = normalize(name);
+    if (!storeName || !normalizedName) {
+      showNotice("Enter a valid " + type.toLowerCase() + " name.", "error");
+      nameInput.focus();
+      return;
     }
-    const current=editing?state.records[key].find(r=>r.id===editing.id):null;
-    if(editing&&!current){notice(key,"Record not found. Refresh and try again.","error");reset(key);return;}
-    if(!confirm(editing?"Save changes to "+list[2].toLowerCase()+" '"+current.name+"'?":"Save this new "+list[2].toLowerCase()+"?"))return;
-    state.busy=true;lists.forEach(([k])=>{root.querySelector("#panel-"+k+" .pm-primary").disabled=true;});
-    try{
-      const tx=state.db.transaction(list[1],"readwrite"),s=tx.objectStore(list[1]);
-      if(editing){
-        const stored=await req(s.get(editing.id));if(!stored)throw new Error("Record no longer exists.");
-        const duplicate=await req(s.index("normalizedName").get(normalizedName));if(duplicate&&duplicate.id!==editing.id)throw new Error("Duplicate name.");
-        s.put({...stored,name,normalizedName,updatedAt:new Date().toISOString()});
-      }else{
-        const duplicate=await req(s.index("normalizedName").get(normalizedName));if(duplicate)throw new Error("Duplicate name.");
-        const id=crypto.randomUUID?crypto.randomUUID():"pm-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
-        s.add({id,name,normalizedName,status:"Active",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+
+    const duplicate = state.records.find(record =>
+      record.normalizedName === normalizedName && record.id !== state.editingId
+    );
+    if (duplicate) {
+      showNotice("A " + type.toLowerCase() + " with this name already exists.", "error");
+      nameInput.focus();
+      return;
+    }
+
+    const editingRecord = state.editingId === null
+      ? null
+      : state.records.find(record => record.id === state.editingId);
+    if (state.editingId !== null && !editingRecord) {
+      showNotice("The record could not be found. Reload the list and try again.", "error");
+      resetForm();
+      return;
+    }
+
+    const confirmation = editingRecord
+      ? "Save changes to " + type.toLowerCase() + " '" + editingRecord.name + "'?"
+      : "Save this new " + type.toLowerCase() + "?";
+    if (!window.confirm(confirmation)) return;
+
+    setBusy(true);
+    try {
+      const now = new Date().toISOString();
+      const transaction = state.db.transaction(storeName, "readwrite");
+      const completed = transactionDone(transaction);
+      const store = transaction.objectStore(storeName);
+      if (editingRecord) {
+        store.put({
+          ...editingRecord,
+          name,
+          normalizedName,
+          updatedAt: now
+        });
+      } else {
+        const id = window.crypto?.randomUUID
+          ? window.crypto.randomUUID()
+          : "pm-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+        store.add({
+          id,
+          name,
+          normalizedName,
+          status: "Active",
+          createdAt: now,
+          updatedAt: now
+        });
       }
-      await done(tx);reset(key);await load();notice(key,list[2]+(editing?" updated":" saved")+" successfully.");
-    }catch(e){notice(key,"Unable to save "+list[2].toLowerCase()+": "+e.message,"error");}
-    finally{state.busy=false;lists.forEach(([k])=>{root.querySelector("#panel-"+k+" .pm-primary").disabled=false;});}
-  }
-  async function exportBackup() {
-    const stores={};
-    for(const [key,store] of lists){const tx=state.db.transaction(store,"readonly");stores[store]=await req(tx.objectStore(store).getAll());await done(tx);}
-    return {application:"FABTEX",database:DB,schemaVersion:VERSION,exportedAt:new Date().toISOString(),stores};
-  }
-  async function restoreBackup(backup) {
-    if(!backup||backup.application!=="FABTEX"||backup.database!==DB||backup.schemaVersion!==VERSION||!backup.stores)throw new Error("Unsupported Product Master backup.");
-    for(const [key,store] of lists){
-      const values=backup.stores[store];if(!Array.isArray(values))throw new Error("Backup missing "+store+".");
-      const ids=new Set(),names=new Set();
-      values.forEach(r=>{const n=norm(r?.name);if(!r||typeof r.id!=="string"||!n||!["Active","Inactive"].includes(r.status)||ids.has(r.id)||names.has(n))throw new Error("Invalid or duplicate "+store+" record.");ids.add(r.id);names.add(n);});
+      await completed;
+      resetForm();
+      await loadRecords();
+      showNotice(type + (editingRecord ? " updated" : " saved") + " successfully.");
+    } catch (error) {
+      const message = error?.name === "ConstraintError"
+        ? "A " + type.toLowerCase() + " with this name already exists."
+        : error.message;
+      showNotice("Unable to save " + type.toLowerCase() + ": " + message, "error");
+    } finally {
+      setBusy(false);
     }
-    if(!confirm("Restore Product Master backup? Existing Product Master records will be replaced."))return false;
-    const names=lists.map(x=>x[1]),tx=state.db.transaction(names,"readwrite");
-    names.forEach(name=>tx.objectStore(name).clear());
-    lists.forEach(([key,store])=>backup.stores[store].forEach(r=>tx.objectStore(store).add({...r,normalizedName:norm(r.name)})));
-    await done(tx);await load();return true;
   }
 
-  lists.forEach(([key,store,label])=>{
-    const panel=root.querySelector("#panel-"+key),form=panel.querySelector(".product-master-form");
-    const saveButton=panel.querySelector(".pm-primary"),cancel=panel.querySelector(".pm-secondary");
-    saveButton.disabled=false;cancel.disabled=true;
-    form.addEventListener("submit",e=>{e.preventDefault();save(key);});
-    saveButton.addEventListener("click",()=>save(key));
-    cancel.addEventListener("click",()=>{if(state.editing?.key===key&&!confirm("Cancel editing? Unsaved changes will be discarded."))return;reset(key);});
-    panel.querySelector('input[type="search"]').addEventListener("input",()=>render(key));
-    panel.querySelector("select").addEventListener("change",()=>render(key));
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    saveRecord();
   });
-  window.FABTEXProductMasterDB=Object.freeze({
-    exportBackup,restoreBackup,getSchemaVersion:()=>VERSION,
-    getActive:async key=>{const list=lists.find(x=>x[0]===key);if(!list)throw new Error("Unknown master list.");const tx=state.db.transaction(list[1],"readonly");const rows=await req(tx.objectStore(list[1]).getAll());await done(tx);return rows.filter(r=>r.status==="Active");}
+  saveButton.addEventListener("click", saveRecord);
+  cancelButton.addEventListener("click", () => {
+    if (state.busy) return;
+    if (state.editingId !== null &&
+        !window.confirm("Cancel editing? Unsaved changes will be discarded.")) return;
+    resetForm();
+    showNotice("Form cleared.");
   });
-  (async()=>{try{state.db=await openDB();await load();lists.forEach(([key])=>notice(key,"Product Master is stored locally on this device and works offline."));}
-    catch(e){lists.forEach(([key])=>{root.querySelector("#panel-"+key+" .pm-primary").disabled=true;notice(key,"Product Master database unavailable: "+e.message,"error");});}})();
+  typeSelect.addEventListener("change", async () => {
+    if (state.editingId !== null &&
+        !window.confirm("Change Master Type and discard the current unsaved changes?")) {
+      typeSelect.value = state.editingType || "Product";
+      return;
+    }
+    resetForm();
+    searchInput.value = "";
+    statusSelect.value = "All Statuses";
+    try {
+      await loadRecords();
+      showNotice(typeSelect.value + " records loaded.");
+    } catch (error) {
+      showNotice("Unable to load records: " + error.message, "error");
+    }
+  });
+  searchInput.addEventListener("input", render);
+  statusSelect.addEventListener("change", render);
+
+  (async () => {
+    setBusy(true);
+    try {
+      if (!window.FABTEXDB || typeof window.FABTEXDB.open !== "function") {
+        throw new Error("Shared FABTEX database service is unavailable.");
+      }
+      state.db = await window.FABTEXDB.open();
+      await loadRecords();
+      if (stageNote) stageNote.textContent = "Product Master data is stored locally on this device and is available offline.";
+      showNotice("Product Master records loaded successfully.");
+    } catch (error) {
+      showNotice("Product Master could not be initialized: " + error.message, "error");
+      saveButton.disabled = true;
+    } finally {
+      setBusy(false);
+    }
+  })();
 })();
