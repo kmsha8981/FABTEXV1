@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Legacy Database Inspection | FABTEX ERP</title>
+  <link rel="stylesheet" href="../css/legacy-db-inspection.css">
+</head>
+<body>
+  <main class="inspection-shell">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">FABTEX ERP · FAB-6</p>
+        <h1>Legacy Product Master Database Inspection</h1>
+        <p class="intro">Read-only inspection and backup of the legacy local database.</p>
+      </div>
+      <a class="back-link" href="../index.html">Back to ERP</a>
+    </header>
+
+    <section class="notice notice-warning" aria-label="Data safety notice">
+      <h2>Data safety</h2>
+      <p>This utility is intended to read the existing browser database and download a local JSON backup. It must not create, modify, migrate, or delete any database or record.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="target-heading">
+      <h2 id="target-heading">Inspection target</h2>
+      <dl class="details">
+        <div><dt>Database</dt><dd>FABTEX_PRODUCT_MASTER_DB</dd></div>
+        <div><dt>Inspection mode</dt><dd>Read-only</dd></div>
+        <div><dt>Output</dt><dd>JSON backup and inspection report</dd></div>
+      </dl>
+      <p class="support-note">If this browser cannot safely enumerate existing IndexedDB databases, inspection must stop without opening or creating the target database.</p>
+      <button type="button" class="primary-action" disabled>Run inspection &amp; download backup</button>
+      <p class="action-note">Inspection action will be enabled after UI approval and JavaScript implementation.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="report-heading">
+      <h2 id="report-heading">Inspection report</h2>
+      <p class="empty-state">No inspection has been run.</p>
+      <div class="report-placeholder" aria-live="polite">
+        <p>Database existence, version, object stores, key paths, indexes, record counts, and backup status will appear here.</p>
+      </div>
+    </section>
+
+    <footer class="page-footer">Temporary diagnostic utility · No migration or database retirement is performed here.</footer>
+  </main>
+</body>
+</html>
