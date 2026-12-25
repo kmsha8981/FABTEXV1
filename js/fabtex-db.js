@@ -338,7 +338,8 @@
       });
       try {
         await migrateSalesDatabase(db, existingNames);
-        await removeLegacyProductDatabase();
+        // FAB-6 safety hold: preserve FABTEX_PRODUCT_MASTER_DB until backup, comparison and Owner-approved retirement are complete.
+        // Do not delete the legacy Product Master database during normal shared DB initialization.
         return db;
       } catch (error) {
         db.close();
