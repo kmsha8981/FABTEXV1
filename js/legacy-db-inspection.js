@@ -124,21 +124,22 @@
     const database = await readExistingDatabase(match.version);
     try {
       const storeNames = Array.from(database.objectStoreNames);
-      const transaction = database.transaction(storeNames, "readonly");
-      const storeReports = storeNames.map(name => {
-        const store = transaction.objectStore(name);
-        return {
-          name,
-          keyPath: store.keyPath,
-          autoIncrement: store.autoIncrement,
-          indexes: getIndexDetails(store),
-          countRequest: store.count(),
-          recordsRequest: store.getAll()
-        };
-      });
-
+      const storeReports = [];
       const records = {};
-      await new Promise((resolve, reject) => {
+      if (storeNames.length) {
+        const transaction = database.transaction(storeNames, "readonly");
+        storeNames.forEach(name => {
+          const store = transaction.objectStore(name);
+          storeReports.push({
+            name,
+            keyPath: store.keyPath,
+            autoIncrement: store.autoIncrement,
+            indexes: getIndexDetails(store),
+            countRequest: store.count(),
+            recordsRequest: store.getAll()
+          });
+        });
+        await new Promise((resolve, reject) => {
         let settled = false;
         const fail = error => {
           if (settled) return;
@@ -164,7 +165,8 @@
             reject(transaction.error || new Error("Read-only transaction did not complete."));
           }
         };
-      });
+        });
+      }
 
       const stores = storeReports.map(store => ({
         name: store.name,
