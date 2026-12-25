@@ -9,7 +9,6 @@
   const lifecycleOptions = { signal: lifecycle.signal };
   const $ = id => root.querySelector("#" + id);
   const money = value => (Number(value) || 0).toFixed(2);
-  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const requestResult = request => new Promise((resolve,reject) => { request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error || new Error("Database request failed.")); });
   const transactionDone = tx => new Promise((resolve,reject) => { tx.oncomplete=resolve; tx.onabort=tx.onerror=()=>reject(tx.error || new Error("Database transaction failed.")); });
   const state = { db:null, products:[], items:[], transactions:[], selectedProduct:null, editingId:null, dirty:false, nextNumber:1000, scannerStream:null, scannerFrame:null };
@@ -17,7 +16,6 @@
   const notify = (message,error=false) => { const node=$("salesStatus"); node.textContent=message; node.classList.toggle("is-error",error); };
   const total = () => state.items.reduce((sum,item)=>sum + Number(item.salesRate||0)*Number(item.quantity||0),0);
   const paid = () => Math.max(0,Number($("salesPaidAmount").value)||0);
-  const outstanding = () => Math.max(0,total()-paid());
 
   async function readStore(db,name) {
     const tx=db.transaction(name,"readonly");
