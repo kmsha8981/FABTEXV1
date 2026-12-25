@@ -1,6 +1,6 @@
 # CHATGPT_MEMORY
 
-Last verified repository/documentation snapshot: 2026-12-25 (FAB-32 PR #141 merged; Owner reports Pages deployment complete; documentation refresh in progress)
+Last verified repository/documentation snapshot: 2026-12-25 (FAB-28 PR #146 merged; Owner reports Pages deployment complete; Owner runtime verification reported complete except browser console inspection)
 
 ## Project Rules
 - Owner: MSHA; final approval authority.
@@ -32,6 +32,7 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - FAB-27 — Opening Stock transaction lifecycle and approved shared-stock dependency with Barcode Management.
 
 ## Current Repository / PR State
+- PR #146 (FAB-28 Stock Movement Report async lifecycle) was merged by Owner on 2026-12-25; merge commit: `b3eab387891713a86caa104802323084a6e22aaf`. Owner reports GitHub Pages deployment completed. Owner reports fresh-open, repeated module-switch/reopen, data reload, CSV/Excel export, and Android tablet portrait/landscape tests verified. Browser console error inspection remains pending; do not claim it passed.
 - PR #141 (FAB-32 module reopening lifecycle) was merged by Owner on 2026-12-25; merge commit: `79cb3491bfe59fe9a6058f7b16d345af4e76c4df`. Owner reports GitHub Pages deployment completed. Browser runtime reproduction, console/network checks, IndexedDB regression, offline/online and Android tablet portrait/landscape verification remain pending; do not claim these passed.
 - PR #109 (FAB-12 Opening Stock / Barcode integration) was merged by Owner on 2026-12-20; merge commit: 5610413ae344338fbb0f34838d6788d5ef9c57d7. Runtime and Android tablet landscape/portrait verification remain pending unless separately confirmed.
 - PR #119 (FAB-19 Sales metadata consolidation) was merged by Owner on 2026-12-20; merge commit: 4c19d305a337c774ae54c3bf940a7b47da166918. Owner reports GitHub Pages deployment completed. The live site could not be independently fetched in this verification session; do not claim independent live verification.
@@ -83,6 +84,15 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - Pending Owner-browser verification: save the full backup when prompted; confirm `FABTEX_DB` version 7, `sales_metadata` absent, `sales_transactions` empty, `app_metadata.nextSalesNumber=1000`, and all Purchase, Supplier Payment, Opening Stock, Barcode, Generic Code and other non-Sales records unchanged. Runtime/offline/Android tablet tests remain pending.
 - Do not implement inventory deduction or Generic Code/Barcode stock posting without Owner-approved posting and rollback rules.
 - Do not mix Sales Entry with Purchase or Barcode scopes.
+
+## Stock Movement Report Lifecycle — FAB-28
+- PR #146 (`FAB-28: Prevent stale Stock Movement Report loads on navigation`) was merged by Owner; merge commit: `b3eab387891713a86caa104802323084a6e22aaf`.
+- Branch: `fix/FAB-28-stock-report-async-lifecycle`; head commit: `0673879f30828b083396d1cc33e3f5819b199442`.
+- Modified `js/app.js` and `js/stock-movement-report.js` only. The report registers a cleanup hook in the existing FAB-32 navigation lifecycle; pending asynchronous IndexedDB work checks that the report instance remains active before rendering or updating controls, and a database connection opened after navigation is closed.
+- No CSV/Excel export logic, report calculations, UI, database schema or stored data were changed.
+- Owner reports GitHub Pages deployment completed and verified: fresh application open, report open, switching to another module and reopening, repeated module switching, data reload on every reopen, CSV/Excel exports, and Android tablet portrait/landscape.
+- Browser console error inspection is the only remaining verification item. Do not mark it passed until the Owner confirms the console was checked.
+- No browser automation or console inspection was performed by ChatGPT in this session.
 
 ## Shared Module Lifecycle — FAB-32
 - PR #141 is merged into `main`; merge commit: `79cb3491bfe59fe9a6058f7b16d345af4e76c4df`.
