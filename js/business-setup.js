@@ -389,7 +389,7 @@
     Color: "colors",
     Brand: "brands"
   };
-  const state = { db: null, records: [], editingId: null, busy: false };
+  const state = { db: null, records: [], editingId: null, busy: false, currentType: typeSelect?.value || "Product" };
   const normalize = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
   const requestResult = request => new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -413,6 +413,7 @@
     }
     noticeNode.textContent = message;
     noticeNode.dataset.type = type;
+    noticeNode.setAttribute("role", type === "error" ? "alert" : "status");
   }
 
   function selectedStore() {
@@ -634,10 +635,11 @@
   typeSelect.addEventListener("change", async () => {
     if (state.editingId !== null &&
         !window.confirm("Change Master Type and discard the current unsaved changes?")) {
-      typeSelect.value = state.editingType || "Product";
+      typeSelect.value = state.currentType;
       return;
     }
     resetForm();
+    state.currentType = typeSelect.value;
     searchInput.value = "";
     statusSelect.value = "All Statuses";
     try {
