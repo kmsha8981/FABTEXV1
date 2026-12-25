@@ -1,6 +1,16 @@
 (() => {
   "use strict";
 
+  if (typeof window.__FABTEX_BACKUP_CLEANUP === "function") window.__FABTEX_BACKUP_CLEANUP();
+  const backupLifecycle = new AbortController();
+  let dailyCheckTimer = null;
+  window.__FABTEX_BACKUP_CLEANUP = () => {
+    if (dailyCheckTimer !== null) window.clearInterval(dailyCheckTimer);
+    dailyCheckTimer = null;
+    backupLifecycle.abort();
+    if (window.__FABTEX_BACKUP_CLEANUP) delete window.__FABTEX_BACKUP_CLEANUP;
+  };
+
   const DB_NAME = "FABTEX_DB";
   const FORMAT = "FABTEX IndexedDB backup";
   const FORMAT_VERSION = 1;
@@ -291,12 +301,12 @@
   function startDailyChecks() {
     if (dailyCheckStarted) return;
     dailyCheckStarted = true;
-    window.setInterval(() => {
+    dailyCheckTimer = window.setInterval(() => {
       if (document.visibilityState === "visible") runDailyBackup();
     }, 15 * 60 * 1000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") runDailyBackup();
-    });
+    }, { signal: backupLifecycle.signal });
   }
 
   async function inspectDatabase() {
@@ -422,5 +432,5 @@
   }
 
   initialize();
-  window.addEventListener("pageshow", initialize);
+  window.addEventListener("pageshow", initialize, { signal: backupLifecycle.signal });
 })();
