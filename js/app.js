@@ -227,6 +227,8 @@
       if (!isCurrentNavigation(navigationId)) return; const page = new DOMParser().parseFromString(markup, "text/html");
       const report = page.querySelector(".stock-report-content"); if (!report) throw new Error("Stock Movement Report content was not found.");
       content.innerHTML = report.innerHTML; setScreenClass("stock-report-content");
+      // FAB-28: the shared content node survives navigation; reset the report guard for fresh markup.
+      delete content.dataset.stockReportReady;
       if (!document.querySelector('link[data-module-style="stock-movement-report"]')) { const stylesheet = document.createElement("link");
         stylesheet.rel = "stylesheet"; stylesheet.href = "css/stock-movement-report.css"; stylesheet.dataset.moduleStyle = "stock-movement-report"; document.head.appendChild(stylesheet); }
       section.textContent = "Stock Movement Report";
