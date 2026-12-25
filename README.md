@@ -27,6 +27,7 @@ The application UI is English. Android tablets are the primary target, with land
 | Barcode Management | FAB-11, FAB-12 | Existing Barcode baseline is documented. Opening Stock Generic Code integration is under review and runtime verification is pending; it is not a verified deployed feature. |
 | Opening Stock | FAB-27 | Transaction lifecycle and approved shared-stock dependency are tracked. Integration runtime verification remains pending. |
 | Sales Entry | FAB-19 | Separately tracked initial implementation exists. Functional browser/device acceptance remains pending; do not treat as production-ready. |
+| Shared module loading and reopening | FAB-32 | Shared navigation guards and lifecycle cleanup are merged; Owner reports deployment complete. Browser/runtime, IndexedDB, offline/online and tablet regression verification remain pending. |
 
 ## Module status
 
@@ -41,6 +42,12 @@ The application UI is English. Android tablets are the primary target, with land
 - The previously reported Generic Code dropdown/rendering issue was corrected, and the Owner confirmed the screen was working.
 - Temporary diagnostic UI was removed; do not reintroduce it without authorization.
 - Opening Stock integration is prepared under the approved existing ticket dependency, but browser/IndexedDB and Android tablet runtime testing remain pending. It must not be described as deployed or runtime-verified.
+
+### Shared Module Loading and Reopening
+- Shared navigation guards prevent an earlier asynchronous module request from replacing the currently selected screen.
+- Module script loading is coordinated with navigation changes; repeated Supplier Ledger stylesheet injection is prevented.
+- Purchase Entry and Backup & Recovery have lifecycle cleanup for their registered global listeners and scheduled resources.
+- Owner reports this update is deployed to GitHub Pages. Browser/runtime reopening, IndexedDB regression, offline/online and Android tablet portrait/landscape verification remain pending.
 
 ### Sales Entry
 - Sales Entry is separately tracked under its own existing ticket.
@@ -73,4 +80,4 @@ Linear ticket → requirements/UI review → Owner approval → ticketed GitHub 
 - [Sales Entry — FAB-19](https://linear.app/fabtex/issue/FAB-19/fab-sal-impl-001-sales-entry-development-implementation)
 
 ---
-Project status snapshot: 2026-12-21. Verify linked Linear tickets and current runtime before relying on pending implementation as active.
+Project status snapshot: 2026-12-25. FAB-32 deployment is Owner-reported; browser/runtime and device regression checks remain pending. Verify linked Linear tickets and current runtime before relying on pending implementation as active.
