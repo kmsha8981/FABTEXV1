@@ -91,8 +91,9 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - Modified `js/app.js` and `js/stock-movement-report.js` only. The report registers a cleanup hook in the existing FAB-32 navigation lifecycle; pending asynchronous IndexedDB work checks that the report instance remains active before rendering or updating controls, and a database connection opened after navigation is closed.
 - No CSV/Excel export logic, report calculations, UI, database schema or stored data were changed.
 - Owner reports GitHub Pages deployment completed and verified: fresh application open, report open, switching to another module and reopening, repeated module switching, data reload on every reopen, CSV/Excel exports, and Android tablet portrait/landscape.
-- Browser console error inspection is the only remaining verification item. Do not mark it passed until the Owner confirms the console was checked.
-- No browser automation or console inspection was performed by ChatGPT in this session.
+- Android tablet Eruda Console inspection was performed by the Owner on 2026-12-25. Console operation was confirmed: `document.title` returned `FABTEX ERP`, `typeof window.indexedDB` returned `object`, and the application URL expression returned the GitHub Pages URL. A deliberate `console.error("FABTEX ERROR DISPLAY TEST")` appeared in red, confirming error display; this synthetic message was not an ERP defect. A top-level `await` SyntaxError was caused by the Eruda execution context and is not an ERP defect.
+- No FABTEX-originated runtime error is visible in the supplied screenshots. However, a complete repeated-navigation Console capture with the Console continuously open was not conclusively demonstrated, and IndexedDB database name/version enumeration did not produce a visible result. Therefore full Console-based navigation/runtime inspection and DB enumeration remain unverified; do not claim exhaustive Console verification passed.
+- No code or database changes were made during this inspection.
 
 ## Shared Module Lifecycle — FAB-32
 - PR #141 is merged into `main`; merge commit: `79cb3491bfe59fe9a6058f7b16d345af4e76c4df`.
