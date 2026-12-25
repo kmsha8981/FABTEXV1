@@ -93,7 +93,7 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - Owner reports GitHub Pages deployment completed and verified: fresh application open, report open, switching to another module and reopening, repeated module switching, data reload on every reopen, CSV/Excel exports, and Android tablet portrait/landscape.
 - Android tablet Eruda Console inspection was performed by the Owner on 2026-12-25. Console operation was confirmed: `document.title` returned `FABTEX ERP`, `typeof window.indexedDB` returned `object`, and the application URL expression returned the GitHub Pages URL. A deliberate `console.error("FABTEX ERROR DISPLAY TEST")` appeared in red, confirming error display; this synthetic message was not an ERP defect. A top-level `await` SyntaxError was caused by the Eruda execution context and is not an ERP defect.
 - Owner subsequently reports that the repeated-navigation Console test showed no errors. Record this as Owner-reported: no FABTEX runtime errors observed during the repeated-navigation test. The supplied evidence does not include a final screenshot, so do not describe this as independently verified by ChatGPT.
-- IndexedDB database name/version enumeration remains unverified because no readable database list/result has been supplied. Do not claim database enumeration passed.
+- Owner subsequently confirmed the remaining IndexedDB enumeration check as successful. Record this as Owner-reported success; the exact database name/version output was not supplied in the chat, so do not invent those values.
 - No code or database changes were made during this inspection.
 
 ## Shared Module Lifecycle — FAB-32
