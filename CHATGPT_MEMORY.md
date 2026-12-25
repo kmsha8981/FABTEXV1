@@ -1,6 +1,6 @@
 # CHATGPT_MEMORY
 
-Last verified repository/documentation snapshot: 2026-12-21 (FAB-29 navigation PR #126 merge verified; Owner reports Pages deployment complete)
+Last verified repository/documentation snapshot: 2026-12-25 (FAB-32 PR #141 merged; Owner reports Pages deployment complete; documentation refresh in progress)
 
 ## Project Rules
 - Owner: MSHA; final approval authority.
@@ -23,6 +23,7 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - FAB-11 — Barcode Management requirements.
 - FAB-12 — Barcode Management UI and implementation; includes approved shared Opening Stock Generic Code integration dependency.
 - FAB-13 — Main frontend shell and side navigation; UI verification completed.
+- FAB-32 — Shared module reopening lifecycle; PR #141 merged by Owner; documentation refresh is being completed before FAB-31.
 - FAB-14 — GitHub Pages and project documentation.
 - FAB-15 / FAB-16 — Purchase Entry UI and JavaScript implementation.
 - FAB-19 — separately tracked Sales Entry.
@@ -31,6 +32,7 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - FAB-27 — Opening Stock transaction lifecycle and approved shared-stock dependency with Barcode Management.
 
 ## Current Repository / PR State
+- PR #141 (FAB-32 module reopening lifecycle) was merged by Owner on 2026-12-25; merge commit: `79cb3491bfe59fe9a6058f7b16d345af4e76c4df`. Owner reports GitHub Pages deployment completed. Browser runtime reproduction, console/network checks, IndexedDB regression, offline/online and Android tablet portrait/landscape verification remain pending; do not claim these passed.
 - PR #109 (FAB-12 Opening Stock / Barcode integration) was merged by Owner on 2026-12-20; merge commit: 5610413ae344338fbb0f34838d6788d5ef9c57d7. Runtime and Android tablet landscape/portrait verification remain pending unless separately confirmed.
 - PR #119 (FAB-19 Sales metadata consolidation) was merged by Owner on 2026-12-20; merge commit: 4c19d305a337c774ae54c3bf940a7b47da166918. Owner reports GitHub Pages deployment completed. The live site could not be independently fetched in this verification session; do not claim independent live verification.
 - Documentation refresh branch: FAB-14-project-documentation-refresh was previously created from main; its current status has not been rechecked.
@@ -81,6 +83,17 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - Pending Owner-browser verification: save the full backup when prompted; confirm `FABTEX_DB` version 7, `sales_metadata` absent, `sales_transactions` empty, `app_metadata.nextSalesNumber=1000`, and all Purchase, Supplier Payment, Opening Stock, Barcode, Generic Code and other non-Sales records unchanged. Runtime/offline/Android tablet tests remain pending.
 - Do not implement inventory deduction or Generic Code/Barcode stock posting without Owner-approved posting and rollback rules.
 - Do not mix Sales Entry with Purchase or Barcode scopes.
+
+## Shared Module Lifecycle — FAB-32
+- PR #141 is merged into `main`; merge commit: `79cb3491bfe59fe9a6058f7b16d345af4e76c4df`.
+- Owner reports GitHub Pages deployment completed on 2026-12-25.
+- Changes are limited to `js/app.js`, `js/purchase-entry.js` and `js/backup-recovery.js`.
+- Shared navigation sequence guards prevent stale asynchronous module loads from replacing the latest selected screen. Pending module scripts are cancelled on navigation changes; loaded script elements are removed after execution; load errors are applied only to the current navigation.
+- Business Setup's existing request sequence guard is retained; Supplier Ledger stylesheet injection is deduplicated.
+- Purchase Entry global keydown/beforeunload listeners and Backup & Recovery interval/visibilitychange/pageshow resources have cleanup handling.
+- No HTML, CSS, UI, business rules, IndexedDB schema, database data or records were changed.
+- JavaScript syntax parsing and static lifecycle assertions passed before merge. Browser runtime reopen/navigation reproduction, console/network checks, IndexedDB regression, offline/online and Android tablet portrait/landscape tests remain pending until verified by the Owner.
+- Do not infer successful runtime behavior solely from merge or deployment confirmation.
 
 ## Shared Frontend / Hosting
 - FAB-13 main frontend shell and navigation UI verification completed.
