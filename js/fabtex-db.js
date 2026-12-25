@@ -115,7 +115,7 @@
     // FAB-19 Owner-approved retirement of the empty legacy metadata store.
     // The complete database backup and explicit confirmation run before this upgrade.
     // Never discard unexpected records: abort and preserve the store if it is non-empty.
-    if (oldVersion < DB_VERSION && db.objectStoreNames.contains("metadata")) {
+    if (oldVersion < 8 && db.objectStoreNames.contains("metadata")) {
       const legacyMetadata = transaction.objectStore("metadata");
       const countRequest = legacyMetadata.count();
       countRequest.onsuccess = () => {
