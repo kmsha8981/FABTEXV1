@@ -545,10 +545,7 @@
         deleteButton.type = "button";
         deleteButton.className = "pm-button pm-secondary";
         deleteButton.textContent = "Delete";
-        deleteButton.addEventListener("click", () => {
-          if (state.busy) return;
-          showNotice("Permanent Delete is not enabled yet. This stage is for UI verification only.");
-        });
+        deleteButton.addEventListener("click", () => deleteRecord(record));
 
         actions.append(edit, toggle, deleteButton);
         row.append(actions);
@@ -629,6 +626,62 @@
       showNotice(record.type + " status updated to " + nextStatus + ".");
     } catch (error) {
       showNotice("Unable to update status: " + error.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteRecord(record) {
+    if (state.busy || !state.db) return;
+
+    const storeName = selectedStore(record?.type);
+    if (!storeName || record?.id === undefined || record?.id === null) {
+      showNotice("Invalid Product Master record. Nothing was deleted.", "error");
+      return;
+    }
+
+    const confirmation =
+      "Permanently delete " + record.type.toLowerCase() + " '" + record.name +
+      "'? This cannot be undone. Existing historical transaction records will be retained.";
+    if (!window.confirm(confirmation)) return;
+
+    setBusy(true);
+    try {
+      const transaction = state.db.transaction(storeName, "readwrite");
+      const completed = transactionDone(transaction);
+      const store = transaction.objectStore(storeName);
+      let validationError = "";
+      const getRequest = store.get(record.id);
+
+      getRequest.onsuccess = () => {
+        const current = getRequest.result;
+        if (!current) {
+          validationError = "The selected record no longer exists. Refresh the list and try again.";
+          transaction.abort();
+          return;
+        }
+        if (current.type !== record.type) {
+          validationError = "The selected record type has changed. Nothing was deleted.";
+          transaction.abort();
+          return;
+        }
+        store.delete(record.id);
+      };
+      getRequest.onerror = () => {
+        validationError = "Unable to read the selected Product Master record.";
+        transaction.abort();
+      };
+
+      try {
+        await completed;
+      } catch (error) {
+        throw new Error(validationError || error?.message || "The delete transaction failed.");
+      }
+
+      await loadRecords();
+      showNotice(record.type + " '" + record.name + "' deleted successfully. Historical transaction data was not changed.");
+    } catch (error) {
+      showNotice("Unable to delete " + String(record?.type || "Product Master").toLowerCase() + ": " + error.message, "error");
     } finally {
       setBusy(false);
     }
