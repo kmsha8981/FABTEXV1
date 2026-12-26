@@ -426,6 +426,7 @@
       // connection are initialized for the newly-created DOM on every visit.
       delete content.dataset.productListsReady;
       delete content.dataset.productMasterJsReady;
+      delete content.dataset.productMasterSingleReady;
 
       await loadBusinessSetupScript(navigationId);
       if (!isCurrentNavigation(navigationId)) return;
