@@ -60,6 +60,9 @@
     } catch (_) { codeField.value = ""; }
   };
   const clearLine = () => {
+    [productField, categoryField].forEach(field => {
+      field.querySelectorAll('option[data-historical="true"]').forEach(option => option.remove());
+    });
     [productField, categoryField, codeField, quantityField, unitField, rateField, amountField].forEach(field => { if (field) field.value = ""; });
     state.editingIndex = null; addButton.textContent = "＋ Add Item"; updateCodePreview();
   };
