@@ -391,7 +391,9 @@
     editingId: null,
     editingType: null,
     busy: false,
-    currentType: typeSelect?.value || "Product"
+    currentType: typeSelect?.value || "Product",
+    currentPage: 1,
+    pageSize: 5
   };
   const normalize = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
   const requestResult = request => new Promise((resolve, reject) => {
@@ -451,6 +453,24 @@
     return cell;
   }
 
+  function displayName(value) {
+    const characters = Array.from(String(value ?? ""));
+    if (!characters.length) return "";
+    return characters[0].toLocaleUpperCase() + characters.slice(1).join("");
+  }
+
+  function ensurePaginationControls() {
+    let controls = root.querySelector(".pm-single-pagination");
+    if (controls) return controls;
+    controls = document.createElement("div");
+    controls.className = "pm-single-pagination";
+    controls.setAttribute("aria-label", "Product Master list pagination");
+    controls.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap;";
+    const tableWrap = root.querySelector(".pm-single-list-card .pm-table-wrap");
+    tableWrap?.after(controls);
+    return controls;
+  }
+
   function render() {
     const query = normalize(searchInput.value);
     const status = statusSelect.value;
@@ -459,11 +479,24 @@
       .filter(record => (selectedType === "All Types" || record.type === selectedType) &&
         (!query || normalize(record.name).includes(query)) &&
         (status === "All Statuses" || record.status === status))
-      .sort((a, b) => String(a.name).localeCompare(String(b.name)) ||
-        String(a.type).localeCompare(String(b.type)));
+      .sort((a, b) => {
+        const aTime = Date.parse(a.createdAt);
+        const bTime = Date.parse(b.createdAt);
+        const aValid = Number.isFinite(aTime);
+        const bValid = Number.isFinite(bTime);
+        if (aValid && bValid && aTime !== bTime) return bTime - aTime;
+        if (aValid !== bValid) return aValid ? -1 : 1;
+        return String(a.name).localeCompare(String(b.name)) ||
+          String(a.type).localeCompare(String(b.type));
+      });
+
+    const totalPages = Math.max(1, Math.ceil(visible.length / state.pageSize));
+    state.currentPage = Math.min(Math.max(1, state.currentPage), totalPages);
+    const pageStart = (state.currentPage - 1) * state.pageSize;
+    const pageRecords = visible.slice(pageStart, pageStart + state.pageSize);
 
     tableBody.replaceChildren();
-    if (!visible.length) {
+    if (!pageRecords.length) {
       const row = document.createElement("tr");
       row.className = "pm-empty";
       const cell = document.createElement("td");
@@ -476,10 +509,10 @@
       row.append(cell);
       tableBody.append(row);
     } else {
-      visible.forEach(record => {
+      pageRecords.forEach(record => {
         const row = document.createElement("tr");
         appendCell(row, record.type);
-        appendCell(row, record.name);
+        appendCell(row, displayName(record.name));
         appendCell(row, record.status);
         const actions = document.createElement("td");
         actions.className = "pm-row-actions";
@@ -512,7 +545,36 @@
         tableBody.append(row);
       });
     }
+
     countLabel.textContent = visible.length + (visible.length === 1 ? " Record" : " Records");
+    const controls = ensurePaginationControls();
+    controls.replaceChildren();
+    const summary = document.createElement("span");
+    summary.textContent = visible.length
+      ? "Showing " + (pageStart + 1) + "–" + Math.min(pageStart + state.pageSize, visible.length) +
+        " of " + visible.length + " records"
+      : "Showing 0 records";
+    summary.style.cssText = "color:#68758b;font-size:12px;";
+    const previous = document.createElement("button");
+    previous.type = "button";
+    previous.className = "pm-button pm-secondary";
+    previous.textContent = "Previous";
+    previous.disabled = state.currentPage <= 1;
+    previous.addEventListener("click", () => {
+      if (state.currentPage > 1) { state.currentPage -= 1; render(); }
+    });
+    const page = document.createElement("span");
+    page.textContent = "Page " + state.currentPage + " of " + totalPages;
+    page.style.cssText = "color:#46536a;font-size:12px;min-width:92px;text-align:center;";
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "pm-button pm-secondary";
+    next.textContent = "Next";
+    next.disabled = state.currentPage >= totalPages;
+    next.addEventListener("click", () => {
+      if (state.currentPage < totalPages) { state.currentPage += 1; render(); }
+    });
+    controls.append(summary, previous, page, next);
   }
 
   async function loadRecords() {
@@ -525,6 +587,7 @@
     const records = await requestResult(transaction.objectStore(MASTER_STORE).getAll());
     await completed;
     state.records = records.filter(record => masterTypes.includes(record.type));
+    state.currentPage = 1;
     render();
   }
 
@@ -663,9 +726,9 @@
     }
     state.currentType = typeSelect.value;
   });
-  typeFilter.addEventListener("change", render);
-  searchInput.addEventListener("input", render);
-  statusSelect.addEventListener("change", render);
+  typeFilter.addEventListener("change", () => { state.currentPage = 1; render(); });
+  searchInput.addEventListener("input", () => { state.currentPage = 1; render(); });
+  statusSelect.addEventListener("change", () => { state.currentPage = 1; render(); });
 
   (async () => {
     setBusy(true);
