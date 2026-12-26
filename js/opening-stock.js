@@ -202,8 +202,6 @@
           const edit = document.createElement("button"); edit.type = "button"; edit.className = "row-action-button"; edit.textContent = "Edit";
           edit.addEventListener("click", () => {
             state.editingTransactionId = record.id;
-            setMasterSelection(productField, "", false);
-            setMasterSelection(categoryField, "", false);
             state.items = (record.items || []).map((item, index) => ({ ...item, lineNumber: index + 1 }));
             state.nextLineSequence = state.items.length + 1;
             numberField.value = record.openingStockNo;
