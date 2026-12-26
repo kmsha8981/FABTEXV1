@@ -60,6 +60,9 @@
     } catch (_) { codeField.value = ""; }
   };
   const clearLine = () => {
+    [productField, categoryField].forEach(field => {
+      field.querySelectorAll('option[data-historical="true"]').forEach(option => option.remove());
+    });
     [productField, categoryField, codeField, quantityField, unitField, rateField, amountField].forEach(field => { if (field) field.value = ""; });
     state.editingIndex = null; addButton.textContent = "＋ Add Item"; updateCodePreview();
   };
@@ -82,7 +85,7 @@
         const actions = document.createElement("td");
         const edit = document.createElement("button"); edit.type = "button"; edit.className = "row-action-button"; edit.textContent = "Edit";
         edit.addEventListener("click", () => {
-          state.editingIndex = index; productField.value = item.product; categoryField.value = item.category;
+          state.editingIndex = index; setMasterSelection(productField, item.product, true); setMasterSelection(categoryField, item.category, true);
           codeField.value = item.genericCode; quantityField.value = String(item.quantity); unitField.value = item.unit;
           rateField.value = String(item.rate); updateAmount(); addButton.textContent = "Update Item"; productField.focus();
         });
@@ -100,17 +103,30 @@
     if (summaryValues[1]) summaryValues[1].textContent = summary.quantity.toFixed(3);
     if (summaryValues[2]) summaryValues[2].textContent = "₹ " + money(summary.amount);
   };
-  const loadMasterOptions = async (storeName, select, placeholder) => {
-    const tx = state.db.transaction(storeName, "readonly"), request = tx.objectStore(storeName).getAll();
+  const loadMasterOptions = async (type, select, placeholder) => {
+    const tx = state.db.transaction("product_master", "readonly");
+    const request = tx.objectStore("product_master").index("typeStatus").getAll([type, "Active"]);
     const records = await new Promise((resolve, reject) => {
       request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error || new Error("Unable to read " + storeName + "."));
-      tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to read " + storeName + "."));
+      request.onerror = () => reject(request.error || new Error("Unable to read " + type + " records from Product Master."));
+      tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to read " + type + " records from Product Master."));
     });
+    const selected = select.value;
     select.replaceChildren(new Option(placeholder, ""));
-    records.filter(record => record.status === "Active" && String(record.name || "").trim())
-      .sort((a, b) => String(a.name).localeCompare(String(b.name))).forEach(record => select.add(new Option(record.name, record.name)));
+    records.filter(record => String(record.name || "").trim())
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+      .forEach(record => select.add(new Option(record.name, record.name)));
+    if (selected && [...select.options].some(option => option.value === selected)) select.value = selected;
     select.disabled = false;
+  };
+  const setMasterSelection = (select, value, preserveHistorical = false) => {
+    const target = String(value ?? "");
+    if (target && ![...select.options].some(option => option.value === target) && preserveHistorical) {
+      const option = new Option(target + " (Existing value)", target);
+      option.dataset.historical = "true";
+      select.add(option);
+    }
+    select.value = target;
   };
   const readNextSequence = async () => {
     const tx = state.db.transaction("app_metadata", "readonly"), req = tx.objectStore("app_metadata").get("openingStockSequence");
@@ -129,7 +145,7 @@
     try {
       if (!window.FABTEXDB) throw new Error("Shared FABTEX database service is unavailable.");
       state.db = await window.FABTEXDB.open();
-      await Promise.all([loadMasterOptions("products", productField, "Select product"), loadMasterOptions("categories", categoryField, "Select category")]);
+      await Promise.all([loadMasterOptions("Product", productField, "Select product"), loadMasterOptions("Category", categoryField, "Select category")]);
       await readNextSequence();
       if (productField.options.length === 1 || categoryField.options.length === 1) notify("Product Master loaded. No active products or categories are available.", "error");
     } catch (error) {
