@@ -683,11 +683,12 @@
         const id = window.crypto?.randomUUID
           ? window.crypto.randomUUID()
           : "pm-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+        const storedName = displayName(name);
         store.add({
           id,
           type,
-          name,
-          normalizedName,
+          name: storedName,
+          normalizedName: normalize(storedName),
           status: "Active",
           createdAt: now,
           updatedAt: now
