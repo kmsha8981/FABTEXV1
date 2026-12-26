@@ -1,6 +1,6 @@
 # CHATGPT_MEMORY
 
-Last verified repository/documentation snapshot: 2026-12-25 (FAB-28 PR #146 merged and deployed per Owner; all functional, tablet, Console navigation and IndexedDB enumeration checks reported successful by Owner; FAB-28 Linear issue marked Done)
+Last verified repository/documentation snapshot: 2026-12-26 (FAB-28 PR #146 merged and deployed per Owner; all functional, tablet, Console navigation and IndexedDB enumeration checks reported successful by Owner; FAB-28 Linear issue marked Done)
 
 ## Project Rules
 - Owner: MSHA; final approval authority.
@@ -98,15 +98,14 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - No code or database changes were made during this inspection.
 
 ## Shared Module Lifecycle — FAB-32
-- PR #141 is merged into `main`; merge commit: `79cb3491bfe59fe9a6058f7b16d345af4e76c4df`.
-- Owner reports GitHub Pages deployment completed on 2026-12-25.
-- Changes are limited to `js/app.js`, `js/purchase-entry.js` and `js/backup-recovery.js`.
-- Shared navigation sequence guards prevent stale asynchronous module loads from replacing the latest selected screen. Pending module scripts are cancelled on navigation changes; loaded script elements are removed after execution; load errors are applied only to the current navigation.
-- Business Setup's existing request sequence guard is retained; Supplier Ledger stylesheet injection is deduplicated.
-- Purchase Entry global keydown/beforeunload listeners and Backup & Recovery interval/visibilitychange/pageshow resources have cleanup handling.
-- No HTML, CSS, UI, business rules, IndexedDB schema, database data or records were changed.
-- JavaScript syntax parsing and static lifecycle assertions passed before merge. Browser runtime reopen/navigation reproduction, console/network checks, IndexedDB regression, offline/online and Android tablet portrait/landscape tests remain pending until verified by the Owner.
-- Do not infer successful runtime behavior solely from merge or deployment confirmation.
+- Earlier PR #141 is merged into `main`; merge commit: `79cb3491bfe59fe9a6058f7b16d345af4e76c4df`. Owner reported its GitHub Pages deployment completed on 2026-12-25.
+- PR #149 (`FAB-32: Reset Product Master initialization guard on module reopen`) was merged by Owner and deployed per Owner confirmation on 2026-12-26.
+- PR #149 branch: `FAB-32-product-master-reopen-guard-fix`; implementation commit: `97a5b42cefb8395ba55707d475d09099f7199096`; merge commit: `7f8c1f540bd287496f23e4dfdd61880783eb7a1c`.
+- PR #149 changes only `js/app.js`: it resets `content.dataset.productMasterSingleReady` alongside the existing Product Master readiness guards when Business Setup markup is recreated. `js/business-setup.js`, HTML, CSS, IndexedDB schema and stored data were not changed by PR #149.
+- Static review confirmed the Product Master IIFE uses `productMasterSingleReady` as its initialization guard and the Business Setup loader now clears that exact guard before loading the recreated module markup.
+- Owner confirmed PR #149 Merge & Deploy Completed on 2026-12-26. This is Owner-reported deployment; ChatGPT has not independently verified the live site.
+- Product Master first-open/reopen behavior, five repeated reopen cycles, Supplier List regression, Console, IndexedDB preservation, offline/online and Android tablet portrait/landscape runtime checks remain pending until the Owner reports results. Do not claim the original runtime defect is fixed solely from merge/deployment.
+- No HTML, CSS, UI, business rules, IndexedDB schema, database data or records were changed in PR #149.
 
 ## Shared Frontend / Hosting
 - FAB-13 main frontend shell and navigation UI verification completed.
