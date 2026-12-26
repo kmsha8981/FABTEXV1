@@ -540,7 +540,17 @@
         const nextStatus = record.status === "Active" ? "Inactive" : "Active";
         toggle.textContent = nextStatus === "Inactive" ? "Set Inactive" : "Set Active";
         toggle.addEventListener("click", () => changeStatus(record, nextStatus));
-        actions.append(edit, toggle);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "pm-button pm-secondary";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => {
+          if (state.busy) return;
+          showNotice("Permanent Delete is not enabled yet. This stage is for UI verification only.");
+        });
+
+        actions.append(edit, toggle, deleteButton);
         row.append(actions);
         tableBody.append(row);
       });
