@@ -587,6 +587,7 @@
     const records = await requestResult(transaction.objectStore(MASTER_STORE).getAll());
     await completed;
     state.records = records.filter(record => masterTypes.includes(record.type));
+    state.currentPage = 1;
     render();
   }
 
