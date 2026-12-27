@@ -135,7 +135,6 @@
 
 /* FAB-18 — Android Tablet Supplier Management vertical-space optimization */
 .supplier-content { padding-top: 10px; }
-.supplier-heading { margin-bottom: 14px; gap: 12px; }
 .business-setup-switch { margin-bottom: 14px; }
 .supplier-card { margin-bottom: 14px; padding: 18px; border-radius: 12px; }
 .supplier-card-heading { margin-bottom: 14px; }
