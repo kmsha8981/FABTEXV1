@@ -1,6 +1,6 @@
 # CHATGPT_MEMORY
 
-Last verified repository/documentation snapshot: 2026-12-27 (FAB-18 PR #154 merged; GitHub Pages workflow succeeded; Owner reports runtime testing completed)
+Last verified repository/documentation snapshot: 2026-12-27 (Owner reports GitHub Pages deployment completed for FAB-33/FAB-34/FAB-35 Business Setup updates; runtime verification for those updates remains pending).
 
 ## Project Rules
 - Owner: MSHA; final approval authority.
@@ -144,15 +144,15 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 
 ### FAB-33 — Champagne Sand Theme
 - PR #166 (Supplier List table-header residual-blue correction) was merged into `main`; merge base for the subsequent Business Setup work is `863db66fee712e85823b5cb004e5413ce1b125e9`. Runtime visual verification remains pending unless separately confirmed by Owner.
-- PR #167 applied the Owner-approved final Business Setup palette to `css/business-setup.css` only; merged into `main` on 2026-12-27. Merge commit: `863db66fee712e85823b5cb004e5413ce1b125e9`. Implementation commit: `9e68cce6d91a843c32d9adc47bcd38323656a355`.
+- PR #167 applied the Owner-approved final Business Setup palette to `css/business-setup.css` only; merged into `main` on 2026-12-27. Merge commit: `863db66fee712e85823b5cb004e5413ce1b125e9`. Implementation commit: `9e68cce6d91a843c32d9adc47bcd38323656a355`. Owner reports GitHub Pages deployment completed on 2026-12-27.
 - Final Business Setup palette includes Main Background `#F5F0E7`, Card `#FFFCF6`, Heading `#302B27`, Kicker `#806447`, active tab Coffee Brown `#604735` / white text, inactive tab Soft Ivory `#FFFCF6` / Coffee Brown text, table header `#F0E4D1` / `#604735`, table rows `#FFFCF6` / `#40372F`, input `#FFFEFA` with Dark Blue text `#12346D` and border `#D8C9B6`, Save `#E4C99B` / `#503B29`, Cancel `#FFFCF6` / `#604735`, Active status text `#23633B`, Inactive status text `#9B4545`.
-- No Android Tablet runtime visual/functional verification result has been supplied for the final palette. Do not claim runtime acceptance or confirmed live deployment.
+- Owner reports GitHub Pages deployment completed on 2026-12-27. No Android Tablet runtime visual/functional verification result has been supplied for the final palette. Deployment is Owner-reported; runtime acceptance is not confirmed.
 
 ### FAB-34 — Business Setup Red-Marked Text Removal
 - PR #168 merged into `main` on 2026-12-27. Merge commit: `1466f6ce932e5cfe966058a8bfd1985c050fad72`; implementation commit: `3089886a7dcec63669ed6ff349b6bb1d4bb103c1`.
 - Only `modules/business-setup/business-setup.html` changed: four text elements removed — `Supplier Details`, `Enter the supplier information below.`, `RECORDS`, and `Search and review supplier records.`.
 - `SUPPLIER MASTER`, `Supplier List`, supplier form fields, count, search, status filter, table, actions and pagination were preserved in source.
-- Static review found no JavaScript references to the removed heading/kicker elements or IDs. Android Tablet visual/functional verification and deployment confirmation remain pending.
+- Static review found no JavaScript references to the removed heading/kicker elements or IDs. Owner reports GitHub Pages deployment completed on 2026-12-27. Android Tablet visual/functional verification remains pending.
 
 ### FAB-35 — Supplier List Hide / Unhide
 - Linear issue: [FAB-35 — Business Setup Supplier List Hide / Unhide](https://linear.app/fabtex/issue/FAB-35/fab-33-business-setup-supplier-list-hide-unhide).
@@ -160,8 +160,8 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - Files changed: `modules/business-setup/business-setup.html`, `css/business-setup.css`, `js/business-setup.js`.
 - Supplier List content starts hidden on each Business Setup module initialization. Heading and supplier count remain visible. Toggle changes between Show Supplier List / Hide Supplier List and updates `aria-expanded`. Search, status filter, table, row actions and pagination are inside the collapsible content.
 - No IndexedDB/database or supplier business logic changes were made.
-- Static source review completed. Android Tablet runtime verification, expanded/collapsed interaction checks and regression checks remain pending. Do not claim deployment or runtime acceptance without Owner confirmation.
+- Static source review completed. Owner reports GitHub Pages deployment completed on 2026-12-27. Android Tablet runtime verification, expanded/collapsed interaction checks and regression checks remain pending; deployment does not establish runtime acceptance.
 
 ### Documentation / Verification Boundary
-- This memory file is updated to record merged implementation and pending verification.
-- README and module release notes have not been changed because Owner deployment and runtime verification for these latest Business Setup changes have not yet been confirmed. Update those documents only after the active deployed state is verified within the relevant ticket scope.
+- Owner confirmed GitHub Pages deployment completed on 2026-12-27 for the merged Business Setup changes. This is Owner-reported deployment, not independent live-site verification.
+- README and Supplier Management release note now reflect the deployed Business Setup UI state. Android Tablet runtime/functional verification remains pending until the Owner supplies test results.
