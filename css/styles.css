@@ -201,3 +201,46 @@ body [class] [class*="tab"] input:not(:checked) + label {
   color: #604735;
   -webkit-text-fill-color: #604735;
 }
+
+
+/* FAB-13 — auto-collapse the navigation to an icon rail after module selection. */
+.app-shell.sidebar-icon-only .sidebar { width:72px; padding:14px 8px; transform:translateX(0); box-shadow:none; }
+.app-shell.sidebar-icon-only .main-area { margin-left:72px; }
+.app-shell.sidebar-icon-only .brand { justify-content:center; gap:0; padding:0 0 14px; }
+.app-shell.sidebar-icon-only .brand-copy,
+.app-shell.sidebar-icon-only .sidebar-footer,
+.app-shell.sidebar-icon-only .group-label > span,
+.app-shell.sidebar-icon-only .nav-item > span:not(.nav-icon),
+.app-shell.sidebar-icon-only .group-chevron,
+.app-shell.sidebar-icon-only .nav-parent-chevron,
+.app-shell.sidebar-icon-only .nav-divider { display:none !important; }
+.app-shell.sidebar-icon-only .nav-list { padding-top:12px; }
+.app-shell.sidebar-icon-only .nav-item,
+.app-shell.sidebar-icon-only .group-trigger { justify-content:center; gap:0; min-height:46px; padding:0; }
+.app-shell.sidebar-icon-only .group-label { justify-content:center; gap:0; }
+.app-shell.sidebar-icon-only .group-items,
+.app-shell.sidebar-icon-only .subnav { padding:2px 0 5px; }
+.app-shell.sidebar-icon-only .sidebar-close { display:none; }
+.app-shell.sidebar-icon-only .menu-toggle { display:grid; }
+.app-shell.sidebar-icon-only .sidebar-backdrop { display:none !important; }
+@media (max-width:900px) and (min-width:601px) {
+  .app-shell.sidebar-icon-only .sidebar { transform:translateX(0); }
+  .app-shell.sidebar-icon-only .main-area { margin-left:72px; }
+  .app-shell.sidebar-icon-only .menu-toggle { display:grid; }
+}
+@media (max-width:600px) {
+  .app-shell.sidebar-icon-only .sidebar { width:270px; padding:12px 16px 16px; transform:translateX(-100%); }
+  .app-shell.sidebar-icon-only .sidebar.is-open { transform:translateX(0); }
+  .app-shell.sidebar-icon-only .main-area { margin-left:0; }
+  .app-shell.sidebar-icon-only .brand-copy,
+  .app-shell.sidebar-icon-only .sidebar-footer,
+  .app-shell.sidebar-icon-only .group-label > span,
+  .app-shell.sidebar-icon-only .nav-item > span:not(.nav-icon),
+  .app-shell.sidebar-icon-only .group-chevron,
+  .app-shell.sidebar-icon-only .nav-parent-chevron,
+  .app-shell.sidebar-icon-only .nav-divider { display:revert !important; }
+  .app-shell.sidebar-icon-only .nav-item,
+  .app-shell.sidebar-icon-only .group-trigger { justify-content:flex-start; gap:12px; padding:0 12px; }
+  .app-shell.sidebar-icon-only .sidebar-close { display:grid; }
+  .app-shell.sidebar-icon-only .menu-toggle { display:grid; }
+}

@@ -108,6 +108,8 @@
     }
     button.className = "nav-item" + (nested ? " nested-item" : "");
     button.dataset.label = item.label;
+    button.setAttribute("aria-label", item.label);
+    button.title = item.label;
     button.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
     if (isPurchaseEntry) {
       button.addEventListener("click", (event) => {
@@ -144,6 +146,8 @@
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "group-trigger";
+    trigger.setAttribute("aria-label", group.label);
+    trigger.title = group.label;
     trigger.setAttribute("aria-expanded", "true");
     trigger.innerHTML = '<span class="group-label">' + icon(group.icon) + '<span>' + group.label + '</span></span><span class="group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>';
     const items = document.createElement("div");
@@ -607,6 +611,7 @@
     content.append(heading, panel, footer);
   }
 
+  let initialNavigationSelection = true;
   function selectItem(label) {
     beginNavigation();
     if (label === "Home") {
@@ -633,12 +638,16 @@
 
   function openMenu() {
     appShell.classList.remove("sidebar-collapsed");
+    appShell.classList.remove("sidebar-icon-only");
     sidebar.classList.add("is-open");
     backdrop.hidden = false;
     backdrop.classList.add("is-visible");
     menuToggle.setAttribute("aria-expanded", "true");
   }
   function closeMenu() {
+    if (!initialNavigationSelection && window.matchMedia("(min-width: 601px)").matches) {
+      appShell.classList.add("sidebar-icon-only");
+    }
     sidebar.classList.remove("is-open");
     backdrop.classList.remove("is-visible");
     backdrop.hidden = true;
@@ -656,14 +665,20 @@
     }
   });
 
+  navRoot.addEventListener("click", (event) => {
+    if (!appShell.classList.contains("sidebar-icon-only") || !window.matchMedia("(min-width: 601px)").matches) return;
+    const navControl = event.target.closest(".nav-item, .group-trigger");
+    if (!navControl) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openMenu();
+  }, true);
   menuToggle.addEventListener("click", openMenu);
-  document.getElementById("closeMenu").addEventListener("click", () => {
-    closeMenu();
-    appShell.classList.add("sidebar-collapsed");
-  });
+  document.getElementById("closeMenu").addEventListener("click", closeMenu);
   backdrop.addEventListener("click", closeMenu);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeMenu();
   });
   selectItem("Home");
+  initialNavigationSelection = false;
 })();
