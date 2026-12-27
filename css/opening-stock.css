@@ -53,3 +53,20 @@
   .opening-stock-line-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(prefers-reduced-motion:reduce) { .opening-stock-content * { scroll-behavior:auto!important; transition:none!important; } }
+
+
+/* FAB-33 — Champagne Sand theme for Opening Stock; preserve existing geometry. */
+.opening-stock-content{color:#302b27}
+.opening-stock-tabs,.opening-stock-card{border-color:#e4d8c8;background-color:#fffcf6}
+.opening-stock-tabs label{color:#75695d}
+.opening-stock-tabs input:checked+label{color:#fff;background-color:#604735}
+.opening-stock-tabs input:focus-visible+label{outline-color:#a88b67}
+.opening-stock-card :is(h1,h2,h3,label){color:#4a4037}
+.opening-stock-card :is(input,select,textarea){border-color:#d8c9b6;background-color:#fffefa;color:#302b27}
+.opening-stock-card :is(input,select,textarea)::placeholder{color:#9a8d7e}
+.opening-stock-card :is(input,select,textarea):focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}
+.opening-stock-card :is(input[readonly],input:disabled,select:disabled,textarea:disabled){background-color:#f3ede3;color:#75695d}
+.opening-stock-card table th{border-color:#e4d8c8;background:#f0e4d1;color:#604735}
+.opening-stock-card table td{border-color:#eee5d9;color:#40372f}
+.opening-stock-save-panel button{border-color:#d8c9b6;background:#fffcf6;color:#604735}
+.opening-stock-save-panel button[class*="save"],.opening-stock-save-panel button[type="submit"]{border-color:#d2b783;background:#e4c99b;color:#503b29}

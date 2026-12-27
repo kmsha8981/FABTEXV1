@@ -83,3 +83,29 @@
 .backup-runtime-message.is-warning { border-color: #f2dfb7; color: #79591f; background: #fff9ed; }
 .backup-runtime-message.is-error { border-color: #efcece; color: #8b3434; background: #fff4f4; }
 .backup-recovery-content button:disabled { cursor: not-allowed; opacity: .58; }
+
+
+/* FAB-33 — Champagne Sand theme for Backup & Recovery; retain semantic success/warning/error states. */
+.backup-recovery-content{
+  --backup-ink:#302b27;
+  --backup-muted:#81766b;
+  --backup-line:#e4d8c8;
+  --backup-surface:#fffcf6;
+  --backup-canvas:#f5f0e7;
+  --backup-accent:#604735;
+  color:#302b27;
+}
+.backup-card{border-color:#e4d8c8;background:#fffcf6;box-shadow:0 2px 8px rgba(74,64,55,.045)}
+.backup-page-heading :is(h1,h2),.backup-card :is(h2,h3){color:#302b27}
+.backup-page-description,.backup-card-heading p{color:#81766b}
+.backup-stage-tag,.backup-status-pill.is-neutral,.backup-count{border-color:#e0cfb5;color:#604735;background:#f4ead9}
+.backup-status-item{border-color:#e4d8c8;background:#fffefa}
+.backup-recovery-content :is(input,select,textarea){border-color:#d8c9b6;background:#fffefa;color:#302b27}
+.backup-recovery-content :is(input,select,textarea)::placeholder{color:#9a8d7e}
+.backup-recovery-content :is(input,select,textarea):focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28);outline:none}
+.backup-recovery-content button:not([class*="primary"]):not([class*="danger"]){border-color:#d8c9b6;background:#fffcf6;color:#604735}
+.backup-recovery-content button[class*="primary"],.backup-recovery-content button[class*="save"]{border-color:#d2b783;background:#e4c99b;color:#503b29}
+.backup-runtime-message{border-color:#e0cfb5;color:#604735;background:#f4ead9}
+.backup-runtime-message.is-success{border-color:#cfe7d8;color:#286341;background:#f1faf4}
+.backup-runtime-message.is-warning{border-color:#f2dfb7;color:#79591f;background:#fff9ed}
+.backup-runtime-message.is-error{border-color:#efcece;color:#8b3434;background:#fff4f4}

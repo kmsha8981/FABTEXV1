@@ -21,3 +21,22 @@
 
 /* FAB-25: keep the edit-only Entry Type control hidden despite form label layout styles. */
 .sp-form label[hidden]{display:none!important}
+
+
+/* FAB-33 — Champagne Sand theme for Supplier Payment; preserve form sizing and tab behaviour. */
+.supplier-payment-content{color:#302b27}
+.sp-panel,.sp-tabs{border-color:#e4d8c8;background:#fffcf6}
+.sp-panel-heading h2,.sp-form label,.sp-filter-grid label{color:#4a4037}
+.sp-panel-heading p,.sp-description{color:#81766b}
+.sp-form :is(input,select,textarea),.sp-filter-grid :is(input,select){border-color:#d8c9b6;background:#fffefa;color:#302b27}
+.sp-form :is(input,select,textarea)::placeholder,.sp-filter-grid :is(input,select)::placeholder{color:#9a8d7e}
+.sp-form :is(input,select,textarea):focus,.sp-filter-grid :is(input,select):focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28);outline:none}
+.sp-form input[readonly]{background:#f3ede3;color:#75695d}
+.sp-button-secondary{border-color:#d8c9b6;color:#604735;background:#fffcf6}
+.sp-button-primary{border-color:#d2b783;color:#503b29;background:#e4c99b}
+.sp-tab{color:#75695d}
+.sp-tab.is-active{background:#604735;color:#fff}
+.sp-tab:focus-visible{outline-color:#a88b67}
+.sp-table-wrap{border-color:#e4d8c8}
+.sp-table th{border-color:#e4d8c8;background:#f0e4d1;color:#604735}
+.sp-table td{border-color:#eee5d9;color:#40372f}
