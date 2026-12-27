@@ -665,6 +665,14 @@
     }
   });
 
+  navRoot.addEventListener("click", (event) => {
+    if (!appShell.classList.contains("sidebar-icon-only") || !window.matchMedia("(min-width: 601px)").matches) return;
+    const navControl = event.target.closest(".nav-item, .group-trigger");
+    if (!navControl) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openMenu();
+  }, true);
   menuToggle.addEventListener("click", openMenu);
   document.getElementById("closeMenu").addEventListener("click", closeMenu);
   backdrop.addEventListener("click", closeMenu);
