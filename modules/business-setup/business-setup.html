@@ -62,9 +62,13 @@
         <div>
           <h2 id="supplier-list-title">Supplier List</h2>
         </div>
-        <span class="supplier-record-count">0 Suppliers</span>
+        <div class="supplier-list-heading-actions">
+          <span class="supplier-record-count">0 Suppliers</span>
+          <button type="button" class="supplier-list-toggle" aria-controls="supplier-list-content" aria-expanded="false">Show Supplier List</button>
+        </div>
       </div>
 
+      <div class="supplier-list-content" id="supplier-list-content" hidden>
       <div class="supplier-filters">
         <label class="supplier-search-field">
           <span>Search Supplier</span>
@@ -112,6 +116,7 @@
         </div>
       </div>
       <p class="supplier-ui-note">Static UI preview — supplier actions and data storage are not enabled in this stage.</p>
+      </div>
     </section>
 
     </section>

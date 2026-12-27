@@ -17,6 +17,19 @@
   const statusFilter = root.querySelector(".supplier-status-field select");
   const tbody = root.querySelector(".supplier-table tbody");
   const countNode = root.querySelector(".supplier-record-count");
+  const supplierListContent = root.querySelector("#supplier-list-content");
+  const supplierListToggle = root.querySelector(".supplier-list-toggle");
+  if (supplierListContent && supplierListToggle) {
+    supplierListContent.hidden = true;
+    supplierListToggle.setAttribute("aria-expanded", "false");
+    supplierListToggle.textContent = "Show Supplier List";
+    supplierListToggle.addEventListener("click", () => {
+      const willExpand = supplierListContent.hidden;
+      supplierListContent.hidden = !willExpand;
+      supplierListToggle.setAttribute("aria-expanded", String(willExpand));
+      supplierListToggle.textContent = willExpand ? "Hide Supplier List" : "Show Supplier List";
+    });
+  }
   const note = root.querySelector(".supplier-ui-note");
   const pagination = root.querySelector(".supplier-pagination");
   const paginationSummary = pagination?.querySelector(".supplier-pagination-summary");
