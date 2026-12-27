@@ -86,3 +86,38 @@ body [class] [class*="status"]:not([class*="error"]):not([class*="success"]),bod
 .sales-content button[class*="primary"]:hover,.sales-content button[class*="save"]:hover{background:#d8bd8e}
 .sales-content input:focus,.sales-content select:focus,.sales-content textarea:focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}
 @media print{.sales-content .sales-items-table th{background:#f0e4d1!important;color:#604735!important}}
+
+
+/* FAB-33 — consistent text rendering for shared navigation and module tabs. */
+body .sidebar .nav-item,
+body .sidebar .group-trigger,
+body .sidebar .nav-item > span,
+body .sidebar .group-trigger > span,
+body .sidebar .group-trigger .group-label,
+body .sidebar .group-trigger .group-label > span {
+  color: #604735;
+  -webkit-text-fill-color: #604735;
+}
+body .sidebar .nav-item.active,
+body .sidebar .nav-item.active:hover,
+body .sidebar .nav-item.active > span,
+body .sidebar .nav-item.active:hover > span {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  background-color: #604735;
+}
+body [class] [class*="tab"].is-active,
+body [class] [class*="tab"].is-active > *,
+body [class] [class*="tab"][aria-selected="true"],
+body [class] [class*="tab"][aria-selected="true"] > *,
+body [class] [class*="tab"] input:checked + label {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  background-color: #604735;
+}
+body [class] [class*="tab"]:not(.is-active),
+body [class] [class*="tab"]:not(.is-active) > *,
+body [class] [class*="tab"] input:not(:checked) + label {
+  color: #604735;
+  -webkit-text-fill-color: #604735;
+}
