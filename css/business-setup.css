@@ -733,3 +733,36 @@ body .supplier-content .supplier-table th {
     justify-content: flex-start;
   }
 }
+
+/* FAB-36 — Product Master default-collapsed Master List disclosure. */
+.pm-single-list-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pm-single-list-toggle {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid #D8C9B6;
+  border-radius: 6px;
+  color: #604735;
+  background-color: #FFFCF6;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pm-single-list-toggle:focus-visible {
+  outline: 2px solid #A88B67;
+  outline-offset: 2px;
+}
+.pm-single-list-content[hidden] {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  .pm-single-list-heading-actions {
+    justify-content: flex-start;
+  }
+}
