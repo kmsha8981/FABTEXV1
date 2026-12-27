@@ -10,6 +10,7 @@ Linear tickets and Owner-approved requirements are authoritative. This README is
 
 ## Project scope
 - Purchase Management
+- Supplier Management
 - Barcode Management
 - Separately tracked Sales Entry work where authorized by its existing ticket
 - Shared application shell and navigation
@@ -23,17 +24,31 @@ The application UI is English. Android tablets are the primary target, with land
 | Main frontend shell and navigation | FAB-13 | UI verification completed. Purchase and Barcode navigation collapse/expand behavior was Owner-confirmed. |
 | GitHub Pages | FAB-14 | GitHub Pages is the approved host. Owner controls merge and deployment. |
 | Purchase Management | FAB-8, FAB-9, FAB-15, FAB-16 | Approved requirements/UI remain the baseline. Refer to module notes and tickets for implementation and test status; runtime acceptance is not asserted here. |
+| Supplier Management | FAB-18 | Supplier Master is deployed. Owner reports runtime testing completed after merge and deployment. Supplier List pagination shows 5 records per page with Previous/Next controls and latest-first ordering. |
 | Supplier Payment | FAB-25 | Payment Entry, Payment Transactions and Supplier Ledger logic are present in source. Runtime acceptance remains pending. |
-| Barcode Management | FAB-11, FAB-12 | Existing Barcode baseline is documented. Opening Stock Generic Code integration is under review and runtime verification is pending; it is not a verified deployed feature. |
+| Barcode Management | FAB-11, FAB-12 | Existing Barcode baseline is documented. Opening Stock Generic Code integration runtime verification remains pending; it is not a verified runtime-accepted feature. |
 | Opening Stock | FAB-27 | Transaction lifecycle and approved shared-stock dependency are tracked. Integration runtime verification remains pending. |
 | Sales Entry | FAB-19 | Separately tracked initial implementation exists. Functional browser/device acceptance remains pending; do not treat as production-ready. |
 | Shared module loading and reopening | FAB-32 | Shared navigation guards and lifecycle cleanup are merged; Owner reports deployment complete. Browser/runtime, IndexedDB, offline/online and tablet regression verification remain pending. |
 
 ## Module status
 
+### Supplier Management
+- Supplier Management is located under Business Setup.
+- Supplier records use system-generated sequential Supplier IDs beginning at S5001.
+- Supplier Name and Address are required; Mobile Number and GST Number are optional.
+- Duplicate Supplier Names are rejected.
+- Supplier records support Add, Edit, View, Delete and Active/Inactive management.
+- Suppliers referenced by Purchase Entry cannot be deleted; they may be marked Inactive while purchase references are retained.
+- Supplier List search supports Supplier ID and Supplier Name; Active/Inactive filtering is available.
+- Purchase Entry supplier selection uses a searchable Supplier Master dropdown; free-text supplier entry is not allowed.
+- Supplier List pagination displays 5 records per page, with Previous/Next controls only, and sorts newest records first by `createdAt`.
+- Runtime testing completion and deployment are Owner-reported. Detailed individual test results were not supplied in this documentation update.
+- Supplier Payment/Ledger behavior is a separate scope and is not part of Supplier Management.
+
 ### Purchase Management
 - Purchase Entry remains governed by its approved requirements and UI.
-- Supplier Payment is documented separately; do not merge its ledger rules into Purchase Entry.
+- Supplier Payment is a separate submodule; do not merge its ledger rules into Purchase Entry.
 - Purchase Returns, Supplier Payments and Reports remain distinct submodules.
 - Refer to docs/releases/purchase-management.md and docs/releases/supplier-payment.md for documented baselines and pending verification.
 
@@ -41,7 +56,7 @@ The application UI is English. Android tablets are the primary target, with land
 - Barcode Management contains Barcode Generation and Barcode Transaction. Printing is an action within Barcode Transaction.
 - The previously reported Generic Code dropdown/rendering issue was corrected, and the Owner confirmed the screen was working.
 - Temporary diagnostic UI was removed; do not reintroduce it without authorization.
-- Opening Stock integration is prepared under the approved existing ticket dependency, but browser/IndexedDB and Android tablet runtime testing remain pending. It must not be described as deployed or runtime-verified.
+- Opening Stock integration runtime testing remains pending. It must not be described as runtime-verified.
 
 ### Shared Module Loading and Reopening
 - Shared navigation guards prevent an earlier asynchronous module request from replacing the currently selected screen.
@@ -74,10 +89,11 @@ Linear ticket → requirements/UI review → Owner approval → ticketed GitHub 
 ## Important links
 - [GitHub repository](https://github.com/kmsha8981/FABTEXV1)
 - [Live FABTEX application](https://kmsha8981.github.io/FABTEXV1/)
+- [Supplier Management requirements — FAB-18](https://linear.app/fabtex/issue/FAB-18/fab-sup-req-001-supplier-management-master-requirements)
 - [Purchase Management requirements — FAB-8](https://linear.app/fabtex/issue/FAB-8/fab-pur-req-001-purchase-management-submodule-structure-and-complete)
 - [Barcode Management — FAB-12](https://linear.app/fabtex/issue/FAB-12/fab-bar-sketch-002-barcode-management-ui-sketch-and-approval)
 - [Opening Stock — FAB-27](https://linear.app/fabtex/issue/FAB-27/fab-inv-req-001-inventory-management-opening-stock-requirements-and)
 - [Sales Entry — FAB-19](https://linear.app/fabtex/issue/FAB-19/fab-sal-impl-001-sales-entry-development-implementation)
 
 ---
-Project status snapshot: 2026-12-25. FAB-32 deployment is Owner-reported; browser/runtime and device regression checks remain pending. Verify linked Linear tickets and current runtime before relying on pending implementation as active.
+Project status snapshot: 2026-12-27. Supplier Management merge, GitHub Pages deployment workflow and runtime-testing completion are confirmed by GitHub metadata and Owner report respectively. Other pending module/device checks remain explicitly identified above.
