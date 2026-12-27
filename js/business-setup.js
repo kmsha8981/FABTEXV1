@@ -34,7 +34,9 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
   const normalizeName = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
+  let noticeTimer = null;
   const notify = (message, type = "info") => {
+    if (noticeTimer !== null) window.clearTimeout(noticeTimer);
     let node = root.querySelector(".supplier-js-notice");
     if (!node) {
       node = document.createElement("p");
@@ -44,6 +46,11 @@
     }
     node.textContent = message;
     node.dataset.type = type;
+    const duration = type === "error" || type === "warning" ? 10000 : 5000;
+    noticeTimer = window.setTimeout(() => {
+      if (node.isConnected) node.remove();
+      noticeTimer = null;
+    }, duration);
   };
   const setBusy = busy => {
     state.busy = busy;
@@ -175,7 +182,7 @@
             store.put(current);
             await transactionDone(transaction);
             await loadSuppliers();
-            notify("Supplier status updated to " + next + ".");
+            notify("Supplier status updated to " + next + ".", "success");
           } catch (error) {
             notify("Unable to update supplier status: " + error.message, "error");
           }
@@ -198,7 +205,7 @@
             transaction.objectStore(SUPPLIERS_STORE).delete(supplier.supplierId);
             await transactionDone(transaction);
             await loadSuppliers();
-            notify("Supplier deleted successfully.");
+            notify("Supplier deleted successfully.", "success");
           } catch (error) {
             notify("Unable to verify or delete supplier: " + error.message, "error");
           }
@@ -286,7 +293,7 @@
       await transactionDone(transaction);
       resetForm();
       await loadSuppliers();
-      notify(isEdit ? "Supplier details updated successfully." : "Supplier saved successfully.");
+      notify(isEdit ? "Supplier details updated successfully." : "Supplier saved successfully.", "success");
     } catch (error) {
       notify("Unable to save supplier: " + error.message, "error");
     } finally {
@@ -368,7 +375,7 @@
   cancelButton.addEventListener("click", () => {
     if (state.editingId && !window.confirm("Cancel editing this supplier? Unsaved changes will be discarded.")) return;
     resetForm();
-    notify("Supplier form cleared.");
+    notify("Supplier form cleared.", "success");
   });
   searchInput.addEventListener("input", () => { state.currentPage = 1; render(); });
   statusFilter.addEventListener("change", () => { state.currentPage = 1; render(); });
