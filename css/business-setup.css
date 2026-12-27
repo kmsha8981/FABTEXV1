@@ -490,3 +490,14 @@ body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="pr
 body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"]):hover{background-color:#f4ecdf}
 body [class] [class*="tab"].is-active,body [class] [class*="tab"][aria-selected="true"]{border-color:#604735;background-color:#604735;color:#fff}
 body [class] [class*="status"]:not([class*="error"]):not([class*="success"]),body [class] [class*="badge"],body [class] [class*="readonly"],body [class] [class*="view-tag"]{border-color:#e0cfb5;background-color:#f4ead9;color:#604735}
+
+/* FAB-33 follow-up: restore readable active-tab text and Champagne Save styling. */
+.product-master-tabs input:checked + label {
+  color: #fff;
+  background-color: #604735;
+}
+.supplier-button-primary {
+  border-color: #d2b783;
+  color: #503b29;
+  background-color: #e4c99b;
+}
