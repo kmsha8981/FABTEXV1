@@ -699,3 +699,37 @@ body .supplier-content .supplier-table th {
   color: #9B4545;
   -webkit-text-fill-color: #9B4545;
 }
+
+
+/* FAB-35 — Supplier List default-collapsed disclosure control. */
+.supplier-list-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.supplier-list-toggle {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid #D8C9B6;
+  border-radius: 6px;
+  color: #604735;
+  background-color: #FFFCF6;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.supplier-list-toggle:focus-visible {
+  outline: 2px solid #A88B67;
+  outline-offset: 2px;
+}
+.supplier-list-content[hidden] {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  .supplier-list-heading-actions {
+    justify-content: flex-start;
+  }
+}
