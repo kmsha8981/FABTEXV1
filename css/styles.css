@@ -157,3 +157,12 @@ body .sidebar .nav-item.active:hover {
   color: #fff;
   background-color: #604735;
 }
+
+/* FAB-33 residual-blue correction — shared shell controls only. */
+body .brand-mark{background:#604735;color:#fff}
+body .nav-item.active,body .nav-item.active:hover{background:#604735;color:#fff}
+body .avatar{border-color:#e4d8c8;color:#604735;background:#f0e4d1}
+body .placeholder-icon{color:#765a40;background:#f0e4d1}
+body .eyebrow{color:#806447}
+body .icon-button{color:#6e6257}
+body :focus-visible{outline-color:#a88b67}
