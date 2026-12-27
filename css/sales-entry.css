@@ -61,3 +61,21 @@
   background-color:#f4ead9;
   color:#604735;
 }
+
+/* FAB-33 refinement — higher-specificity colour overrides only; no geometry changes. */
+body [class*="card"],body [class*="panel"],body [class*="subpanel"],body [class*="results"]{border-color:#e4d8c8;background-color:#fffcf6}
+body [class*="section-heading"]{background-color:transparent}
+body [class*="label"],body [class*="heading"],body [class*="title"]{color:#4a4037}
+body [class] input,body [class] select,body [class] textarea{border-color:#d8c9b6;background-color:#fffefa;color:#302b27}
+body [class] input::placeholder,body [class] textarea::placeholder{color:#9a8d7e}
+body [class] input:focus,body [class] select:focus,body [class] textarea:focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28);outline:none}
+body [class] input[readonly],body [class] input:disabled,body [class] select:disabled,body [class] textarea:disabled{background-color:#f3ede3;color:#75695d}
+body [class] th{border-color:#e4d8c8;background-color:#f0e4d1;color:#604735}
+body [class] td{border-color:#eee5d9;color:#40372f}
+body [class] button[class*="save"],body [class] [class*="save"],body [class] [class*="primary-action"],body [class] [class*="small-primary"],body [class] [class*="export-button"]{border-color:#d2b783;background-color:#e4c99b;color:#503b29}
+body [class] button[class*="cancel"],body [class] [class*="cancel"]{border-color:#d8c9b6;background-color:#fffcf6;color:#604735}
+body [class] button[class*="reset"],body [class] button[class*="edit"],body [class] button[class*="refresh"],body [class] button[class*="row-action"]{border-color:#d8c9b6;background-color:transparent;color:#604735}
+body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"]){border-color:#d8c9b6;color:#604735}
+body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"]):hover{background-color:#f4ecdf}
+body [class] [class*="tab"].is-active,body [class] [class*="tab"][aria-selected="true"]{border-color:#604735;background-color:#604735;color:#fff}
+body [class] [class*="status"]:not([class*="error"]):not([class*="success"]),body [class] [class*="badge"],body [class] [class*="readonly"],body [class] [class*="view-tag"]{border-color:#e0cfb5;background-color:#f4ead9;color:#604735}
