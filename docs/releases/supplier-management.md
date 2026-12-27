@@ -12,6 +12,8 @@
 - Purchase Entry supplier selection is a searchable dropdown populated from Supplier Master; free-text supplier entry is not allowed.
 - Supplier List displays 5 records per page with Previous and Next controls only.
 - Supplier List sorts newest records first using `createdAt` descending.
+- Supplier List content is hidden by default whenever Business Setup opens. The Supplier List heading and supplier count remain visible while collapsed.
+- The user can expand or collapse Supplier List content with the Show Supplier List / Hide Supplier List control. Search, status filter, table, row actions and pagination are shown when expanded. The expanded state is not persisted.
 - Search and status-filter changes return the list to page 1.
 - Previous and Next are disabled at their respective pagination boundaries.
 
@@ -21,9 +23,13 @@
 - Supplier Payment and Supplier Ledger accounting behavior remain separate modules and are not described as Supplier Management functionality.
 - Purchase Entry fields and business rules remain governed by their own approved requirements.
 
+## Business Setup appearance
+- Business Setup uses the approved Champagne Sand palette: warm cream page background, soft ivory cards and table rows, coffee-brown active tabs, champagne table headers, dark-blue input text, and distinct dark-green Active / dark-red Inactive status text.
+- The four redundant Supplier Details / Records helper texts were removed. The Supplier Master and Supplier List headings and all supplier fields and list controls remain.
+
 ## Verification status
-- JavaScript syntax and static source checks passed before PR creation.
-- Owner reports Android Tablet runtime testing and regression testing completed after merge and deployment.
-- GitHub Pages deployment workflow completed successfully.
-- Detailed per-test results were not supplied in this release-note update; this note records completion as Owner-reported and does not invent individual test outcomes.
+- Static source review completed for the latest Business Setup changes.
+- Owner reports GitHub Pages deployment completed on 2026-12-27.
+- Android Tablet visual and functional verification of the latest colour, content-removal and Supplier List collapse/expand changes remains pending. Deployment is not treated as proof of runtime acceptance.
+- Earlier Supplier Master pagination runtime/regression testing completion remains Owner-reported; detailed individual test results were not supplied.
 
