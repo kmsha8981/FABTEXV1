@@ -12,3 +12,8 @@
 .sl-controls button[type="submit"],.sl-controls button[class*="primary"]{border-color:#d2b783;background:#e4c99b;color:#503b29}
 .sl-table-wrap table th{border-color:#e4d8c8;background:#f0e4d1;color:#604735}
 .sl-table-wrap table td{border-color:#eee5d9;color:#40372f}
+
+/* FAB-33 residual-blue correction — Supplier Ledger controls. */
+.supplier-ledger-report .sl-controls button[type="submit"],.supplier-ledger-report .sl-controls button[class*="primary"]{border-color:#d2b783;background:#e4c99b;color:#503b29}
+.supplier-ledger-report .sl-controls button[type="submit"]:hover,.supplier-ledger-report .sl-controls button[class*="primary"]:hover{background:#d8bd8e}
+.supplier-ledger-report .sl-controls :is(input,select):focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28);outline:none}
