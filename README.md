@@ -24,7 +24,7 @@ The application UI is English. Android tablets are the primary target, with land
 | Main frontend shell and navigation | FAB-13 | UI verification completed. Purchase and Barcode navigation collapse/expand behavior was Owner-confirmed. |
 | GitHub Pages | FAB-14 | GitHub Pages is the approved host. Owner controls merge and deployment. |
 | Purchase Management | FAB-8, FAB-9, FAB-15, FAB-16 | Approved requirements/UI remain the baseline. Refer to module notes and tickets for implementation and test status; runtime acceptance is not asserted here. |
-| Supplier Management | FAB-18 | Supplier Master is deployed. Owner reports runtime testing completed after merge and deployment. Supplier List pagination shows 5 records per page with Previous/Next controls and latest-first ordering. |
+| Supplier Management | FAB-18, FAB-33, FAB-34, FAB-35 | Supplier Master and latest Business Setup UI updates are deployed to GitHub Pages per Owner report. Supplier List pagination shows 5 records per page, latest-first. Supplier List starts collapsed with a Show/Hide control. Android Tablet runtime verification of the latest UI changes remains pending. |
 | Supplier Payment | FAB-25 | Payment Entry, Payment Transactions and Supplier Ledger logic are present in source. Runtime acceptance remains pending. |
 | Barcode Management | FAB-11, FAB-12 | Existing Barcode baseline is documented. Opening Stock Generic Code integration runtime verification remains pending; it is not a verified runtime-accepted feature. |
 | Opening Stock | FAB-27 | Transaction lifecycle and approved shared-stock dependency are tracked. Integration runtime verification remains pending. |
@@ -43,7 +43,8 @@ The application UI is English. Android tablets are the primary target, with land
 - Supplier List search supports Supplier ID and Supplier Name; Active/Inactive filtering is available.
 - Purchase Entry supplier selection uses a searchable Supplier Master dropdown; free-text supplier entry is not allowed.
 - Supplier List pagination displays 5 records per page, with Previous/Next controls only, and sorts newest records first by `createdAt`.
-- Runtime testing completion and deployment are Owner-reported. Detailed individual test results were not supplied in this documentation update.
+- Supplier List content is collapsed by default whenever Business Setup opens. The Supplier List heading and supplier count remain visible; the user can expand or collapse the search, status filter, table, row actions and pagination using the Show Supplier List / Hide Supplier List control. Expanded state is not persisted.
+- Owner reports GitHub Pages deployment completed for the latest Business Setup visual and Supplier List UI updates on 2026-12-27. Android Tablet runtime and functional verification of these latest changes remains pending; no detailed test results have been supplied.
 - Supplier Payment/Ledger behavior is a separate scope and is not part of Supplier Management.
 
 ### Purchase Management
@@ -96,4 +97,4 @@ Linear ticket → requirements/UI review → Owner approval → ticketed GitHub 
 - [Sales Entry — FAB-19](https://linear.app/fabtex/issue/FAB-19/fab-sal-impl-001-sales-entry-development-implementation)
 
 ---
-Project status snapshot: 2026-12-27. Supplier Management merge, GitHub Pages deployment workflow and runtime-testing completion are confirmed by GitHub metadata and Owner report respectively. Other pending module/device checks remain explicitly identified above.
+Project status snapshot: 2026-12-27. Supplier Management merge and its earlier pagination deployment/runtime testing are recorded from GitHub metadata and Owner report. Latest Business Setup visual/content/collapse updates are deployed per Owner report; runtime verification of those latest changes remains pending. Other pending module/device checks remain explicitly identified above.
