@@ -121,11 +121,10 @@
 
     </section>
     <section class="business-setup-section product-master-content" id="productSetupPanel" data-business-section="product" role="tabpanel" hidden>
-      <div class="business-setup-section-heading"><h2>Product Master</h2><p>Maintain the five independent master lists.</p></div>
+      <div class="business-setup-section-heading"><h2>Product Master</h2></div>
 
       <section class="pm-single-ui" aria-label="Product Master preview">
         <section class="product-master-card pm-single-entry-card">
-          <div class="product-master-card-heading"><div><h3>Master Details</h3><p>Select a master type and enter its name.</p></div></div>
           <form class="pm-single-form" autocomplete="off">
             <label for="pm-master-type">Master Type
               <select id="pm-master-type">
@@ -147,7 +146,8 @@
         </section>
 
         <section class="product-master-card pm-single-list-card">
-          <div class="product-master-card-heading"><div><h3>Master List</h3><p>View and manage records across all master types.</p></div><span class="product-master-count">0 Records</span></div>
+          <div class="product-master-card-heading pm-single-list-heading"><div><h3>Master List</h3></div><div class="pm-single-list-heading-actions"><span class="product-master-count">0 Records</span><button type="button" class="pm-single-list-toggle" aria-controls="pm-single-list-content" aria-expanded="false">Show Master List</button></div></div>
+          <div class="pm-single-list-content" id="pm-single-list-content" hidden>
           <div class="product-master-filters">
             <label for="pm-master-type-filter">Product Type
               <select id="pm-master-type-filter">
@@ -167,6 +167,7 @@
             </label>
           </div>
           <div class="pm-table-wrap"><table class="pm-table"><thead><tr><th>Product Type</th><th>Name</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr class="pm-empty"><td colspan="4"><strong>No records found</strong><span>Records will appear here after they are added.</span></td></tr></tbody></table></div>
+          </div>
         </section>
         <p class="product-master-stage-note">Static UI preview — actions and database storage are not enabled in this stage.</p>
       </section>
