@@ -232,3 +232,184 @@
     margin-bottom: 8px;
   }
 }
+
+
+/* FAB-18 — Supplier Management aligned with Sales Management visual language.
+   Scoped to Supplier Management only; Product Master and other modules are untouched. */
+.supplier-content {
+  color: #14233d;
+}
+.supplier-content .supplier-card {
+  margin-bottom: 14px;
+  padding: 18px;
+  border: 1px solid #d5e0f1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 20px #1c3d7010;
+}
+.supplier-content .supplier-card-heading h2,
+.supplier-content .supplier-list-heading h2 {
+  color: #102c5e;
+  font-size: 1.05rem;
+  letter-spacing: 0;
+}
+.supplier-content .supplier-card-heading p:not(.supplier-section-kicker),
+.supplier-content .supplier-list-heading p:not(.supplier-section-kicker) {
+  color: #63738b;
+  font-size: .82rem;
+}
+.supplier-content .supplier-section-kicker {
+  color: #52719c;
+  font-size: .72rem;
+  letter-spacing: .13em;
+}
+.business-setup-switch {
+  gap: 8px;
+  padding: 5px;
+  border-color: #d3def0;
+  border-radius: 13px;
+  background: #eaf0fb;
+}
+.business-setup-switch-tab {
+  min-height: 40px;
+  padding: 9px 22px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #263c60;
+  font-size: .86rem;
+  font-weight: 750;
+}
+.business-setup-switch-tab.is-active {
+  color: #fff;
+  background: #1456cf;
+  box-shadow: 0 3px 10px #1456cf30;
+}
+.supplier-content .supplier-field,
+.supplier-content .supplier-filters label {
+  color: #263c60;
+  font-size: .86rem;
+  font-weight: 700;
+}
+.supplier-content .supplier-field input,
+.supplier-content .supplier-field textarea,
+.supplier-content .supplier-filters input,
+.supplier-content .supplier-filters select {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #bdcce2;
+  border-radius: 9px;
+  color: #172943;
+  background: #fff;
+  font-size: .88rem;
+  font-weight: 500;
+}
+.supplier-content .supplier-field textarea {
+  min-height: 66px;
+}
+.supplier-content .supplier-field input:focus,
+.supplier-content .supplier-field textarea:focus,
+.supplier-content .supplier-filters input:focus,
+.supplier-content .supplier-filters select:focus {
+  border-color: #2365d8;
+  box-shadow: 0 0 0 3px #2365d820;
+}
+.supplier-content .supplier-field input[readonly] {
+  color: #3a4e6a;
+  background: #eef3fb;
+}
+.supplier-content .supplier-form-actions {
+  border-top-color: #e7edf5;
+}
+.supplier-content .supplier-button {
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: .86rem;
+}
+.supplier-content .supplier-button-secondary {
+  border-color: #b7c9e5;
+  color: #12346d;
+  background: #f6f9ff;
+}
+.supplier-content .supplier-button-primary {
+  border-color: #1456cf;
+  color: #fff;
+  background: #1456cf;
+}
+.supplier-content .supplier-record-count {
+  border-color: #d5e0f1;
+  color: #536985;
+  background: #f6f9ff;
+  font-size: .78rem;
+}
+.supplier-content .supplier-table-wrap {
+  border-color: #d6e1f0;
+  border-radius: 11px;
+}
+.supplier-content .supplier-table th {
+  padding: 12px 10px;
+  border-bottom-color: #123d83;
+  color: #fff;
+  background: #123d83;
+  font-size: .82rem;
+  font-weight: 750;
+  letter-spacing: 0;
+}
+.supplier-content .supplier-table td {
+  padding: 10px;
+  border-bottom-color: #e4eaf3;
+  color: #334766;
+  font-size: .88rem;
+}
+.supplier-content .supplier-empty-row td {
+  height: 100px;
+}
+.supplier-content .supplier-empty-title {
+  color: #58657b;
+  font-size: .9rem;
+}
+.supplier-content .supplier-empty-copy {
+  color: #718096;
+  font-size: .8rem;
+}
+.supplier-content .supplier-pagination-summary,
+.supplier-content .supplier-pagination-page {
+  color: #63738b;
+  font-size: .8rem;
+}
+.supplier-content .supplier-js-notice {
+  border-radius: 10px;
+  font-size: .85rem;
+}
+.supplier-content .supplier-js-notice[data-type="success"] {
+  border-color: #c9e7d1;
+  color: #23633b;
+  background: #f0faf2;
+}
+@media (max-width: 900px) {
+  .supplier-content .supplier-card {
+    padding: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .business-setup-switch {
+    gap: 6px;
+    padding: 4px;
+  }
+  .business-setup-switch-tab {
+    padding: 9px 8px;
+    font-size: .78rem;
+  }
+  .supplier-content .supplier-card {
+    padding: 12px;
+    border-radius: 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .supplier-content .supplier-card {
+    padding: 12px 14px;
+  }
+  .supplier-content .supplier-card-heading {
+    margin-bottom: 8px;
+  }
+}
