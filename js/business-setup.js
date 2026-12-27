@@ -18,12 +18,17 @@
   const tbody = root.querySelector(".supplier-table tbody");
   const countNode = root.querySelector(".supplier-record-count");
   const note = root.querySelector(".supplier-ui-note");
+  const pagination = root.querySelector(".supplier-pagination");
+  const paginationSummary = pagination?.querySelector(".supplier-pagination-summary");
+  const paginationPage = pagination?.querySelector(".supplier-pagination-page");
+  const previousButton = pagination?.querySelector("button:first-of-type");
+  const nextButton = pagination?.querySelector("button:last-of-type");
 
   const DB_NAME = "FABTEX_DB";
   const DB_VERSION = 3;
   const SUPPLIERS_STORE = "suppliers";
   const METADATA_STORE = "app_metadata";
-  const state = { suppliers: [], editingId: null, db: null, busy: false };
+  const state = { suppliers: [], editingId: null, db: null, busy: false, currentPage: 1, pageSize: 5 };
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -63,7 +68,8 @@
     const transaction = state.db.transaction(SUPPLIERS_STORE, "readonly");
     const result = await requestResult(transaction.objectStore(SUPPLIERS_STORE).getAll());
     await transactionDone(transaction);
-    state.suppliers = result.sort((a, b) => a.supplierId.localeCompare(b.supplierId, undefined, { numeric: true }));
+    state.suppliers = result;
+    state.currentPage = 1;
     render();
   }
 
@@ -94,10 +100,23 @@
         supplier.supplierName.toLocaleLowerCase().includes(query);
       const matchesStatus = filter === "All Suppliers" || supplier.status === filter;
       return matchesQuery && matchesStatus;
+    }).sort((a, b) => {
+      const aTime = Date.parse(a.createdAt);
+      const bTime = Date.parse(b.createdAt);
+      const aValid = Number.isFinite(aTime);
+      const bValid = Number.isFinite(bTime);
+      if (aValid && bValid && aTime !== bTime) return bTime - aTime;
+      if (aValid !== bValid) return aValid ? -1 : 1;
+      return String(b.supplierId).localeCompare(String(a.supplierId), undefined, { numeric: true });
     });
 
+    const totalPages = Math.max(1, Math.ceil(visible.length / state.pageSize));
+    state.currentPage = Math.min(Math.max(1, state.currentPage), totalPages);
+    const pageStart = (state.currentPage - 1) * state.pageSize;
+    const pageSuppliers = visible.slice(pageStart, pageStart + state.pageSize);
+
     tbody.replaceChildren();
-    if (!visible.length) {
+    if (!pageSuppliers.length) {
       const row = document.createElement("tr");
       row.className = "supplier-empty-row";
       const cell = document.createElement("td");
@@ -106,7 +125,7 @@
       row.append(cell);
       tbody.append(row);
     } else {
-      visible.forEach(supplier => {
+      pageSuppliers.forEach(supplier => {
         const row = document.createElement("tr");
         row.innerHTML = `
           <td>${escapeHtml(supplier.supplierId)}</td>
@@ -188,6 +207,14 @@
       });
     }
     countNode.textContent = state.suppliers.length + (state.suppliers.length === 1 ? " Supplier" : " Suppliers");
+    if (paginationSummary) {
+      paginationSummary.textContent = visible.length
+        ? "Showing " + (pageStart + 1) + "–" + Math.min(pageStart + state.pageSize, visible.length) + " of " + visible.length + " records"
+        : "Showing 0 records";
+    }
+    if (paginationPage) paginationPage.textContent = "Page " + state.currentPage + " of " + totalPages;
+    if (previousButton) previousButton.disabled = state.currentPage <= 1;
+    if (nextButton) nextButton.disabled = state.currentPage >= totalPages;
   }
 
   async function saveSupplier() {
@@ -343,8 +370,22 @@
     resetForm();
     notify("Supplier form cleared.");
   });
-  searchInput.addEventListener("input", render);
-  statusFilter.addEventListener("change", render);
+  searchInput.addEventListener("input", () => { state.currentPage = 1; render(); });
+  statusFilter.addEventListener("change", () => { state.currentPage = 1; render(); });
+  previousButton?.addEventListener("click", () => {
+    if (state.currentPage > 1) { state.currentPage -= 1; render(); }
+  });
+  nextButton?.addEventListener("click", () => {
+    const totalPages = Math.max(1, Math.ceil(state.suppliers.filter(supplier => {
+      const query = (searchInput.value || "").trim().toLocaleLowerCase();
+      const matchesQuery = !query ||
+        supplier.supplierId.toLocaleLowerCase().includes(query) ||
+        supplier.supplierName.toLocaleLowerCase().includes(query);
+      const matchesStatus = statusFilter.value === "All Suppliers" || supplier.status === statusFilter.value;
+      return matchesQuery && matchesStatus;
+    }).length / state.pageSize);
+    if (state.currentPage < totalPages) { state.currentPage += 1; render(); }
+  });
 
   (async () => {
     setBusy(true);
