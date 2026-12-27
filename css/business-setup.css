@@ -156,3 +156,79 @@
   .supplier-card-heading { margin-bottom: 10px; }
   .supplier-form { gap: 10px; }
 }
+
+
+/* FAB-18 — Compact shared Business Setup spacing for tablet viewports */
+.business-setup-content {
+  padding-top: 12px;
+  padding-bottom: 16px;
+}
+.business-setup-switch {
+  margin-top: 0;
+  margin-bottom: 8px;
+  padding: 4px;
+  gap: 5px;
+}
+.business-setup-switch-tab {
+  min-height: 38px;
+}
+.business-setup-section {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.supplier-content {
+  padding-top: 0;
+}
+.supplier-card {
+  margin-bottom: 10px;
+  padding: 14px;
+}
+.supplier-card-heading {
+  margin-bottom: 10px;
+}
+.supplier-form {
+  gap: 10px;
+}
+.supplier-form-actions {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.supplier-list-card {
+  margin-top: 10px;
+}
+.pm-single-entry-card,
+.pm-single-list-card {
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .business-setup-content {
+    padding: 8px 16px 12px;
+  }
+  .business-setup-switch {
+    margin-bottom: 6px;
+  }
+  .supplier-card {
+    padding: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .business-setup-content {
+    padding-top: 4px;
+    padding-bottom: 8px;
+  }
+  .business-setup-switch {
+    margin-bottom: 4px;
+    padding: 3px;
+  }
+  .business-setup-switch-tab {
+    min-height: 34px;
+  }
+  .supplier-card {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .supplier-card-heading {
+    margin-bottom: 8px;
+  }
+}
