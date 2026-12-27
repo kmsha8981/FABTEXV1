@@ -324,3 +324,26 @@ body [class] [class*="tab"] input:not(:checked) + label {
   color: #604735;
   -webkit-text-fill-color: #604735;
 }
+
+
+/* FAB-15 — Owner-approved compact Purchase Entry screen.
+   Presentation-only: remove redundant page/section introductions and
+   reclaim vertical space while preserving fields, actions and behaviour. */
+.purchase-content { padding-top: 12px; }
+.purchase-tab-control { margin-bottom: 10px; }
+.purchase-main-column { gap: 9px; }
+.purchase-main-column > .form-card { padding: 9px 12px; }
+.purchase-main-column > .purchase-header-card { padding-top: 10px; padding-bottom: 10px; }
+.purchase-main-column > .table-card { padding-top: 9px; padding-bottom: 9px; }
+.purchase-main-column > .bill-payment-card { padding-top: 10px; padding-bottom: 10px; }
+.bill-payment-card .bill-payment-grid { gap: 14px; }
+.bill-payment-card .bill-summary-fields,
+.bill-payment-card .payment-fields { gap: 9px; }
+.bill-payment-card .summary-metric { padding: 6px 0; gap: 4px; }
+.bill-payment-card .net-total { margin-top: 7px; padding-top: 8px; }
+.purchase-main-column .save-panel { padding-top: 0; }
+@media (max-width: 800px) {
+  .purchase-content { padding-top: 10px; }
+  .purchase-main-column { gap: 8px; }
+  .purchase-main-column > .form-card { padding: 10px; }
+}
