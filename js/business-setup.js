@@ -435,6 +435,8 @@
   const statusSelect = root.querySelector("#pm-master-status");
   const tableBody = root.querySelector(".pm-single-list-card .pm-table tbody");
   const countLabel = root.querySelector(".pm-single-list-card .product-master-count");
+  const masterListContent = root.querySelector("#pm-single-list-content");
+  const masterListToggle = root.querySelector(".pm-single-list-toggle");
   const stageNote = root.querySelector(".pm-single-ui .product-master-stage-note");
 
   const MASTER_STORE = "product_master";
@@ -461,6 +463,17 @@
 
   if (!typeSelect || !nameInput || !form || !saveButton || !cancelButton ||
       !typeFilter || !searchInput || !statusSelect || !tableBody || !countLabel) return;
+  if (masterListContent && masterListToggle) {
+    masterListContent.hidden = true;
+    masterListToggle.setAttribute("aria-expanded", "false");
+    masterListToggle.textContent = "Show Master List";
+    masterListToggle.addEventListener("click", () => {
+      const willExpand = masterListContent.hidden;
+      masterListContent.hidden = !willExpand;
+      masterListToggle.setAttribute("aria-expanded", String(willExpand));
+      masterListToggle.textContent = willExpand ? "Hide Master List" : "Show Master List";
+    });
+  }
 
   let noticeNode = null;
   function showNotice(message, type = "info") {
