@@ -550,3 +550,152 @@ body .supplier-content .supplier-table th {
   background-color: #f0e4d1;
   -webkit-text-fill-color: #604735;
 }
+
+
+/* FAB-33 — Business Setup final Owner-approved colour palette. */
+.business-setup-content,
+.supplier-content {
+  background-color: #F5F0E7;
+}
+.business-setup-content .supplier-card,
+.supplier-content .supplier-card,
+.business-setup-content .product-master-card,
+.business-setup-content .product-master-panel {
+  border-color: #E4D8C8;
+  background-color: #FFFCF6;
+}
+.business-setup-content .supplier-card-heading h2,
+.business-setup-content .supplier-list-heading h2,
+.supplier-content .supplier-card-heading h2,
+.supplier-content .supplier-list-heading h2,
+.business-setup-content .product-master-panel-heading h2,
+.business-setup-content .product-master-card-heading h3 {
+  color: #302B27;
+}
+.business-setup-content .supplier-section-kicker,
+.supplier-content .supplier-section-kicker,
+.business-setup-content .product-master-kicker {
+  color: #806447;
+}
+.business-setup-content .business-setup-switch,
+.supplier-content .business-setup-switch {
+  border-color: #E4D8C8;
+  background-color: #FFFCF6;
+}
+.business-setup-content .business-setup-switch-tab,
+.supplier-content .business-setup-switch-tab {
+  color: #604735;
+  background-color: #FFFCF6;
+  -webkit-text-fill-color: #604735;
+}
+.business-setup-content .business-setup-switch-tab.is-active,
+.supplier-content .business-setup-switch-tab.is-active,
+.business-setup-content .product-master-tabs input:checked + label {
+  border-color: #604735;
+  color: #FFFFFF;
+  background-color: #604735;
+  -webkit-text-fill-color: #FFFFFF;
+}
+.business-setup-content .product-master-tabs,
+.business-setup-content .product-master-tabs label {
+  border-color: #E4D8C8;
+  background-color: #FFFCF6;
+}
+.business-setup-content .product-master-tabs label {
+  color: #604735;
+  -webkit-text-fill-color: #604735;
+}
+.business-setup-content .product-master-tabs input:checked + label {
+  color: #FFFFFF;
+  background-color: #604735;
+  -webkit-text-fill-color: #FFFFFF;
+}
+.supplier-content .supplier-field,
+.supplier-content .supplier-filters label,
+.business-setup-content .product-master-form label,
+.business-setup-content .product-master-filters label {
+  color: #302B27;
+}
+.supplier-content .supplier-field input,
+.supplier-content .supplier-field textarea,
+.supplier-content .supplier-filters input,
+.supplier-content .supplier-filters select,
+.business-setup-content .product-master-form input,
+.business-setup-content .product-master-filters input,
+.business-setup-content .product-master-filters select {
+  border-color: #D8C9B6;
+  color: #12346D;
+  background-color: #FFFEFA;
+  -webkit-text-fill-color: #12346D;
+}
+.supplier-content .supplier-field input::placeholder,
+.supplier-content .supplier-field textarea::placeholder,
+.supplier-content .supplier-filters input::placeholder,
+.business-setup-content .product-master-form input::placeholder,
+.business-setup-content .product-master-filters input::placeholder {
+  color: #9A8D7E;
+  -webkit-text-fill-color: #9A8D7E;
+}
+.supplier-content .supplier-field input:focus,
+.supplier-content .supplier-field textarea:focus,
+.supplier-content .supplier-filters input:focus,
+.supplier-content .supplier-filters select:focus,
+.business-setup-content .product-master-form input:focus,
+.business-setup-content .product-master-filters input:focus,
+.business-setup-content .product-master-filters select:focus {
+  border-color: #A88B67;
+  box-shadow: 0 0 0 2px rgba(216,195,165,.28);
+}
+.supplier-content .supplier-field input[readonly],
+.business-setup-content .product-master-form input[readonly] {
+  color: #12346D;
+  background-color: #F3EDE3;
+  -webkit-text-fill-color: #12346D;
+}
+.supplier-content .supplier-button-primary,
+.business-setup-content .supplier-button-primary,
+.business-setup-content .pm-primary {
+  border-color: #D2B783;
+  color: #503B29;
+  background-color: #E4C99B;
+  -webkit-text-fill-color: #503B29;
+}
+.supplier-content .supplier-button-secondary,
+.business-setup-content .supplier-button-secondary,
+.business-setup-content .pm-secondary {
+  border-color: #D8C9B6;
+  color: #604735;
+  background-color: #FFFCF6;
+  -webkit-text-fill-color: #604735;
+}
+.supplier-content .supplier-table-wrap,
+.business-setup-content .pm-table-wrap {
+  border-color: #E4D8C8;
+}
+.supplier-content .supplier-table th,
+.business-setup-content .pm-table th {
+  border-color: #E4D8C8;
+  color: #604735;
+  background-color: #F0E4D1;
+  -webkit-text-fill-color: #604735;
+}
+.supplier-content .supplier-table td,
+.business-setup-content .pm-table td {
+  border-color: #E4D8C8;
+  color: #40372F;
+  background-color: #FFFCF6;
+}
+.supplier-content .supplier-table .status-active,
+.supplier-content .supplier-table td .active,
+.business-setup-content .pm-table .status-active,
+.business-setup-content .pm-table td .active {
+  color: #23633B;
+  -webkit-text-fill-color: #23633B;
+}
+.supplier-content .supplier-table .status-inactive,
+.supplier-content .supplier-table td .inactive,
+.business-setup-content .pm-table .status-inactive,
+.business-setup-content .pm-table td .inactive {
+  color: #9B4545;
+  -webkit-text-fill-color: #9B4545;
+}
