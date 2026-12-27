@@ -174,3 +174,38 @@ body [class] [class*="status"]:not([class*="error"]):not([class*="success"]),bod
 .database-schema-content .schema-export-button{border-color:#d2b783;color:#503b29;background:#e4c99b}
 .database-schema-content .schema-records-table thead tr:first-child th{background:#f0e4d1;color:#604735}
 .database-schema-content .schema-export-store input{accent-color:#806447}
+
+
+/* FAB-33 — consistent text rendering for shared navigation and module tabs. */
+body .sidebar .nav-item,
+body .sidebar .group-trigger,
+body .sidebar .nav-item > span,
+body .sidebar .group-trigger > span,
+body .sidebar .group-trigger .group-label,
+body .sidebar .group-trigger .group-label > span {
+  color: #604735;
+  -webkit-text-fill-color: #604735;
+}
+body .sidebar .nav-item.active,
+body .sidebar .nav-item.active:hover,
+body .sidebar .nav-item.active > span,
+body .sidebar .nav-item.active:hover > span {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  background-color: #604735;
+}
+body [class] [class*="tab"].is-active,
+body [class] [class*="tab"].is-active > *,
+body [class] [class*="tab"][aria-selected="true"],
+body [class] [class*="tab"][aria-selected="true"] > *,
+body [class] [class*="tab"] input:checked + label {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  background-color: #604735;
+}
+body [class] [class*="tab"]:not(.is-active),
+body [class] [class*="tab"]:not(.is-active) > *,
+body [class] [class*="tab"] input:not(:checked) + label {
+  color: #604735;
+  -webkit-text-fill-color: #604735;
+}
