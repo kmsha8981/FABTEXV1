@@ -114,3 +114,38 @@
 .stock-report-content .report-button:focus-visible,.stock-report-content .table-scroll:focus-visible{outline-color:#a88b67}
 .stock-report-content .filter-grid input:focus,.stock-report-content .filter-grid select:focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}
 .stock-report-content .empty-state-mark{color:#765a40;background:#f0e4d1}
+
+
+/* FAB-33 — consistent text rendering for shared navigation and module tabs. */
+body .sidebar .nav-item,
+body .sidebar .group-trigger,
+body .sidebar .nav-item > span,
+body .sidebar .group-trigger > span,
+body .sidebar .group-trigger .group-label,
+body .sidebar .group-trigger .group-label > span {
+  color: #604735;
+  -webkit-text-fill-color: #604735;
+}
+body .sidebar .nav-item.active,
+body .sidebar .nav-item.active:hover,
+body .sidebar .nav-item.active > span,
+body .sidebar .nav-item.active:hover > span {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  background-color: #604735;
+}
+body [class] [class*="tab"].is-active,
+body [class] [class*="tab"].is-active > *,
+body [class] [class*="tab"][aria-selected="true"],
+body [class] [class*="tab"][aria-selected="true"] > *,
+body [class] [class*="tab"] input:checked + label {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  background-color: #604735;
+}
+body [class] [class*="tab"]:not(.is-active),
+body [class] [class*="tab"]:not(.is-active) > *,
+body [class] [class*="tab"] input:not(:checked) + label {
+  color: #604735;
+  -webkit-text-fill-color: #604735;
+}
