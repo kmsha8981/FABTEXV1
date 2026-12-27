@@ -106,3 +106,11 @@
 .report-button[class*="primary"],.report-button[class*="export"],.report-export-actions button[class*="export"]{border-color:#d2b783;background:#e4c99b;color:#503b29}
 .stock-report-content table th{border-color:#e4d8c8;background:#f0e4d1;color:#604735}
 .stock-report-content table td{border-color:#eee5d9;color:#40372f}
+
+/* FAB-33 residual-blue correction — Stock Movement Report controls. */
+.stock-report-content .report-button-primary,.stock-report-content .report-button[class*="export"],
+.stock-report-content .report-export-actions button[class*="export"]{border-color:#d2b783;color:#503b29;background:#e4c99b}
+.stock-report-content .report-button-primary:hover,.stock-report-content .report-button[class*="export"]:hover{background:#d8bd8e}
+.stock-report-content .report-button:focus-visible,.stock-report-content .table-scroll:focus-visible{outline-color:#a88b67}
+.stock-report-content .filter-grid input:focus,.stock-report-content .filter-grid select:focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}
+.stock-report-content .empty-state-mark{color:#765a40;background:#f0e4d1}
