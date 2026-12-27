@@ -136,3 +136,33 @@
   .supplier-pagination { align-items:flex-start; flex-direction:column; }
   .supplier-pagination-actions { width:100%; justify-content:flex-end; }
 }
+
+
+/* FAB-18 — Android Tablet Supplier Management vertical-space optimization */
+.supplier-content { padding-top: 10px; }
+.supplier-heading { margin-bottom: 14px; gap: 12px; }
+.supplier-heading .eyebrow { margin-bottom: 5px; }
+.supplier-heading .page-description { margin-top: 5px; }
+.business-setup-switch { margin-bottom: 14px; }
+.supplier-card { margin-bottom: 14px; padding: 18px; border-radius: 12px; }
+.supplier-card-heading { margin-bottom: 14px; }
+.supplier-section-kicker { margin-bottom: 4px; }
+.supplier-card-heading p:not(.supplier-section-kicker) { margin-top: 3px; }
+.supplier-js-notice { margin: 0 0 12px; padding: 9px 12px; border: 1px solid #e8d9b8; border-radius: 8px; color: #745b2c; background: #fffaf0; font-size: 11px; line-height: 1.35; }
+.supplier-js-notice[data-type="error"] { border-color: #efd6d6; color: #9b4545; background: #fff7f7; }
+.supplier-form { gap: 12px; }
+.supplier-form-actions { margin-top: 13px; padding-top: 12px; }
+@media (max-width: 900px) {
+  .supplier-content { padding-top: 8px; }
+  .supplier-heading { margin-bottom: 12px; }
+  .business-setup-switch { margin-bottom: 12px; }
+  .supplier-card { padding: 16px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .supplier-content { padding-top: 4px; }
+  .supplier-heading { margin-bottom: 8px; }
+  .business-setup-switch { margin-bottom: 8px; }
+  .supplier-card { padding: 14px 16px; }
+  .supplier-card-heading { margin-bottom: 10px; }
+  .supplier-form { gap: 10px; }
+}
