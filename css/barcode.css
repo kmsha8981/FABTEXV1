@@ -79,3 +79,62 @@
 .barcode-product-print-actions{display:flex;gap:8px;min-width:0}
 .barcode-product-print-actions>button{flex:1;min-width:0}
 .barcode-product-print-actions>button[hidden]{display:none}
+
+/* FAB-33 — module-level Champagne Sand visual overrides; layout and behaviour preserved. */
+:where([class*="card"],[class*="panel"],[class*="section"],[class*="subpanel"],[class*="results"],[class*="summary"]){
+  border-color:#e4d8c8;
+}
+:where([class*="card"],[class*="panel"],[class*="subpanel"],[class*="results"]){
+  background-color:#fffcf6;
+}
+:where(label,[class*="label"],[class*="heading"],[class*="title"]){color:#4a4037}
+:where(input,select,textarea){
+  border-color:#d8c9b6;
+  background-color:#fffefa;
+  color:#302b27;
+}
+:where(input,select,textarea)::placeholder{color:#9a8d7e}
+:where(input,select,textarea):focus{
+  border-color:#a88b67;
+  box-shadow:0 0 0 2px rgba(216,195,165,.28);
+  outline:none;
+}
+:where(input,select,textarea)[readonly],
+:where(input,select,textarea):disabled{background-color:#f3ede3;color:#75695d}
+:where(th){border-color:#e4d8c8;background-color:#f0e4d1;color:#604735}
+:where(td){border-color:#eee5d9;color:#40372f}
+:where(button,[role="button"],a[class*="button"],a[class*="action"]){
+  border-color:#d8c9b6;
+}
+:where(button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"]),a[class*="cancel"]){
+  color:#604735;
+}
+:where(button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"])):hover{
+  background-color:#f4ecdf;
+}
+:where([class*="save"],[class*="primary-action"],[class*="small-primary"],[class*="export-button"]){
+  border-color:#d2b783;
+  background-color:#e4c99b;
+  color:#503b29;
+}
+:where([class*="save"],[class*="primary-action"],[class*="small-primary"],[class*="export-button"]) svg{color:currentColor}
+:where([class*="cancel"]){
+  border-color:#d8c9b6;
+  background-color:#fffcf6;
+  color:#604735;
+}
+:where([class*="reset"],[class*="edit"],[class*="refresh"],[class*="row-action"]){
+  border-color:#d8c9b6;
+  background-color:transparent;
+  color:#604735;
+}
+:where([class*="tab"].is-active,[class*="tab"][aria-selected="true"]){
+  border-color:#604735;
+  background-color:#604735;
+  color:#fff;
+}
+:where([class*="status"],[class*="badge"],[class*="readonly"],[class*="view-tag"]):not([class*="error"]):not([class*="success"]){
+  border-color:#e0cfb5;
+  background-color:#f4ead9;
+  color:#604735;
+}

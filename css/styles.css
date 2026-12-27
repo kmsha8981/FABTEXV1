@@ -105,3 +105,30 @@ h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); letter-spacing: -.8px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+/* FAB-33 — Champagne Sand visual theme tokens and shared shell styling. */
+:root {
+  --ink:#302b27;
+  --muted:#81766b;
+  --line:#e4d8c8;
+  --surface:#fffcf6;
+  --canvas:#f5f0e7;
+  --accent:#765a40;
+  --accent-soft:#f0e4d1;
+}
+body{background:var(--canvas);color:var(--ink)}
+.sidebar{background:var(--surface);border-right-color:var(--line)}
+.brand{border-bottom-color:var(--line)}
+.brand-mark{background:#604735;color:#fff}
+.nav-item,.group-trigger{color:#6e6257}
+.nav-item:hover,.group-trigger:hover{color:var(--ink);background:#f4ecdf}
+.nav-item.active{color:#fff;background:#604735}
+.group-trigger{color:#604735}
+.nav-divider,.sidebar-footer{border-color:var(--line)}
+.topbar{background:rgba(255,252,246,.94);border-bottom-color:var(--line)}
+.avatar{border-color:var(--line);color:#604735;background:var(--accent-soft)}
+.eyebrow{color:#806447}
+.heading-mark{border-color:var(--line);color:#765a40;background:var(--surface)}
+.placeholder-panel{border-color:#d9cbb8;background:rgba(255,252,246,.78)}
+.placeholder-icon{color:#765a40;background:var(--accent-soft)}
+.icon-button{color:#6e6257}
+.icon-button:hover{background:#f0e4d1}

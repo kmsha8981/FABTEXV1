@@ -2,3 +2,62 @@
 @media(max-width:850px){.sales-details-grid{grid-template-columns:1fr 1fr}.sales-customer-field{grid-column:1/-1}.sales-bottom-grid{grid-template-columns:1fr}.sales-search-row{grid-template-columns:1fr 2fr}.sales-add-button{grid-column:1/-1}.sales-search-results{left:0;right:0;top:104px}}
 @media(max-width:560px){.sales-panel{padding:12px}.sales-details-grid{grid-template-columns:1fr}.sales-customer-field{grid-column:auto}.sales-tabs{width:100%}.sales-tab{flex:1;padding:10px 8px}.sales-search-row{grid-template-columns:1fr}.sales-search-results{top:154px}.sales-scan-button,.sales-add-button{width:100%}.sales-field-row{grid-template-columns:1fr}.sales-action-row{display:grid;grid-template-columns:1fr}.sales-action{width:100%}.sales-transactions-heading{align-items:stretch;flex-direction:column}}
 @media print{body *{visibility:hidden!important}.sales-content,.sales-content *{visibility:visible!important}.sales-content{position:absolute;inset:0}.sales-page-heading,.sales-tabs,.sales-search-row,.sales-helper,.sales-action-row,.sales-status,.sales-remove-line,.sales-scan-dialog{display:none!important}.sales-panel{border:0;box-shadow:none}.sales-items-table th{background:#e8eef8!important;color:#152d50!important}}
+
+/* FAB-33 — module-level Champagne Sand visual overrides; layout and behaviour preserved. */
+:where([class*="card"],[class*="panel"],[class*="section"],[class*="subpanel"],[class*="results"],[class*="summary"]){
+  border-color:#e4d8c8;
+}
+:where([class*="card"],[class*="panel"],[class*="subpanel"],[class*="results"]){
+  background-color:#fffcf6;
+}
+:where(label,[class*="label"],[class*="heading"],[class*="title"]){color:#4a4037}
+:where(input,select,textarea){
+  border-color:#d8c9b6;
+  background-color:#fffefa;
+  color:#302b27;
+}
+:where(input,select,textarea)::placeholder{color:#9a8d7e}
+:where(input,select,textarea):focus{
+  border-color:#a88b67;
+  box-shadow:0 0 0 2px rgba(216,195,165,.28);
+  outline:none;
+}
+:where(input,select,textarea)[readonly],
+:where(input,select,textarea):disabled{background-color:#f3ede3;color:#75695d}
+:where(th){border-color:#e4d8c8;background-color:#f0e4d1;color:#604735}
+:where(td){border-color:#eee5d9;color:#40372f}
+:where(button,[role="button"],a[class*="button"],a[class*="action"]){
+  border-color:#d8c9b6;
+}
+:where(button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"]),a[class*="cancel"]){
+  color:#604735;
+}
+:where(button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"])):hover{
+  background-color:#f4ecdf;
+}
+:where([class*="save"],[class*="primary-action"],[class*="small-primary"],[class*="export-button"]){
+  border-color:#d2b783;
+  background-color:#e4c99b;
+  color:#503b29;
+}
+:where([class*="save"],[class*="primary-action"],[class*="small-primary"],[class*="export-button"]) svg{color:currentColor}
+:where([class*="cancel"]){
+  border-color:#d8c9b6;
+  background-color:#fffcf6;
+  color:#604735;
+}
+:where([class*="reset"],[class*="edit"],[class*="refresh"],[class*="row-action"]){
+  border-color:#d8c9b6;
+  background-color:transparent;
+  color:#604735;
+}
+:where([class*="tab"].is-active,[class*="tab"][aria-selected="true"]){
+  border-color:#604735;
+  background-color:#604735;
+  color:#fff;
+}
+:where([class*="status"],[class*="badge"],[class*="readonly"],[class*="view-tag"]):not([class*="error"]):not([class*="success"]){
+  border-color:#e0cfb5;
+  background-color:#f4ead9;
+  color:#604735;
+}
