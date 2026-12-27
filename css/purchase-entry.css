@@ -347,3 +347,25 @@ body [class] [class*="tab"] input:not(:checked) + label {
   .purchase-main-column { gap: 8px; }
   .purchase-main-column > .form-card { padding: 10px; }
 }
+
+
+/* FAB-15 — prevent the global save-colour selector from styling the Save panel.
+   Keep the panel neutral; apply the Champagne Sand treatment to the button only. */
+body .purchase-content .save-panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+body .purchase-content .save-panel .save-button {
+  border: 1px solid #D2B783;
+  background: #E4C99B;
+  color: #503B29;
+}
+body .purchase-content .save-panel .save-button:hover {
+  background: #D8BD8E;
+}
+body .purchase-content .save-panel .cancel-button {
+  border: 1px solid #D8C9B6;
+  background: #FFFCF6;
+  color: #604735;
+}
