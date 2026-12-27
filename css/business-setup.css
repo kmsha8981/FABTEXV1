@@ -125,3 +125,14 @@
   .pm-single-form,.pm-single-ui .product-master-filters { grid-template-columns:1fr; }
   .pm-single-ui .product-master-card { padding:16px; }
 }
+
+
+/* FAB-18 — Supplier pagination static UI */
+.supplier-pagination { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:14px; }
+.supplier-pagination-summary { color:#8791a2; font-size:10px; }
+.supplier-pagination-actions { display:flex; align-items:center; gap:9px; }
+.supplier-pagination-page { min-width:58px; color:#536078; font-size:11px; text-align:center; }
+@media(max-width:560px) {
+  .supplier-pagination { align-items:flex-start; flex-direction:column; }
+  .supplier-pagination-actions { width:100%; justify-content:flex-end; }
+}
