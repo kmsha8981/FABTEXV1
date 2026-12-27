@@ -49,6 +49,7 @@
   const navRoot = document.getElementById("navigation");
   const section = document.getElementById("currentSection");
   const sidebar = document.getElementById("sidebar");
+  const appShell = document.querySelector(".app-shell");
   const backdrop = document.getElementById("sidebarBackdrop");
   const menuToggle = document.getElementById("menuToggle");
   const content = document.querySelector(".content");
@@ -631,6 +632,7 @@
   }
 
   function openMenu() {
+    appShell.classList.remove("sidebar-collapsed");
     sidebar.classList.add("is-open");
     backdrop.hidden = false;
     backdrop.classList.add("is-visible");
@@ -655,7 +657,10 @@
   });
 
   menuToggle.addEventListener("click", openMenu);
-  document.getElementById("closeMenu").addEventListener("click", closeMenu);
+  document.getElementById("closeMenu").addEventListener("click", () => {
+    closeMenu();
+    appShell.classList.add("sidebar-collapsed");
+  });
   backdrop.addEventListener("click", closeMenu);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeMenu();
