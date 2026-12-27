@@ -369,3 +369,26 @@ body .purchase-content .save-panel .cancel-button {
   background: #FFFCF6;
   color: #604735;
 }
+
+
+/* FAB-15 follow-up — force the Purchase Entry action wrapper to remain neutral.
+   The broad shared theme selector also matches the wrapper class "save-panel";
+   this module-scoped high-specificity override prevents a full-width colour band. */
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .save-button {
+  background: #E4C99B !important;
+  background-color: #E4C99B !important;
+  border: 1px solid #D2B783 !important;
+  color: #503B29 !important;
+}
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .save-button:hover {
+  background: #D8BD8E !important;
+  background-color: #D8BD8E !important;
+}
