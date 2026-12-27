@@ -79,3 +79,10 @@ body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="pr
 body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"]):hover{background-color:#f4ecdf}
 body [class] [class*="tab"].is-active,body [class] [class*="tab"][aria-selected="true"]{border-color:#604735;background-color:#604735;color:#fff}
 body [class] [class*="status"]:not([class*="error"]):not([class*="success"]),body [class] [class*="badge"],body [class] [class*="readonly"],body [class] [class*="view-tag"]{border-color:#e0cfb5;background-color:#f4ead9;color:#604735}
+
+/* FAB-33 residual-blue correction — Sales Entry controls. */
+.sales-content .sales-tabs button.is-active,.sales-content .sales-tab.is-active{color:#fff;background:#604735;border-color:#604735}
+.sales-content button[class*="primary"],.sales-content button[class*="save"],.sales-content .sales-save-button{border-color:#d2b783;color:#503b29;background:#e4c99b}
+.sales-content button[class*="primary"]:hover,.sales-content button[class*="save"]:hover{background:#d8bd8e}
+.sales-content input:focus,.sales-content select:focus,.sales-content textarea:focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}
+@media print{.sales-content .sales-items-table th{background:#f0e4d1!important;color:#604735!important}}

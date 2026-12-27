@@ -277,3 +277,15 @@ body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="pr
 body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"]):hover{background-color:#f4ecdf}
 body [class] [class*="tab"].is-active,body [class] [class*="tab"][aria-selected="true"]{border-color:#604735;background-color:#604735;color:#fff}
 body [class] [class*="status"]:not([class*="error"]):not([class*="success"]),body [class] [class*="badge"],body [class] [class*="readonly"],body [class] [class*="view-tag"]{border-color:#e0cfb5;background-color:#f4ead9;color:#604735}
+
+/* FAB-33 residual-blue correction — Purchase Entry controls. */
+.purchase-entry-content .primary-action,.purchase-entry-content .small-primary,
+.purchase-entry-content .save-button,.purchase-entry-content .transaction-filter-button{
+ border-color:#d2b783;color:#503b29;background:#e4c99b
+}
+.purchase-entry-content .primary-action:hover,.purchase-entry-content .small-primary:hover,
+.purchase-entry-content .save-button:hover,.purchase-entry-content .transaction-filter-button:hover{background:#d8bd8e}
+.purchase-entry-content .transaction-action,.purchase-entry-content .row-action-button{color:#604735;border-color:#d8c9b6}
+.purchase-entry-content .purchase-tab-control input:checked+label{color:#604735;background:#f0e4d1}
+.purchase-entry-content .purchase-tab-control input:focus-visible+label{outline-color:#a88b67}
+.purchase-entry-content input:focus,.purchase-entry-content select:focus,.purchase-entry-content textarea:focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}

@@ -156,3 +156,14 @@ body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="pr
 body [class] button:not([class*="save"]):not([class*="primary"]):not([class*="print"]):not([class*="danger"]):hover{background-color:#f4ecdf}
 body [class] [class*="tab"].is-active,body [class] [class*="tab"][aria-selected="true"]{border-color:#604735;background-color:#604735;color:#fff}
 body [class] [class*="status"]:not([class*="error"]):not([class*="success"]),body [class] [class*="badge"],body [class] [class*="readonly"],body [class] [class*="view-tag"]{border-color:#e0cfb5;background-color:#f4ead9;color:#604735}
+
+/* FAB-33 residual-blue correction — Barcode controls. */
+.barcode-content .barcode-tab.is-active{color:#fff;background:#604735}
+.barcode-content .barcode-section-title>span,.barcode-content .preview-glyph{color:#765a40;background:#f0e4d1}
+.barcode-content .barcode-primary-button,.barcode-content .barcode-green-button{border-color:#d2b783;color:#503b29;background:#e4c99b}
+.barcode-content .barcode-primary-button:hover,.barcode-content .barcode-green-button:hover{background:#d8bd8e}
+.barcode-content .barcode-secondary-button,.barcode-content .barcode-search-button{border-color:#d8c9b6;color:#604735;background:#fffcf6}
+.barcode-content .barcode-row-actions button{border-color:#d8c9b6;color:#604735}
+.barcode-content .barcode-product-fields input:focus,.barcode-content .barcode-product-fields select:focus,
+.barcode-content .barcode-fields input:focus,.barcode-content .barcode-fields select:focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}
+.barcode-content .barcode-generation-table input[type=checkbox]{accent-color:#806447}

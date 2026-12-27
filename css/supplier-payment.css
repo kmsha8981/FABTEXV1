@@ -40,3 +40,10 @@
 .sp-table-wrap{border-color:#e4d8c8}
 .sp-table th{border-color:#e4d8c8;background:#f0e4d1;color:#604735}
 .sp-table td{border-color:#eee5d9;color:#40372f}
+
+/* FAB-33 residual-blue correction — Supplier Payment controls. */
+.supplier-payment-content .sp-button-primary{border-color:#d2b783;color:#503b29;background:#e4c99b}
+.supplier-payment-content .sp-button-primary:hover{background:#d8bd8e}
+.supplier-payment-content .sp-tab.is-active{color:#fff;background:#604735}
+.supplier-payment-content .sp-tab:focus-visible{outline-color:#a88b67}
+.supplier-payment-content .sp-form :is(input,select,textarea):focus,.supplier-payment-content .sp-filter-grid :is(input,select):focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}

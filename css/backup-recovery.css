@@ -109,3 +109,11 @@
 .backup-runtime-message.is-success{border-color:#cfe7d8;color:#286341;background:#f1faf4}
 .backup-runtime-message.is-warning{border-color:#f2dfb7;color:#79591f;background:#fff9ed}
 .backup-runtime-message.is-error{border-color:#efcece;color:#8b3434;background:#fff4f4}
+
+/* FAB-33 residual-blue correction — Backup & Recovery controls. */
+.backup-recovery-content .backup-primary-button{border-color:#d2b783;color:#503b29;background:#e4c99b}
+.backup-recovery-content .backup-primary-button:hover{background:#d8bd8e}
+.backup-recovery-content .backup-secondary-button{border-color:#d8c9b6;color:#604735;background:#fffcf6}
+.backup-recovery-content .backup-restore-step>span{color:#604735;background:#f0e4d1}
+.backup-recovery-content .backup-stage-tag{border-color:#e0cfb5;color:#604735;background:#f4ead9}
+.backup-recovery-content :is(input,select,textarea):focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}

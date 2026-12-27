@@ -70,3 +70,10 @@
 .opening-stock-card table td{border-color:#eee5d9;color:#40372f}
 .opening-stock-save-panel button{border-color:#d8c9b6;background:#fffcf6;color:#604735}
 .opening-stock-save-panel button[class*="save"],.opening-stock-save-panel button[type="submit"]{border-color:#d2b783;background:#e4c99b;color:#503b29}
+
+/* FAB-33 residual-blue correction — Opening Stock controls. */
+.opening-stock-content .opening-stock-tabs input:checked+label{color:#604735;background:#f0e4d1}
+.opening-stock-content .opening-stock-tabs input:focus-visible+label{outline-color:#a88b67}
+.opening-stock-content .opening-stock-small-primary,.opening-stock-content .opening-stock-save-button{border-color:#d2b783;color:#503b29;background:#e4c99b}
+.opening-stock-content .opening-stock-small-primary:hover,.opening-stock-content .opening-stock-save-button:hover{background:#d8bd8e}
+.opening-stock-content .opening-stock-card input:focus,.opening-stock-content .opening-stock-card select:focus{border-color:#a88b67;box-shadow:0 0 0 2px rgba(216,195,165,.28)}
