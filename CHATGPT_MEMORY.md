@@ -1,6 +1,6 @@
 # CHATGPT_MEMORY
 
-Last verified repository/documentation snapshot: 2026-12-26 (FAB-28 PR #146 merged and deployed per Owner; all functional, tablet, Console navigation and IndexedDB enumeration checks reported successful by Owner; FAB-28 Linear issue marked Done)
+Last verified repository/documentation snapshot: 2026-12-27 (FAB-18 PR #154 merged; GitHub Pages workflow succeeded; Owner reports runtime testing completed)
 
 ## Project Rules
 - Owner: MSHA; final approval authority.
@@ -38,6 +38,17 @@ Existing Linear ticket → requirements/UI review → scope and acceptance crite
 - PR #119 (FAB-19 Sales metadata consolidation) was merged by Owner on 2026-12-20; merge commit: 4c19d305a337c774ae54c3bf940a7b47da166918. Owner reports GitHub Pages deployment completed. The live site could not be independently fetched in this verification session; do not claim independent live verification.
 - Documentation refresh branch: FAB-14-project-documentation-refresh was previously created from main; its current status has not been rechecked.
 - Do not treat a merged PR or Owner-reported deployment as proof of browser/IndexedDB or device runtime testing.
+
+## Supplier Management — FAB-18
+- Linear issue: [FAB-18 — Supplier Management Master Requirements](https://linear.app/fabtex/issue/FAB-18/fab-sup-req-001-supplier-management-master-requirements).
+- PR #154 (https://github.com/kmsha8981/FABTEXV1/pull/154) merged into `main` on 2026-12-27. Merge commit: `a020898b1e3a10bc233ddba2246b2e304488dba5`.
+- GitHub Pages workflow run #169 completed successfully for the merge commit: https://github.com/kmsha8981/FABTEXV1/actions/runs/52045437192.
+- PR changed only `modules/business-setup/business-setup.html`, `css/business-setup.css`, and the Supplier Management section of `js/business-setup.js`. No database schema/store/index changes; Product Master, Purchase Entry, Supplier Payment/Ledger and Barcode were outside this pagination change.
+- Supplier List now displays 5 records per page, Previous/Next only, latest-first by `createdAt` descending; Search and Status Filter reset to page 1; boundary navigation controls are disabled.
+- Owner reports Android Tablet runtime and regression testing completed after merge/deployment. Detailed individual test cases/results were not supplied in the conversation; record completion as Owner-reported, not independently witnessed by ChatGPT.
+- Existing Supplier Master approved rules remain: system-generated sequential IDs from S5001; Supplier Name and Address required; Mobile Number and GST Number optional; duplicate Supplier Names rejected; used suppliers cannot be deleted and may be marked Inactive; searchable Supplier ID/Name and Active/Inactive filter; Purchase Entry supplier selector is a searchable Supplier Master dropdown with no free text.
+- Documentation update is in progress under the existing FAB-18 scope: README Supplier Management status and `docs/releases/supplier-management.md` are being updated. Do not mark FAB-18 Done until the documentation PR is merged and the Linear status is confirmed.
+- No Supplier Payment/Ledger accounting behavior or new business rules are included in FAB-18.
 
 ## Purchase Management
 - Purchase Entry requirements and UI remain governed by FAB-8/FAB-9 and implementation tickets FAB-15/FAB-16.
