@@ -108,6 +108,8 @@
     }
     button.className = "nav-item" + (nested ? " nested-item" : "");
     button.dataset.label = item.label;
+    button.setAttribute("aria-label", item.label);
+    button.title = item.label;
     button.innerHTML = icon(item.icon) + '<span>' + item.label + '</span>';
     if (isPurchaseEntry) {
       button.addEventListener("click", (event) => {
@@ -144,6 +146,8 @@
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "group-trigger";
+    trigger.setAttribute("aria-label", group.label);
+    trigger.title = group.label;
     trigger.setAttribute("aria-expanded", "true");
     trigger.innerHTML = '<span class="group-label">' + icon(group.icon) + '<span>' + group.label + '</span></span><span class="group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>';
     const items = document.createElement("div");
