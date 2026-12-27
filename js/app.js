@@ -607,6 +607,7 @@
     content.append(heading, panel, footer);
   }
 
+  let initialNavigationSelection = true;
   function selectItem(label) {
     beginNavigation();
     if (label === "Home") {
@@ -633,12 +634,16 @@
 
   function openMenu() {
     appShell.classList.remove("sidebar-collapsed");
+    appShell.classList.remove("sidebar-icon-only");
     sidebar.classList.add("is-open");
     backdrop.hidden = false;
     backdrop.classList.add("is-visible");
     menuToggle.setAttribute("aria-expanded", "true");
   }
   function closeMenu() {
+    if (!initialNavigationSelection && window.matchMedia("(min-width: 601px)").matches) {
+      appShell.classList.add("sidebar-icon-only");
+    }
     sidebar.classList.remove("is-open");
     backdrop.classList.remove("is-visible");
     backdrop.hidden = true;
@@ -657,13 +662,11 @@
   });
 
   menuToggle.addEventListener("click", openMenu);
-  document.getElementById("closeMenu").addEventListener("click", () => {
-    closeMenu();
-    appShell.classList.add("sidebar-collapsed");
-  });
+  document.getElementById("closeMenu").addEventListener("click", closeMenu);
   backdrop.addEventListener("click", closeMenu);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeMenu();
   });
   selectItem("Home");
+  initialNavigationSelection = false;
 })();
