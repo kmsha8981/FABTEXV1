@@ -542,3 +542,11 @@ body [class] [class*="tab"] input:not(:checked) + label {
   color: #604735;
   -webkit-text-fill-color: #604735;
 }
+
+/* FAB-33 — Supplier List table header: override legacy high-specificity blue rule. */
+body .supplier-content .supplier-table th {
+  border-bottom-color: #e4d8c8;
+  color: #604735;
+  background-color: #f0e4d1;
+  -webkit-text-fill-color: #604735;
+}
