@@ -376,15 +376,8 @@
     if (state.currentPage > 1) { state.currentPage -= 1; render(); }
   });
   nextButton?.addEventListener("click", () => {
-    const totalPages = Math.max(1, Math.ceil(state.suppliers.filter(supplier => {
-      const query = (searchInput.value || "").trim().toLocaleLowerCase();
-      const matchesQuery = !query ||
-        supplier.supplierId.toLocaleLowerCase().includes(query) ||
-        supplier.supplierName.toLocaleLowerCase().includes(query);
-      const matchesStatus = statusFilter.value === "All Suppliers" || supplier.status === statusFilter.value;
-      return matchesQuery && matchesStatus;
-    }).length / state.pageSize);
-    if (state.currentPage < totalPages) { state.currentPage += 1; render(); }
+    state.currentPage += 1;
+    render();
   });
 
   (async () => {
