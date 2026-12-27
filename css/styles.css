@@ -68,8 +68,13 @@ h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); letter-spacing: -.8px; }
 .content-footer span { padding: 0 5px; }
 .icon-button { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 10px; color: #5d687c; background: transparent; cursor: pointer; }
 .icon-button:hover { background: #f1f4f9; }
-.menu-toggle, .sidebar-close { display: none; }
+.menu-toggle { display: none; }
+.sidebar-close { display: grid; }
 .sidebar-backdrop { display: none; }
+/* FAB-13: allow the desktop/tablet sidebar to collapse and restore. */
+.app-shell.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+.app-shell.sidebar-collapsed .main-area { margin-left: 0; }
+.app-shell.sidebar-collapsed .menu-toggle { display: grid; }
 @media (max-width: 900px) {
   :root { --sidebar-width: 270px; }
   .sidebar { transform: translateX(-100%); transition: transform .22s ease; box-shadow: 16px 0 40px rgba(18,32,59,.12); }
