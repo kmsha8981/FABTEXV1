@@ -615,27 +615,12 @@
   });
   [searchInput,supplierSearch,...dateInputs].filter(Boolean).forEach(input => input.addEventListener("input", renderTransactions));
 
-  const cancelDialog = root.querySelector("#purchase-confirm-dialog");
-  const cancelDialogNo = root.querySelector(".purchase-confirm-no");
-  const cancelDialogYes = root.querySelector(".purchase-confirm-yes");
-  const startFreshPurchaseEntry = () => {
+  cancelButton?.addEventListener("click", () => {
+    if (state.dirty && !confirmAction("Discard the current unsaved Purchase Entry and start a new entry?")) return;
     resetForm(true);
     root.querySelector("#purchase-entry-tab").checked = true;
     showTab("entry");
     notify("Purchase Entry cleared. Ready for a new entry.");
-  };
-  cancelButton?.addEventListener("click", () => {
-    if (state.dirty) {
-      if (cancelDialog?.showModal) cancelDialog.showModal();
-      else notify("Confirmation dialog is not supported by this browser.", "error");
-      return;
-    }
-    startFreshPurchaseEntry();
-  });
-  cancelDialogNo?.addEventListener("click", () => cancelDialog?.close());
-  cancelDialogYes?.addEventListener("click", () => {
-    cancelDialog?.close();
-    startFreshPurchaseEntry();
   });
 
   saveButton.addEventListener("click", async () => {
