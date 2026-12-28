@@ -162,7 +162,7 @@
     } else {
       if (paidField) paidField.disabled = false;
       if (["Cash", "UPI", "Bank Transfer"].includes(paymentMode) && !paidAmountManuallySet) {
-        set("Paid Amount", money(totals().net));
+        set("Paid Amount", Number(totals().net).toFixed(2));
       }
     }
     const t = totals();
