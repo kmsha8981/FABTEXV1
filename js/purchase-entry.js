@@ -27,6 +27,9 @@
   const supplierSearch = root.querySelectorAll('.transaction-filter-grid input[type="search"]')[1];
   const state = { items: [], transactions: [], editingItem: null, editingTransaction: null, dirty: false, sequence: 1, nextLineSequence: 1 };
   let previousPaymentMode = "";
+  // True when Paid Amount is loaded from a saved transaction or manually
+  // entered by the user. Otherwise non-credit modes follow the current net bill.
+  let paidAmountManuallySet = false;
   const money = n => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0);
   const number = n => Number.isFinite(Number(n)) ? Number(n) : 0;
   const val = name => field(name)?.value?.trim() || "";
@@ -151,11 +154,16 @@
   };
   const renderTotals = () => {
     const paidField = field("Paid Amount");
-    if (val("Payment Mode") === "Credit") {
+    const paymentMode = val("Payment Mode");
+    if (paymentMode === "Credit") {
       if (number(val("Paid Amount")) !== 0) set("Paid Amount", "0.00");
+      paidAmountManuallySet = false;
       if (paidField) paidField.disabled = true;
-    } else if (paidField) {
-      paidField.disabled = false;
+    } else {
+      if (paidField) paidField.disabled = false;
+      if (["Cash", "UPI", "Bank Transfer"].includes(paymentMode) && !paidAmountManuallySet) {
+        set("Paid Amount", money(totals().net));
+      }
     }
     const t = totals();
     const metrics = root.querySelectorAll(".summary-metric strong");
@@ -331,6 +339,7 @@
     ["Supplier Name","Supplier Invoice No.","Product","Quantity","Unit","Purchase Rate","Bill Discount","Paid Amount"].forEach(name => set(name,""));
     set("Payment Mode", "Cash");
     previousPaymentMode = "Cash";
+    paidAmountManuallySet = false;
     set("Supplier Invoice Date", todayLocal());
     set("Category",""); clearHistoricalMasterOptions(); set("Generic Code",""); set("Item Amount",""); set("Balance Amount","");
     state.items = []; state.editingItem = null; state.editingTransaction = null; state.dirty = false; state.nextLineSequence = 1;
@@ -566,6 +575,8 @@
     set("Supplier Invoice No.",tx.invoice); set("Supplier Invoice Date",tx.invoiceDate);
     set("Bill Discount",tx.discount); set("Payment Mode",tx.paymentMode); set("Paid Amount",tx.paid);
     previousPaymentMode = tx.paymentMode || "";
+    // Preserve the exact amount stored on an existing transaction while it is edited.
+    paidAmountManuallySet = true;
     state.items = tx.items.map((item, index) => {
       const copy = {...item};
       if (!copy.genericCode) {
@@ -628,24 +639,26 @@
     const nonCreditModes = ["Cash", "UPI", "Bank Transfer"];
     if (paymentMode === "Credit") {
       set("Paid Amount", "0.00");
+      paidAmountManuallySet = false;
       if (paidField) paidField.disabled = true;
     } else {
       if (paidField) paidField.disabled = false;
-      // Switching between non-credit methods must not replace an amount
-      // that was already auto-filled or manually edited.
-      // Entering a non-credit method from blank/Credit starts with the
-      // current outstanding balance.
-      if (nonCreditModes.includes(paymentMode) &&
-          (!previousPaymentMode || previousPaymentMode === "Credit")) {
-        const currentBalance = Math.max(0, totals().balance);
-        set("Paid Amount", money(currentBalance));
+      // Leaving Credit starts automatic full-net payment again. Switching
+      // among non-credit modes preserves any manual amount already entered.
+      if (nonCreditModes.includes(paymentMode) && previousPaymentMode === "Credit") {
+        paidAmountManuallySet = false;
       }
     }
     previousPaymentMode = paymentMode;
     state.dirty = true;
     renderTotals();
   });
-  ["Bill Discount","Paid Amount"].forEach(name => field(name)?.addEventListener("input", () => { state.dirty=true; renderTotals(); }));
+  field("Bill Discount")?.addEventListener("input", () => { state.dirty = true; renderTotals(); });
+  field("Paid Amount")?.addEventListener("input", () => {
+    paidAmountManuallySet = true;
+    state.dirty = true;
+    renderTotals();
+  });
   root.querySelectorAll(".purchase-tab-control input").forEach(input => input.addEventListener("change", () => {
     if (input.id === "purchase-transaction-tab") renderTransactions();
   }));
