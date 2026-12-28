@@ -451,3 +451,33 @@ body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purc
     flex: 1 1 0 !important;
   }
 }
+
+
+/* FAB-16 — Purchase Entry notification presentation.
+   Visibility timing is controlled by the Purchase Entry notification handler. */
+.purchase-js-notice {
+  display: block;
+  margin: 0 0 10px;
+  padding: 10px 13px;
+  border: 1px solid #d0d5dd;
+  border-radius: 5px;
+  color: #344054;
+  background: #f8fafc;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.purchase-js-notice[data-type="success"] {
+  border-color: #a6d8b5;
+  color: #176b35;
+  background: #edf8f0;
+}
+.purchase-js-notice[data-type="error"] {
+  border-color: #e5aaaa;
+  color: #a12626;
+  background: #fff0f0;
+}
+.purchase-js-notice[data-type="info"] {
+  border-color: #d0d5dd;
+  color: #475467;
+  background: #f8fafc;
+}
