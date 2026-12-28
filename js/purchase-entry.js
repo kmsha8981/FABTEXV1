@@ -19,6 +19,8 @@
   const itemTemplate = root.querySelector("#purchase-transaction-row-template");
   const addItemButton = root.querySelector(".line-action button");
   const saveButton = root.querySelector(".save-button");
+  const cancelButton = root.querySelector(".cancel-button");
+
   const countNode = root.querySelector(".transaction-count");
   const searchInput = root.querySelector('.transaction-filter-grid input[type="search"]');
   const dateInputs = root.querySelectorAll('.transaction-filter-grid input[type="date"]');
@@ -612,6 +614,14 @@
     renderTransactions();
   });
   [searchInput,supplierSearch,...dateInputs].filter(Boolean).forEach(input => input.addEventListener("input", renderTransactions));
+
+  cancelButton?.addEventListener("click", () => {
+    if (state.dirty && !confirmAction("Discard the current unsaved Purchase Entry and start a new entry?")) return;
+    resetForm(true);
+    root.querySelector("#purchase-entry-tab").checked = true;
+    showTab("entry");
+    notify("Purchase Entry cleared. Ready for a new entry.");
+  });
 
   saveButton.addEventListener("click", async () => {
     if (!validateHeader()) return;
