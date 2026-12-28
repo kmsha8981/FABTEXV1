@@ -32,16 +32,23 @@
   const val = name => field(name)?.value?.trim() || "";
   const set = (name, value) => { const el = field(name); if (el) el.value = value ?? ""; };
   const confirmAction = message => window.confirm(message);
+  let noticeTimer = null;
   const notify = (message, type = "info") => {
+    if (noticeTimer !== null) window.clearTimeout(noticeTimer);
     let node = root.querySelector(".purchase-js-notice");
     if (!node) {
       node = document.createElement("div");
       node.className = "purchase-js-notice";
-      node.setAttribute("role", "status");
       root.prepend(node);
     }
     node.textContent = message;
     node.dataset.type = type;
+    node.setAttribute("role", type === "error" ? "alert" : "status");
+    node.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
+    noticeTimer = window.setTimeout(() => {
+      node.remove();
+      noticeTimer = null;
+    }, 5000);
   };
   const getLine = () => ({
     product: val("Product"), category: val("Category"), genericCode: val("Generic Code"),
@@ -63,14 +70,28 @@
   };
   const updateGenericCodePreview = () => {
     const lineNumber = state.editingItem === null
-      ? state.nextLineSequence
-      : (genericLineNumber(state.items[state.editingItem]?.genericCode) || state.editingItem + 1);
+      ? (state.editingTransaction ? state.nextLineSequence : state.items.length + 1)
+      : (state.editingTransaction
+          ? (genericLineNumber(state.items[state.editingItem]?.genericCode) || state.editingItem + 1)
+          : state.editingItem + 1);
     try {
       const product = val("Product"), category = val("Category"), poNumber = val("PO Number");
       set("Generic Code", product && category && poNumber ? buildGenericCode(product, category, poNumber, lineNumber) : "");
     } catch (_) {
       set("Generic Code", "");
     }
+  };
+  const renumberUnsavedLines = () => {
+    if (state.editingTransaction) return;
+    const poNumber = val("PO Number");
+    state.items = state.items.map((item, index) => {
+      try {
+        return {...item, genericCode: buildGenericCode(item.product, item.category, poNumber, index + 1)};
+      } catch (_) {
+        return item;
+      }
+    });
+    state.nextLineSequence = state.items.length + 1;
   };
   const clearLine = () => { ["Product","Category","Generic Code","Quantity","Unit","Purchase Rate"].forEach(name => set(name, "")); clearHistoricalMasterOptions(); };
   const updateLineAmount = () => {
@@ -101,7 +122,23 @@
       const edit = document.createElement("button"); edit.type = "button"; edit.className = "row-action-button"; edit.textContent = "Edit";
       edit.addEventListener("click", () => { state.editingItem = index; clearHistoricalMasterOptions(); setMasterSelection("Product",item.product,true); setMasterSelection("Category",item.category,true); set("Generic Code",item.genericCode); set("Quantity",item.quantity); set("Unit",item.unit); set("Purchase Rate",item.rate); updateLineAmount(); addItemButton.textContent = "Update Item"; });
       const del = document.createElement("button"); del.type = "button"; del.className = "row-action-button delete-row-action"; del.textContent = "Delete";
-      del.addEventListener("click", () => { if (confirmAction("Delete this purchase item?")) { state.items.splice(index,1); state.dirty=true; renderItems(); renderTotals(); } });
+      del.addEventListener("click", () => {
+        if (confirmAction("Delete this purchase item?")) {
+          state.items.splice(index, 1);
+          renumberUnsavedLines();
+          if (state.editingItem === index) {
+            state.editingItem = null;
+            addItemButton.textContent = "＋ Add Item";
+            clearLine();
+          } else if (state.editingItem !== null && state.editingItem > index) {
+            state.editingItem -= 1;
+          }
+          state.dirty = true;
+          renderItems();
+          renderTotals();
+          updateGenericCodePreview();
+        }
+      });
       action.append(edit, document.createTextNode(" "), del); row.append(action); itemBody.append(row);
     });
   };
@@ -136,7 +173,8 @@
       ["Purchase Date","Purchase Date is required."],
       ["Supplier Name","Supplier Name is required."],
       ["Supplier Invoice No.","Supplier Invoice No. is required."],
-      ["Supplier Invoice Date","Supplier Invoice Date is required."]
+      ["Supplier Invoice Date","Supplier Invoice Date is required."],
+      ["Payment Mode","Payment Mode is required."]
     ];
     for (const [name,message] of required) if (!val(name)) { field(name)?.focus(); notify(message,"error"); return false; }
     if (!state.items.length) { notify("Add at least one purchase item before saving.","error"); return false; }
@@ -290,8 +328,9 @@
     return poAllocation;
   };
   const resetForm = (assignNewPo = true) => {
-    ["Supplier Name","Supplier Invoice No.","Product","Quantity","Unit","Purchase Rate","Bill Discount","Payment Mode","Paid Amount"].forEach(name => set(name,""));
-    previousPaymentMode = "";
+    ["Supplier Name","Supplier Invoice No.","Product","Quantity","Unit","Purchase Rate","Bill Discount","Paid Amount"].forEach(name => set(name,""));
+    set("Payment Mode", "Cash");
+    previousPaymentMode = "Cash";
     set("Supplier Invoice Date", todayLocal());
     set("Category",""); clearHistoricalMasterOptions(); set("Generic Code",""); set("Item Amount",""); set("Balance Amount","");
     state.items = []; state.editingItem = null; state.editingTransaction = null; state.dirty = false; state.nextLineSequence = 1;
@@ -500,7 +539,7 @@
           await deletePurchaseTransaction(tx.id);
           state.transactions = state.transactions.filter(item => item.id !== tx.id);
           renderTransactions();
-          notify("Purchase transaction deleted successfully.");
+          notify("Purchase transaction deleted successfully.", "success");
         } catch (error) { notify(error.message, "error"); }
       });
       const view = document.createElement("button"); view.type="button"; view.className="row-action-button"; view.textContent="View";
@@ -553,8 +592,10 @@
     if (!item.unit) { field("Unit")?.focus(); notify("Unit is required.","error"); return; }
     if (!(item.rate >= 0)) { field("Purchase Rate")?.focus(); notify("Enter a valid Purchase Rate.","error"); return; }
     const lineNumber = state.editingItem === null
-      ? state.nextLineSequence
-      : (genericLineNumber(state.items[state.editingItem]?.genericCode) || state.editingItem + 1);
+      ? (state.editingTransaction ? state.nextLineSequence : state.items.length + 1)
+      : (state.editingTransaction
+          ? (genericLineNumber(state.items[state.editingItem]?.genericCode) || state.editingItem + 1)
+          : state.editingItem + 1);
     try {
       item.genericCode = buildGenericCode(item.product, item.category, val("PO Number"), lineNumber);
     } catch (error) {
@@ -563,7 +604,9 @@
     }
     if (state.editingItem === null) {
       state.items.push(item);
-      state.nextLineSequence = Math.max(state.nextLineSequence, lineNumber + 1);
+      state.nextLineSequence = state.editingTransaction
+        ? Math.max(state.nextLineSequence, lineNumber + 1)
+        : state.items.length + 1;
     } else {
       state.items[state.editingItem] = item;
     }
@@ -620,7 +663,7 @@
     resetForm(true);
     root.querySelector("#purchase-entry-tab").checked = true;
     showTab("entry");
-    notify("Purchase Entry cleared. Ready for a new entry.");
+    notify("Purchase Entry cleared. Ready for a new entry.", "success");
   });
 
   saveButton.addEventListener("click", async () => {
@@ -645,7 +688,7 @@
       if (index >= 0) state.transactions[index] = tx; else state.transactions.unshift(tx);
       const po=field("PO Number"); if(po) po.value=tx.poNumber;
       state.dirty=false; state.editingTransaction=null; renderTransactions();
-      notify("Purchase entry saved successfully and stored on this device.");
+      notify("Purchase entry saved successfully and stored on this device.", "success");
     } catch (error) {
       notify("Purchase entry was not saved: " + error.message, "error");
     } finally { saveButton.disabled = false; }
