@@ -99,6 +99,16 @@
               </div></div>
             </section>
             <div class="save-panel"><button type="button" class="cancel-button">Cancel</button><button type="button" class="save-button">Save</button></div>
+            <dialog class="purchase-confirm-dialog" id="purchase-confirm-dialog" aria-labelledby="purchase-confirm-title" aria-describedby="purchase-confirm-message">
+              <div class="purchase-confirm-content">
+                <h2 id="purchase-confirm-title">Discard Purchase Entry?</h2>
+                <p id="purchase-confirm-message">Discard the current unsaved Purchase Entry and start a new entry?</p>
+                <div class="purchase-confirm-actions">
+                  <button type="button" class="purchase-confirm-no">No</button>
+                  <button type="button" class="purchase-confirm-yes">Yes</button>
+                </div>
+              </div>
+            </dialog>
           </div></div>
         </section>
         <section class="purchase-tab-panel purchase-transaction-panel" id="purchase-transaction-panel" role="tabpanel" aria-labelledby="purchase-transaction-tab">
