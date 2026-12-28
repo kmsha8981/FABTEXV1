@@ -392,3 +392,62 @@ body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purc
   background: #D8BD8E !important;
   background-color: #D8BD8E !important;
 }
+
+
+/* FAB-15 — Owner-approved Purchase Entry footer actions.
+   Keep the wrapper fully transparent; colour only the two action buttons. */
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .cancel-button,
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .save-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  min-width: 120px !important;
+  min-height: 44px !important;
+  padding: 0 18px !important;
+  border-radius: 6px !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  cursor: pointer !important;
+}
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .cancel-button {
+  border: 1px solid #D8C9B6 !important;
+  background: #FFFCF6 !important;
+  color: #604735 !important;
+}
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .cancel-button:hover {
+  background: #F4ECDF !important;
+}
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .save-button {
+  border: 1px solid #D2B783 !important;
+  background: #E4C99B !important;
+  color: #503B29 !important;
+}
+body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .save-button:hover {
+  background: #D8BD8E !important;
+}
+@media (max-width: 520px) {
+  body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel {
+    gap: 8px !important;
+  }
+  body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .cancel-button,
+  body .app-shell .main-area .content.purchase-content .purchase-entry-panel .purchase-layout .purchase-main-column > .save-panel > .save-button {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+  }
+}
