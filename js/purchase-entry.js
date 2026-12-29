@@ -710,9 +710,12 @@
       await persistPurchaseTransaction(tx);
       const index = state.transactions.findIndex(item => item.id === tx.id);
       if (index >= 0) state.transactions[index] = tx; else state.transactions.unshift(tx);
-      const po=field("PO Number"); if(po) po.value=tx.poNumber;
-      state.dirty=false; state.editingTransaction=null; renderTransactions();
-      notify("Purchase entry saved successfully and stored on this device.", "success");
+      renderTransactions();
+      // Start a fresh Purchase Entry only after persistence succeeds.
+      resetForm(true);
+      root.querySelector("#purchase-entry-tab").checked = true;
+      showTab("entry");
+      notify("Purchase entry saved successfully. Ready for a new entry.", "success");
     } catch (error) {
       notify("Purchase entry was not saved: " + error.message, "error");
     } finally { saveButton.disabled = false; }
