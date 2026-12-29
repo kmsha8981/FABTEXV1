@@ -72,11 +72,17 @@
     return match ? Number(match[1]) : 0;
   };
   const updateGenericCodePreview = () => {
+    // Existing saved line identifiers are immutable during transaction edits.
+    if (state.editingTransaction && state.editingItem !== null) {
+      const existingCode = state.items[state.editingItem]?.genericCode;
+      if (existingCode) {
+        set("Generic Code", existingCode);
+        return;
+      }
+    }
     const lineNumber = state.editingItem === null
       ? (state.editingTransaction ? state.nextLineSequence : state.items.length + 1)
-      : (state.editingTransaction
-          ? (genericLineNumber(state.items[state.editingItem]?.genericCode) || state.editingItem + 1)
-          : state.editingItem + 1);
+      : state.editingItem + 1;
     try {
       const product = val("Product"), category = val("Category"), poNumber = val("PO Number");
       set("Generic Code", product && category && poNumber ? buildGenericCode(product, category, poNumber, lineNumber) : "");
@@ -599,16 +605,21 @@
   addItemButton.addEventListener("click", () => {
     const item = getLine();
     if (!item.product) { field("Product")?.focus(); notify("Select or enter a Product.","error"); return; }
+    if (!item.category) { field("Category")?.focus(); notify("Select a Category.","error"); return; }
     if (!(item.quantity > 0)) { field("Quantity")?.focus(); notify("Quantity must be greater than zero.","error"); return; }
     if (!item.unit) { field("Unit")?.focus(); notify("Unit is required.","error"); return; }
-    if (!(item.rate >= 0)) { field("Purchase Rate")?.focus(); notify("Enter a valid Purchase Rate.","error"); return; }
+    if (!(item.rate > 0)) { field("Purchase Rate")?.focus(); notify("Purchase Rate must be greater than zero.","error"); return; }
     const lineNumber = state.editingItem === null
       ? (state.editingTransaction ? state.nextLineSequence : state.items.length + 1)
       : (state.editingTransaction
           ? (genericLineNumber(state.items[state.editingItem]?.genericCode) || state.editingItem + 1)
           : state.editingItem + 1);
     try {
-      item.genericCode = buildGenericCode(item.product, item.category, val("PO Number"), lineNumber);
+      const existingSavedCode = state.editingTransaction && state.editingItem !== null
+        ? state.items[state.editingItem]?.genericCode
+        : "";
+      item.genericCode = existingSavedCode ||
+        buildGenericCode(item.product, item.category, val("PO Number"), lineNumber);
     } catch (error) {
       notify(error.message, "error");
       return;
