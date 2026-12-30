@@ -69,7 +69,7 @@
     navigationSequence += 1;
     if (pendingModuleScript && pendingModuleScript.__fabtexCancel) pendingModuleScript.__fabtexCancel();
     pendingModuleScript = null;
-    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP", "__FABTEX_STOCK_REPORT_CLEANUP"].forEach(name => {
+    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP", "__FABTEX_STOCK_REPORT_CLEANUP", "__FABTEX_SUPPLIER_PAYMENT_CLEANUP"].forEach(name => {
       if (typeof window[name] === "function") { try { window[name](); } catch (error) { console.error("FABTEX cleanup failed:", name, error); } }
     });
     return navigationSequence;
@@ -301,24 +301,29 @@
       const page = new DOMParser().parseFromString(markup, "text/html");
       const paymentContent = page.querySelector(".supplier-payment-content");
       if (!paymentContent) throw new Error("Supplier Payment content was not found.");
-      content.innerHTML = paymentContent.outerHTML;
-      setScreenClass("supplier-payment-content");
-      if (!document.querySelector('link[data-module-style="supplier-payment"]')) {
-        const stylesheet = document.createElement("link");
+
+      let stylesheet = document.querySelector('link[data-module-style="supplier-payment"]');
+      if (!stylesheet) {
+        stylesheet = document.createElement("link");
         stylesheet.rel = "stylesheet";
         stylesheet.href = "css/supplier-payment.css";
         stylesheet.dataset.moduleStyle = "supplier-payment";
+        const styleReady = new Promise((resolve, reject) => {
+          stylesheet.onload = resolve;
+          stylesheet.onerror = () => reject(new Error("Supplier Payment styles could not be loaded."));
+        });
         document.head.appendChild(stylesheet);
+        await styleReady;
+      } else if (!stylesheet.sheet) {
+        await new Promise((resolve, reject) => {
+          stylesheet.addEventListener("load", resolve, { once: true });
+          stylesheet.addEventListener("error", () => reject(new Error("Supplier Payment styles could not be loaded.")), { once: true });
+        });
       }
-      const paymentScript = document.createElement("script");
-      paymentScript.src = "js/supplier-payment.js?load=" + Date.now();
-      paymentScript.onerror = () => {
-        const notice = document.createElement("p");
-        notice.className = "sp-feedback is-error";
-        notice.textContent = "Supplier Payment functionality could not be loaded. Refresh and try again.";
-        content.prepend(notice);
-      };
-      appendModuleScript(paymentScript, navigationId);
+      if (!isCurrentNavigation(navigationId)) return;
+
+      content.innerHTML = paymentContent.outerHTML;
+      setScreenClass("supplier-payment-content");
       section.textContent = "Supplier Payments";
       navRoot.querySelectorAll(".nav-item").forEach(item => {
         const active = item.dataset.label === "Supplier Payments";
@@ -326,6 +331,17 @@
         if (active) item.setAttribute("aria-current", "page");
         else item.removeAttribute("aria-current");
       });
+
+      const paymentScript = document.createElement("script");
+      paymentScript.src = "js/supplier-payment.js";
+      paymentScript.onerror = () => {
+        const notice = document.createElement("p");
+        notice.className = "sp-feedback is-error";
+        notice.textContent = "Supplier Payment functionality could not be loaded. Refresh and try again.";
+        if (isCurrentNavigation(navigationId)) content.prepend(notice);
+      };
+      const loaded = await appendModuleScript(paymentScript, navigationId);
+      if (!loaded || !isCurrentNavigation(navigationId)) return;
     } catch (error) {
       if (!isCurrentNavigation(navigationId)) return;
       console.error("FABTEX Supplier Payments load failed:", error);
