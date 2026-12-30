@@ -463,15 +463,7 @@
 
   let noticeNode = null;
   function showNotice(message, type = "info") {
-    if (!noticeNode) {
-      noticeNode = document.createElement("p");
-      noticeNode.className = "pm-js-notice";
-      noticeNode.setAttribute("role", type === "error" ? "alert" : "status");
-      entryCard.querySelector(".product-master-card-heading")?.after(noticeNode);
-    }
-    noticeNode.textContent = message;
-    noticeNode.dataset.type = type;
-    noticeNode.setAttribute("role", type === "error" ? "alert" : "status");
+    window.FABTEXTopbarNotification?.show(message, type);
   }
 
   function selectedStore(type = typeSelect.value) {
