@@ -260,13 +260,42 @@
       setScreenClass("opening-stock-content");
       // FAB-32: the shared content node survives navigation; reset the Opening Stock guard for fresh markup.
       delete content.dataset.openingStockJsReady;
-      if (!document.querySelector('link[data-module-style="opening-stock"]')) {
-        const stylesheet = document.createElement("link");
+      let stylesheet = document.querySelector('link[data-module-style="opening-stock"]');
+      if (!stylesheet) {
+        stylesheet = document.createElement("link");
         stylesheet.rel = "stylesheet";
         stylesheet.href = "css/opening-stock.css";
         stylesheet.dataset.moduleStyle = "opening-stock";
+        stylesheet.dataset.loadState = "loading";
+        const styleReady = new Promise((resolve, reject) => {
+          stylesheet.addEventListener("load", () => {
+            stylesheet.dataset.loadState = "loaded";
+            resolve();
+          }, { once: true });
+          stylesheet.addEventListener("error", () => {
+            stylesheet.dataset.loadState = "error";
+            reject(new Error("Opening Stock styles could not be loaded."));
+          }, { once: true });
+        });
         document.head.appendChild(stylesheet);
+        await styleReady;
+      } else if (stylesheet.dataset.loadState === "error") {
+        throw new Error("Opening Stock styles could not be loaded.");
+      } else if (stylesheet.dataset.loadState !== "loaded" && !stylesheet.sheet) {
+        await new Promise((resolve, reject) => {
+          stylesheet.addEventListener("load", () => {
+            stylesheet.dataset.loadState = "loaded";
+            resolve();
+          }, { once: true });
+          stylesheet.addEventListener("error", () => {
+            stylesheet.dataset.loadState = "error";
+            reject(new Error("Opening Stock styles could not be loaded."));
+          }, { once: true });
+        });
+      } else {
+        stylesheet.dataset.loadState = "loaded";
       }
+      if (!isCurrentNavigation(navigationId)) return;
 
       section.textContent = "Opening Stock";
       navRoot.querySelectorAll(".nav-item").forEach((item) => {
