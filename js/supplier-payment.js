@@ -51,16 +51,24 @@
     tx.oncomplete = resolve;
     tx.onabort = tx.onerror = () => reject(tx.error || new Error("Database transaction failed."));
   });
+  let notificationTimer = null;
   const notify = (message, error = false) => {
     let node = root.querySelector(".sp-feedback");
     if (!node) {
       node = document.createElement("p");
       node.className = "sp-feedback";
       node.setAttribute("role", "status");
+      node.setAttribute("aria-live", "polite");
       root.querySelector(".sp-heading").append(node);
     }
+    if (notificationTimer) clearTimeout(notificationTimer);
     node.textContent = message;
     node.classList.toggle("is-error", error);
+    node.hidden = false;
+    notificationTimer = setTimeout(() => {
+      node.hidden = true;
+      notificationTimer = null;
+    }, 5000);
   };
   const today = () => {
     const now = new Date();
@@ -287,25 +295,35 @@
     balanceClosing.classList.toggle("is-payable",closing>.005);balanceClosing.classList.toggle("is-receivable",closing<-.005);
   }
 
+  const entryTabLabel = root.querySelector("#sp-tab-entry-label");
+  const transactionsTabLabel = root.querySelector("#sp-tab-transactions-label");
   function activatePaymentTab(tab) {
     const showTransactions = tab === transactionsTab;
-    entryTab.classList.toggle("is-active", !showTransactions);
-    transactionsTab.classList.toggle("is-active", showTransactions);
-    entryTab.setAttribute("aria-selected", String(!showTransactions));
-    transactionsTab.setAttribute("aria-selected", String(showTransactions));
-    entryTab.tabIndex = showTransactions ? -1 : 0;
-    transactionsTab.tabIndex = showTransactions ? 0 : -1;
+    entryTab.checked = !showTransactions;
+    transactionsTab.checked = showTransactions;
+    entryTabLabel.setAttribute("aria-selected", String(!showTransactions));
+    transactionsTabLabel.setAttribute("aria-selected", String(showTransactions));
+    entryTabLabel.tabIndex = showTransactions ? -1 : 0;
+    transactionsTabLabel.tabIndex = showTransactions ? 0 : -1;
     entryPanel.hidden = showTransactions;
     transactionsPanel.hidden = !showTransactions;
   }
-  entryTab?.addEventListener("click", () => activatePaymentTab(entryTab));
-  transactionsTab?.addEventListener("click", () => activatePaymentTab(transactionsTab));
-  [entryTab, transactionsTab].filter(Boolean).forEach((tab, index, tabs) => {
+  entryTab?.addEventListener("change", () => {
+    if (entryTab.checked) activatePaymentTab(entryTab);
+  });
+  transactionsTab?.addEventListener("change", () => {
+    if (transactionsTab.checked) {
+      activatePaymentTab(transactionsTab);
+      renderTransactions();
+    }
+  });
+  [entryTabLabel, transactionsTabLabel].forEach((tab, index, tabs) => {
     tab.addEventListener("keydown", event => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       const next = tabs[event.key === "ArrowRight" ? (index + 1) % tabs.length : (index + tabs.length - 1) % tabs.length];
-      activatePaymentTab(next);
+      (next === entryTabLabel ? entryTab : transactionsTab).checked = true;
+      activatePaymentTab(next === entryTabLabel ? entryTab : transactionsTab);
       next.focus();
     });
   });
