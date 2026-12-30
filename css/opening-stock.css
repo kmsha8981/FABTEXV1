@@ -112,3 +112,44 @@ body [class] [class*="tab"] input:not(:checked) + label {
   color: #604735;
   -webkit-text-fill-color: #604735;
 }
+
+
+/* FAB-32 — compact Opening Stock header and focused action area. */
+.opening-stock-content .opening-stock-tabs { margin-top: 0; }
+.opening-stock-content .opening-stock-save-panel {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.opening-stock-content .opening-stock-clear-button,
+.opening-stock-content .opening-stock-save-button {
+  min-width: 76px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 5px;
+  font-weight: 650;
+}
+.opening-stock-content .opening-stock-clear-button {
+  border: 1px solid #d8c9b6;
+  color: #604735;
+  background: #fffcf6;
+}
+.opening-stock-content .opening-stock-clear-button:hover { background: #f3ede3; }
+.opening-stock-content .opening-stock-save-button {
+  border: 1px solid #c5a879;
+  color: #503b29;
+  background: #e4c99b;
+}
+.opening-stock-content .opening-stock-save-button:hover { background: #d8bd8e; }
+@media(max-width:700px) {
+  .opening-stock-content .opening-stock-save-panel { justify-content: flex-end; flex-wrap: nowrap; }
+  .opening-stock-content .opening-stock-save-panel button { flex: 0 0 auto; }
+}
