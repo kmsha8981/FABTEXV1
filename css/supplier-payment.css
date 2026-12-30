@@ -82,3 +82,18 @@ body [class] [class*="tab"] input:not(:checked) + label {
   color: #604735;
   -webkit-text-fill-color: #604735;
 }
+
+
+/* FAB-25 — Match Purchase Entry radio/label tab interaction and visual treatment. */
+.supplier-payment-content .sp-tabs{position:relative;display:flex;align-items:center;gap:4px;min-height:60px;margin:0 0 18px;padding:6px;border:1px solid #e4d8c8;border-radius:7px;background:#fffcf6}
+.supplier-payment-content .sp-tabs>input[type="radio"]{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.supplier-payment-content .sp-tabs>.sp-tab{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:0;border-radius:5px;background:transparent;color:#604735;-webkit-text-fill-color:#604735;font-size:13px;font-weight:650;cursor:pointer}
+.supplier-payment-content .sp-tabs>input[type="radio"]:checked+.sp-tab{background:#604735;color:#fff;-webkit-text-fill-color:#fff}
+.supplier-payment-content .sp-tabs>input[type="radio"]:focus-visible+.sp-tab{outline:2px solid #a88b67;outline-offset:2px}
+@media(max-width:520px){.supplier-payment-content .sp-tabs{min-height:54px}.supplier-payment-content .sp-tabs>.sp-tab{flex:1;padding:0 10px;font-size:12px}}
+
+
+/* FAB-25 — compact heading-to-tab spacing and 5-second feedback states. */
+.supplier-payment-content .sp-tabs{margin-top:0;margin-bottom:14px}
+.supplier-payment-content .sp-feedback{margin:8px 0 0;padding:9px 12px;border:1px solid #b7dfc4;border-radius:5px;background:#edf8f0;color:#18743a;font-size:12px;font-weight:600}
+.supplier-payment-content .sp-feedback.is-error{border-color:#efb8b8;background:#fff0f0;color:#b42318}

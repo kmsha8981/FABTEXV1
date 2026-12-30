@@ -1,8 +1,9 @@
 <section class="supplier-payment-content">
-<div class="sp-heading"><p class="sp-eyebrow">OPERATIONS / PURCHASE MANAGEMENT</p><h1>Supplier Payments</h1><p class="sp-description">Record supplier payments and review payment transactions.</p></div>
 <nav class="sp-tabs" role="tablist" aria-label="Supplier Payment sections">
-<button class="sp-tab is-active" id="sp-tab-entry" type="button" role="tab" aria-selected="true" aria-controls="sp-entry-panel" tabindex="0">Payment Entry</button>
-<button class="sp-tab" id="sp-tab-transactions" type="button" role="tab" aria-selected="false" aria-controls="sp-transactions-panel" tabindex="-1">Payment Transactions</button>
+<input type="radio" name="supplier-payment-view" id="sp-tab-entry" checked aria-controls="sp-entry-panel" aria-labelledby="sp-tab-entry-label">
+<label class="sp-tab" id="sp-tab-entry-label" for="sp-tab-entry" role="tab" aria-controls="sp-entry-panel" aria-selected="true" tabindex="0">Payment Entry</label>
+<input type="radio" name="supplier-payment-view" id="sp-tab-transactions" aria-controls="sp-transactions-panel" aria-labelledby="sp-tab-transactions-label">
+<label class="sp-tab" id="sp-tab-transactions-label" for="sp-tab-transactions" role="tab" aria-controls="sp-transactions-panel" aria-selected="false" tabindex="-1">Payment Transactions</label>
 </nav>
 <section class="sp-panel" id="sp-entry-panel" role="tabpanel" aria-labelledby="sp-tab-entry"><div class="sp-panel-heading"><div><h2 id="sp-entry-title">Payment Entry</h2><p>Enter the supplier payment details.</p></div></div>
 <form class="sp-form" aria-label="Supplier Payment Entry">
