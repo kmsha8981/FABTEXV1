@@ -70,6 +70,8 @@
     diagnostic("cleanup-executed", { rootConnected: root.isConnected });
     disposed = true;
     lifecycle.abort();
+    // Reset only this instance's readiness guard so a recreated module root can initialize.
+    if (root.dataset.supplierPaymentReady === "true") delete root.dataset.supplierPaymentReady;
     if (notificationTimer) clearTimeout(notificationTimer);
     notificationTimer = null;
     if (window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP === cleanup) delete window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP;
