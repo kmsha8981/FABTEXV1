@@ -128,6 +128,12 @@
     suppliers.forEach(supplier => {
       supplierSelect.add(new Option(supplier.supplierName, supplier.supplierId));
     });
+    if (supplierFilter) {
+      supplierFilter.replaceChildren(new Option("All suppliers", ""));
+      suppliers.forEach(supplier => {
+        supplierFilter.add(new Option(supplier.supplierName, supplier.supplierId));
+      });
+    }
     diagnostic("supplier-dropdown-populated", { supplierCount: suppliers.length, optionCount: supplierSelect.options.length, rootConnected: root.isConnected });
     await allocateNextPaymentNumber();
     renderTransactions();
@@ -210,13 +216,13 @@
   function renderTransactions() {
     if (!tbody) return;
     const number = (paymentNumberFilter?.value || "").trim().toLowerCase();
-    const supplier = (supplierFilter?.value || "").trim().toLowerCase();
+    const supplierId = supplierFilter?.value || "";
     const mode = modeFilter?.value || "";
     const from = fromFilter?.value || "";
     const to = toFilter?.value || "";
     const rows = records.filter(row =>
       (!number || String(row.paymentNo || "").toLowerCase().includes(number)) &&
-      (!supplier || String(row.supplierName || "").toLowerCase().includes(supplier)) &&
+      (!supplierId || String(row.supplierId || "") === supplierId) &&
       (!mode || row.paymentMode === mode) &&
       (!from || row.paymentDate >= from) && (!to || row.paymentDate <= to)
     );
@@ -404,8 +410,8 @@
     } finally { if (isActive()) setBusy(false); }
   }, lifecycleOptions);
   clearButton.addEventListener("click", event => { event.preventDefault(); resetEntry(); }, lifecycleOptions);
-  [paymentNumberFilter, supplierFilter, modeFilter, fromFilter, toFilter].filter(Boolean).forEach(node => node.addEventListener("input", renderTransactions, lifecycleOptions));
-  modeFilter?.addEventListener("change", renderTransactions, lifecycleOptions);
+  [paymentNumberFilter, fromFilter, toFilter].filter(Boolean).forEach(node => node.addEventListener("input", renderTransactions, lifecycleOptions));
+  [supplierFilter, modeFilter].filter(Boolean).forEach(node => node.addEventListener("change", renderTransactions, lifecycleOptions));
   supplierSelect.addEventListener("change",()=>renderPaymentBalanceSummary().catch(error=>{if(isActive())notify(error.message,true);}), lifecycleOptions);
   form.addEventListener("keydown", event => { if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") event.preventDefault(); }, lifecycleOptions);
 
