@@ -18,7 +18,6 @@
   const remarksField = byId("opening-stock-remarks");
   const addButton = root.querySelector(".opening-stock-small-primary");
   const clearButton = root.querySelector(".opening-stock-clear-button");
-  const cancelButton = root.querySelector(".opening-stock-cancel-button");
   const saveButton = root.querySelector(".opening-stock-save-button");
   const itemBody = root.querySelector(".opening-stock-table-scroll tbody");
   const summaryValues = root.querySelectorAll(".opening-stock-metric strong");
@@ -259,10 +258,6 @@
   clearButton.addEventListener("click", () => {
     if (!window.confirm("Clear all Opening Stock entry fields and items?")) return;
     clearEntry(); notify("Opening Stock entry fields cleared.");
-  });
-  cancelButton.addEventListener("click", () => {
-    if (!window.confirm("Cancel this unsaved Opening Stock entry?")) return;
-    clearEntry(); notify("Unsaved Opening Stock entry cancelled.");
   });
 
   const validateCrossSourceGenericCodes = async (items, editingId) => {
