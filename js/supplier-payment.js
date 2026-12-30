@@ -106,6 +106,7 @@
     if (notificationTimer) clearTimeout(notificationTimer);
     node.textContent = message;
     node.classList.toggle("is-error", error);
+    node.classList.toggle("is-info", !error && /^(info|information)\s*:/i.test(String(message)));
     notificationHost.hidden = false;
     notificationTimer = setTimeout(() => {
       if (!disposed && notificationHost?.isConnected) notificationHost.hidden = true;
