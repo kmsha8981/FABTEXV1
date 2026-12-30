@@ -236,7 +236,7 @@
         const notice = document.createElement("p");
         notice.className = "purchase-js-notice";
         notice.textContent = "Purchase Entry functionality could not be loaded. Refresh and try again.";
-        content.prepend(notice);
+        topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       appendModuleScript(purchaseScript, navigationId);
       section.textContent = "Purchase Entry";
@@ -271,7 +271,7 @@
       section.textContent = "Stock Movement Report";
       navRoot.querySelectorAll(".nav-item").forEach(item => { const active = item.dataset.label === "Stock Movement Report"; item.classList.toggle("active", active); if (active) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current"); });
       const script = document.createElement("script"); script.src = "js/stock-movement-report.js?load=" + Date.now();
-      script.onerror = () => { const notice = document.createElement("p"); notice.className = "report-notice is-error"; notice.textContent = "Stock Movement Report functionality could not be loaded. Please try again."; content.prepend(notice); }; appendModuleScript(script, navigationId);
+      script.onerror = () => { const notice = document.createElement("p"); notice.className = "report-notice is-error"; notice.textContent = "Stock Movement Report functionality could not be loaded. Please try again."; topbarNotice.show(notice.textContent, "error"); content.prepend(notice); }; appendModuleScript(script, navigationId);
     } catch (error) {
       if (!isCurrentNavigation(navigationId)) return; console.error("FAB-28 Stock Movement Report load failed:", error); setScreenClass(); content.innerHTML = '<div class="placeholder-panel"><h2>Stock Movement Report unavailable</h2><p>' + error.message + '</p></div>'; }
   }
@@ -342,7 +342,7 @@
         const notice = document.createElement("p");
         notice.className = "opening-stock-notice is-error";
         notice.textContent = "Opening Stock functionality could not be loaded. Refresh and try again.";
-        content.prepend(notice);
+        topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       appendModuleScript(openingStockScript, navigationId);
     } catch (error) {
@@ -401,7 +401,7 @@
         const notice = document.createElement("p");
         notice.className = "sp-feedback is-error";
         notice.textContent = "Supplier Payment functionality could not be loaded. Refresh and try again.";
-        if (isCurrentNavigation(navigationId)) content.prepend(notice);
+        if (isCurrentNavigation(navigationId)) topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       const loaded = await appendModuleScript(paymentScript, navigationId);
       if (!loaded || !isCurrentNavigation(navigationId)) return;
@@ -596,7 +596,7 @@
         const notice = document.createElement("p");
         notice.className = "schema-status is-error";
         notice.textContent = "Database Schema report could not be loaded. Refresh and try again.";
-        content.prepend(notice);
+        topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       appendModuleScript(script, navigationId);
     } catch (error) {
@@ -645,7 +645,7 @@
         notice.className = "backup-runtime-message is-error";
         notice.setAttribute("role", "alert");
         notice.textContent = "Backup & Recovery functionality could not be loaded. Refresh and try again.";
-        content.prepend(notice);
+        topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       appendModuleScript(backupScript, navigationId);
     } catch (error) {
