@@ -97,3 +97,9 @@ body [class] [class*="tab"] input:not(:checked) + label {
 .supplier-payment-content .sp-tabs{margin-top:0;margin-bottom:14px}
 .supplier-payment-content .sp-feedback{margin:8px 0 0;padding:9px 12px;border:1px solid #b7dfc4;border-radius:5px;background:#edf8f0;color:#18743a;font-size:12px;font-weight:600}
 .supplier-payment-content .sp-feedback.is-error{border-color:#efb8b8;background:#fff0f0;color:#b42318}
+
+
+/* FAB-25 — compact Supplier Payment transactions layout (Stage 2 static UI). */
+.content.supplier-payment-content{padding-top:16px}
+.supplier-payment-content .sp-tabs{margin-bottom:12px}
+.supplier-payment-content #sp-transactions-panel .sp-filter-grid{margin-top:0;margin-bottom:12px}
