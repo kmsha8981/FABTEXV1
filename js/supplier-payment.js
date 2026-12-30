@@ -97,10 +97,11 @@
     db = await window.FABTEXDB.open();
     if (!db.objectStoreNames.contains("supplier_payments")) throw new Error("Supplier Payment database store is unavailable. Close other FABTEX tabs and reload.");
     const tx = db.transaction(["suppliers", "supplier_payments"], "readonly");
+    const completed = transactionDone(tx);
     const supplierRequest = tx.objectStore("suppliers").getAll();
     const paymentRequest = tx.objectStore("supplier_payments").getAll();
     const values = await Promise.all([requestResult(supplierRequest), requestResult(paymentRequest)]);
-    await transactionDone(tx);
+    await completed;
     suppliers = values[0].filter(activeSupplier).sort((a, b) => String(a.supplierName || "").localeCompare(String(b.supplierName || "")));
     records = values[1].sort((a, b) => String(b.paymentDate || "").localeCompare(String(a.paymentDate || "")) || String(b.paymentNo || "").localeCompare(String(a.paymentNo || "")));
     supplierSelect.replaceChildren(new Option("Select supplier", ""));
@@ -114,8 +115,9 @@
 
   async function allocateNextPaymentNumber() {
     const tx = db.transaction("app_metadata", "readonly");
+    const completed = transactionDone(tx);
     const row = await requestResult(tx.objectStore("app_metadata").get("nextSupplierPaymentNumber"));
-    await transactionDone(tx);
+    await completed;
     paymentNo.value = "SP" + String(Math.max(1, Number(row?.value) || 1)).padStart(4, "0");
   }
 
@@ -171,14 +173,16 @@
 
   async function cancelPayment(record) {
     const tx = db.transaction("supplier_payments", "readwrite");
+    const completed = transactionDone(tx);
     const store = tx.objectStore("supplier_payments");
     const current = await requestResult(store.get(record.id));
     if (!current || current.status === "Cancelled") {
       try { tx.abort(); } catch (_) {}
+      try { await completed; } catch (_) {}
       throw new Error("Payment is already cancelled or unavailable.");
     }
     store.put({ ...current, status: "Cancelled", cancelledAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    await transactionDone(tx);
+    await completed;
   }
 
   function renderTransactions() {
@@ -262,8 +266,9 @@
 
   async function reloadRecords() {
     const tx = db.transaction("supplier_payments", "readonly");
+    const completed = transactionDone(tx);
     records = await requestResult(tx.objectStore("supplier_payments").getAll());
-    await transactionDone(tx);
+    await completed;
     records.sort((a, b) => String(b.paymentDate || "").localeCompare(String(a.paymentDate || "")) || String(b.paymentNo || "").localeCompare(String(a.paymentNo || "")));
     renderTransactions();
     await renderPaymentBalanceSummary();
@@ -271,10 +276,11 @@
 
   async function getSupplierLedger(supplierId) {
     const tx = db.transaction(["purchase_transactions", "supplier_payments"], "readonly");
+    const completed = transactionDone(tx);
     const purchaseRequest = tx.objectStore("purchase_transactions").getAll();
     const paymentRequest = tx.objectStore("supplier_payments").getAll();
     const [purchases, payments] = await Promise.all([requestResult(purchaseRequest), requestResult(paymentRequest)]);
-    await transactionDone(tx);
+    await completed;
     const entries = [];
     purchases.filter(row => String(row.supplierId || "") === String(supplierId)).forEach(row => {
       entries.push({ date: row.purchaseDate || "", reference: row.poNumber || "", type: "Purchase", debit: Number(row.net) || 0, credit: 0 });
