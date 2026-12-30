@@ -258,6 +258,8 @@
 
       content.innerHTML = openingStockContent.innerHTML;
       setScreenClass("opening-stock-content");
+      // FAB-32: the shared content node survives navigation; reset the Opening Stock guard for fresh markup.
+      delete content.dataset.openingStockJsReady;
       if (!document.querySelector('link[data-module-style="opening-stock"]')) {
         const stylesheet = document.createElement("link");
         stylesheet.rel = "stylesheet";
