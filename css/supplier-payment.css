@@ -109,6 +109,7 @@ body [class] [class*="tab"] input:not(:checked) + label {
 .supplier-payment-content #sp-entry-panel{padding-top:14px}
 .topbar .supplier-payment-notifications{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;margin:0 16px}
 .topbar .supplier-payment-notifications[hidden]{display:none!important}
-.topbar .supplier-payment-notifications .sp-feedback{max-width:100%;margin:0;padding:8px 12px;overflow:hidden;border:1px solid #d8c9b6;border-radius:5px;background:#fffcf6;color:#604735;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
-.topbar .supplier-payment-notifications .sp-feedback.is-error{border-color:#efb8b8;background:#fff0f0;color:#b42318}
-@media(max-width:600px){.topbar .supplier-payment-notifications{margin:0 4px}.topbar .supplier-payment-notifications .sp-feedback{padding:7px 8px;font-size:11px;white-space:normal;line-height:1.3}}
+.topbar .supplier-payment-notifications .sp-feedback{max-width:100%;margin:0;padding:9px 16px;overflow:hidden;border:0;border-radius:5px;background:#e8f5ec;color:#176b35;font-size:14px;font-weight:600;line-height:1.4;text-overflow:ellipsis;white-space:nowrap;box-shadow:none}
+.topbar .supplier-payment-notifications .sp-feedback.is-error{border:0;background:#fdecec;color:#b42318}
+.topbar .supplier-payment-notifications .sp-feedback.is-info{border:0;background:#f1f2f3;color:#424b55}
+@media(max-width:600px){.topbar .supplier-payment-notifications{margin:0 4px}.topbar .supplier-payment-notifications .sp-feedback{padding:8px 10px;font-size:13px;white-space:normal;line-height:1.35}}
