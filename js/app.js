@@ -62,6 +62,37 @@
   }
 
 
+  // FAB-37: one lifecycle-safe notification host shared by every module.
+  const topbarNotice = (() => {
+    let timer = null;
+    let host = null;
+    function clear() {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+      if (host?.isConnected) host.remove();
+      host = null;
+    }
+    function show(message, type = "info") {
+      const bar = document.querySelector(".topbar");
+      const breadcrumb = bar?.querySelector(".breadcrumb");
+      if (!bar || !breadcrumb) return;
+      if (!host?.isConnected) {
+        host = document.createElement("div");
+        host.className = "fabtex-topbar-notification";
+        host.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
+        host.setAttribute("aria-atomic", "true");
+        breadcrumb.insertAdjacentElement("afterend", host);
+      }
+      if (timer !== null) window.clearTimeout(timer);
+      host.className = "fabtex-topbar-notification is-" + (type === "success" || type === "error" ? type : "info");
+      host.textContent = String(message ?? "");
+      host.hidden = false;
+      timer = window.setTimeout(clear, 5000);
+    }
+    return { show, clear };
+  })();
+  window.FABTEXTopbarNotification = topbarNotice;
+
   // FAB-32: only the latest navigation may replace the shared module container.
   let navigationSequence = 0;
   let pendingModuleScript = null;
@@ -69,9 +100,10 @@
     navigationSequence += 1;
     if (pendingModuleScript && pendingModuleScript.__fabtexCancel) pendingModuleScript.__fabtexCancel();
     pendingModuleScript = null;
-    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP", "__FABTEX_STOCK_REPORT_CLEANUP", "__FABTEX_SUPPLIER_PAYMENT_CLEANUP"].forEach(name => {
+    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP", "__FABTEX_STOCK_REPORT_CLEANUP", "__FABTEX_SUPPLIER_PAYMENT_CLEANUP", "__FABTEX_OPENING_STOCK_CLEANUP", "__FABTEX_BUSINESS_SETUP_CLEANUP", "__FABTEX_BARCODE_CLEANUP", "__FABTEX_SUPPLIER_LEDGER_CLEANUP", "__FABTEX_DATABASE_SCHEMA_CLEANUP"].forEach(name => {
       if (typeof window[name] === "function") { try { window[name](); } catch (error) { console.error("FABTEX cleanup failed:", name, error); } }
     });
+    topbarNotice.clear();
     return navigationSequence;
   }
   function isCurrentNavigation(id) { return id === navigationSequence; }
