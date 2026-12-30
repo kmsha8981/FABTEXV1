@@ -59,7 +59,7 @@
       node.className = "sp-feedback";
       node.setAttribute("role", "status");
       node.setAttribute("aria-live", "polite");
-      root.querySelector(".sp-heading").append(node);
+      root.querySelector(".sp-tabs").before(node);
     }
     if (notificationTimer) clearTimeout(notificationTimer);
     node.textContent = message;
