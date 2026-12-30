@@ -82,36 +82,7 @@
   window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP = cleanup;
   const notify = (message, error = false) => {
     if (disposed || !root.isConnected) return;
-    if (!notificationHost?.isConnected) {
-      const topbar = root.closest(".main-area")?.querySelector(".topbar") || document.querySelector(".topbar");
-      if (topbar) {
-        notificationHost = document.createElement("div");
-        notificationHost.className = "supplier-payment-notifications";
-        notificationHost.setAttribute("aria-live", "polite");
-        notificationHost.setAttribute("aria-atomic", "true");
-        notificationHost.hidden = true;
-        const breadcrumb = topbar.querySelector(".breadcrumb");
-        if (breadcrumb) breadcrumb.after(notificationHost);
-        else topbar.prepend(notificationHost);
-      }
-    }
-    if (!notificationHost) return;
-    let node = notificationHost.querySelector(".sp-feedback");
-    if (!node) {
-      node = document.createElement("p");
-      node.className = "sp-feedback";
-      node.setAttribute("role", "status");
-      notificationHost.append(node);
-    }
-    if (notificationTimer) clearTimeout(notificationTimer);
-    node.textContent = message;
-    node.classList.toggle("is-error", error);
-    node.classList.toggle("is-info", !error && /^(info|information)\s*:/i.test(String(message)));
-    notificationHost.hidden = false;
-    notificationTimer = setTimeout(() => {
-      if (!disposed && notificationHost?.isConnected) notificationHost.hidden = true;
-      notificationTimer = null;
-    }, 5000);
+    window.FABTEXTopbarNotification?.show(message, error ? "error" : "success");
   };
   const today = () => {
     const now = new Date();
