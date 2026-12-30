@@ -13,7 +13,9 @@
   const transactionDone = tx => new Promise((resolve,reject) => { tx.oncomplete=resolve; tx.onabort=tx.onerror=()=>reject(tx.error || new Error("Database transaction failed.")); });
   const state = { db:null, products:[], items:[], transactions:[], selectedProduct:null, editingId:null, dirty:false, nextNumber:1000, scannerStream:null, scannerFrame:null };
   const today = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
-  const notify = (message,error=false) => { const node=$("salesStatus"); node.textContent=message; node.classList.toggle("is-error",error); };
+  const notify = (message,error=false) => {
+    window.FABTEXTopbarNotification?.show(message, error ? "error" : "success");
+  };
   const total = () => state.items.reduce((sum,item)=>sum + Number(item.salesRate||0)*Number(item.quantity||0),0);
   const paid = () => Math.max(0,Number($("salesPaidAmount").value)||0);
 
