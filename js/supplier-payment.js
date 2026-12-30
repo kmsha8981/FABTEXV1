@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  if (typeof window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP === "function") window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP();
   const root = document.querySelector(".supplier-payment-content");
   if (!root || root.dataset.supplierPaymentReady === "true") return;
   root.dataset.supplierPaymentReady = "true";
@@ -42,6 +43,7 @@
   let suppliers = [];
   let editingId = null;
   let busy = false;
+  let disposed = false;
 
   const requestResult = request => new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -52,7 +54,15 @@
     tx.onabort = tx.onerror = () => reject(tx.error || new Error("Database transaction failed."));
   });
   let notificationTimer = null;
+  const cleanup = () => {
+    disposed = true;
+    if (notificationTimer) clearTimeout(notificationTimer);
+    notificationTimer = null;
+    if (window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP === cleanup) delete window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP;
+  };
+  window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP = cleanup;
   const notify = (message, error = false) => {
+    if (disposed || !root.isConnected) return;
     let node = root.querySelector(".sp-feedback");
     if (!node) {
       node = document.createElement("p");
@@ -66,7 +76,7 @@
     node.classList.toggle("is-error", error);
     node.hidden = false;
     notificationTimer = setTimeout(() => {
-      node.hidden = true;
+      if (!disposed && root.isConnected) node.hidden = true;
       notificationTimer = null;
     }, 5000);
   };
@@ -368,9 +378,11 @@
 
   paymentDate.value = today();
   openDatabase().then(() => {
+    if (disposed || !root.isConnected) return;
     stageNote.textContent = "Supplier Payment records are stored locally on this device. Offline use is supported.";
     notify("Supplier Payment is ready.");
   }).catch(error => {
+    if (disposed || !root.isConnected) return;
     stageNote.textContent = "Supplier Payment could not connect to the local database.";
     notify(error.message, true);
   });
