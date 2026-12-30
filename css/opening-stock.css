@@ -153,3 +153,57 @@ body [class] [class*="tab"] input:not(:checked) + label {
   .opening-stock-content .opening-stock-save-panel { justify-content: flex-end; flex-wrap: nowrap; }
   .opening-stock-content .opening-stock-save-panel button { flex: 0 0 auto; }
 }
+
+
+/* FAB-32 corrective refinement — override shared panel styling only for Opening Stock. */
+body .opening-stock-content {
+  padding-top: 12px;
+}
+body .opening-stock-content .opening-stock-save-panel {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body .opening-stock-content .opening-stock-save-panel::before,
+body .opening-stock-content .opening-stock-save-panel::after {
+  display: none !important;
+  content: none !important;
+}
+body .opening-stock-content .opening-stock-save-panel .opening-stock-clear-button,
+body .opening-stock-content .opening-stock-save-panel .opening-stock-save-button {
+  flex: 0 0 auto;
+  min-width: 78px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 650;
+}
+body .opening-stock-content .opening-stock-save-panel .opening-stock-clear-button {
+  border: 1px solid #d8c9b6;
+  color: #604735;
+  background: #fffcf6;
+}
+body .opening-stock-content .opening-stock-save-panel .opening-stock-clear-button:hover {
+  background: #f3ede3;
+}
+body .opening-stock-content .opening-stock-save-panel .opening-stock-save-button {
+  border: 1px solid #c5a879;
+  color: #503b29;
+  background: #e4c99b;
+}
+body .opening-stock-content .opening-stock-save-panel .opening-stock-save-button:hover {
+  background: #d8bd8e;
+}
+@media (max-width: 700px) {
+  body .opening-stock-content { padding: 12px 14px 18px; }
+  body .opening-stock-content .opening-stock-save-panel { flex-wrap: nowrap; }
+}
