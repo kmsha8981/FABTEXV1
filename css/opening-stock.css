@@ -207,3 +207,12 @@ body .opening-stock-content .opening-stock-save-panel .opening-stock-save-button
   body .opening-stock-content { padding: 12px 14px 18px; }
   body .opening-stock-content .opening-stock-save-panel { flex-wrap: nowrap; }
 }
+
+
+/* FAB-27 — Opening Stock notifications in the shared topbar. */
+.topbar .opening-stock-notifications{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;margin:0 16px}
+.topbar .opening-stock-notifications[hidden]{display:none!important}
+.topbar .opening-stock-notifications .opening-stock-notice{max-width:100%;margin:0;padding:9px 16px;overflow:hidden;border:0;border-radius:5px;background:#e8f5ec;color:#176b35;font-size:14px;font-weight:600;line-height:1.4;text-overflow:ellipsis;white-space:nowrap;box-shadow:none}
+.topbar .opening-stock-notifications .opening-stock-notice[data-type="error"]{background:#fdecec;color:#b42318}
+.topbar .opening-stock-notifications .opening-stock-notice[data-type="info"]{background:#f1f2f3;color:#424b55}
+@media(max-width:600px){.topbar .opening-stock-notifications{margin:0 4px}.topbar .opening-stock-notifications .opening-stock-notice{padding:8px 10px;font-size:13px;white-space:normal;line-height:1.35}}
