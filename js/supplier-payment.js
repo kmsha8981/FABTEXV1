@@ -1,8 +1,17 @@
 (() => {
   "use strict";
-  if (typeof window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP === "function") window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP();
+  const diagnostic = (stage, details = {}) => console.info("[FAB-25 Supplier Payment Diagnostic]", { stage, time: new Date().toISOString(), ...details });
+  diagnostic("script-start");
+  if (typeof window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP === "function") {
+    diagnostic("previous-instance-cleanup-found");
+    window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP();
+  } else {
+    diagnostic("previous-instance-cleanup-not-found");
+  }
   const root = document.querySelector(".supplier-payment-content");
-  if (!root || root.dataset.supplierPaymentReady === "true") return;
+  if (!root) { diagnostic("root-not-found"); return; }
+  if (root.dataset.supplierPaymentReady === "true") { diagnostic("initialization-skipped-ready-guard"); return; }
+  diagnostic("root-found", { connected: root.isConnected });
   root.dataset.supplierPaymentReady = "true";
 
   const form = root.querySelector(".sp-form");
@@ -58,6 +67,7 @@
   });
   let notificationTimer = null;
   const cleanup = () => {
+    diagnostic("cleanup-executed", { rootConnected: root.isConnected });
     disposed = true;
     lifecycle.abort();
     if (notificationTimer) clearTimeout(notificationTimer);
@@ -97,8 +107,10 @@
   const activeSupplier = supplier => String(supplier.status || "active").toLowerCase() === "active";
 
   async function openDatabase() {
-    if (!window.FABTEXDB?.open) throw new Error("Shared FABTEX database service is unavailable.");
+    diagnostic("database-open-start");
+    if (!window.FABTEXDB?.open) { diagnostic("database-service-unavailable"); throw new Error("Shared FABTEX database service is unavailable."); }
     db = await window.FABTEXDB.open();
+    diagnostic("database-open-complete", { dbName: db.name, dbVersion: db.version, suppliersStorePresent: db.objectStoreNames.contains("suppliers"), paymentsStorePresent: db.objectStoreNames.contains("supplier_payments") });
     if (!db.objectStoreNames.contains("supplier_payments")) throw new Error("Supplier Payment database store is unavailable. Close other FABTEX tabs and reload.");
     const tx = db.transaction(["suppliers", "supplier_payments"], "readonly");
     const completed = transactionDone(tx);
@@ -106,13 +118,15 @@
     const paymentRequest = tx.objectStore("supplier_payments").getAll();
     const values = await Promise.all([requestResult(supplierRequest), requestResult(paymentRequest)]);
     await completed;
-    if (!isActive()) return;
+    diagnostic("database-read-complete", { rawSupplierCount: values[0].length, paymentRecordCount: values[1].length, activeSupplierCount: values[0].filter(activeSupplier).length, inactiveOrFilteredSupplierCount: values[0].filter(supplier => !activeSupplier(supplier)).length, instanceActive: isActive() });
+    if (!isActive()) { diagnostic("database-result-discarded-inactive-instance"); return; }
     suppliers = values[0].filter(activeSupplier).sort((a, b) => String(a.supplierName || "").localeCompare(String(b.supplierName || "")));
     records = values[1].sort((a, b) => String(b.paymentDate || "").localeCompare(String(a.paymentDate || "")) || String(b.paymentNo || "").localeCompare(String(a.paymentNo || "")));
     supplierSelect.replaceChildren(new Option("Select supplier", ""));
     suppliers.forEach(supplier => {
       supplierSelect.add(new Option(supplier.supplierName, supplier.supplierId));
     });
+    diagnostic("supplier-dropdown-populated", { supplierCount: suppliers.length, optionCount: supplierSelect.options.length, rootConnected: root.isConnected });
     await allocateNextPaymentNumber();
     renderTransactions();
     await renderPaymentBalanceSummary();
@@ -393,13 +407,16 @@
   supplierSelect.addEventListener("change",()=>renderPaymentBalanceSummary().catch(error=>{if(isActive())notify(error.message,true);}), lifecycleOptions);
   form.addEventListener("keydown", event => { if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") event.preventDefault(); }, lifecycleOptions);
 
+  diagnostic("event-listeners-bound", { rootConnected: root.isConnected, supplierSelectFound: Boolean(supplierSelect), formFound: Boolean(form) });
   paymentDate.value = today();
   openDatabase().then(() => {
     if (!isActive()) return;
+    diagnostic("initialization-complete", { supplierCount: suppliers.length, dropdownOptionCount: supplierSelect.options.length });
     stageNote.textContent = "Supplier Payment records are stored locally on this device. Offline use is supported.";
     notify("Supplier Payment is ready.");
   }).catch(error => {
     if (!isActive()) return;
+    diagnostic("initialization-failed", { errorName: error?.name || "Error", errorMessage: error?.message || String(error) });
     stageNote.textContent = "Supplier Payment could not connect to the local database.";
     notify(error.message, true);
   });
