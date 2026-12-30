@@ -66,6 +66,7 @@
     tx.onabort = tx.onerror = () => reject(tx.error || new Error("Database transaction failed."));
   });
   let notificationTimer = null;
+  let notificationHost = null;
   const cleanup = () => {
     diagnostic("cleanup-executed", { rootConnected: root.isConnected });
     disposed = true;
@@ -74,25 +75,40 @@
     if (root.dataset.supplierPaymentReady === "true") delete root.dataset.supplierPaymentReady;
     if (notificationTimer) clearTimeout(notificationTimer);
     notificationTimer = null;
+    notificationHost?.remove();
+    notificationHost = null;
     if (window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP === cleanup) delete window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP;
   };
   window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP = cleanup;
   const notify = (message, error = false) => {
     if (disposed || !root.isConnected) return;
-    let node = root.querySelector(".sp-feedback");
+    if (!notificationHost?.isConnected) {
+      const topbar = root.closest(".main-area")?.querySelector(".topbar") || document.querySelector(".topbar");
+      if (topbar) {
+        notificationHost = document.createElement("div");
+        notificationHost.className = "supplier-payment-notifications";
+        notificationHost.setAttribute("aria-live", "polite");
+        notificationHost.setAttribute("aria-atomic", "true");
+        notificationHost.hidden = true;
+        const breadcrumb = topbar.querySelector(".breadcrumb");
+        if (breadcrumb) breadcrumb.after(notificationHost);
+        else topbar.prepend(notificationHost);
+      }
+    }
+    if (!notificationHost) return;
+    let node = notificationHost.querySelector(".sp-feedback");
     if (!node) {
       node = document.createElement("p");
       node.className = "sp-feedback";
       node.setAttribute("role", "status");
-      node.setAttribute("aria-live", "polite");
-      root.querySelector(".sp-tabs").before(node);
+      notificationHost.append(node);
     }
     if (notificationTimer) clearTimeout(notificationTimer);
     node.textContent = message;
     node.classList.toggle("is-error", error);
-    node.hidden = false;
+    notificationHost.hidden = false;
     notificationTimer = setTimeout(() => {
-      if (!disposed && root.isConnected) node.hidden = true;
+      if (!disposed && notificationHost?.isConnected) notificationHost.hidden = true;
       notificationTimer = null;
     }, 5000);
   };
