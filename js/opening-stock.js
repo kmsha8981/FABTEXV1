@@ -27,10 +27,39 @@
   const number = value => { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0; };
   const money = value => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(number(value));
   const valueOf = field => String(field?.value ?? "").trim();
+  let notificationTimer = null;
+  let notificationHost = null;
   const notify = (message, type = "info") => {
-    let node = root.querySelector(".opening-stock-notice");
-    if (!node) { node = document.createElement("p"); node.className = "opening-stock-notice"; node.setAttribute("role", "status"); root.prepend(node); }
-    node.textContent = message; node.dataset.type = type;
+    if (!root.isConnected) return;
+    if (!notificationHost?.isConnected) {
+      const topbar = root.closest(".main-area")?.querySelector(".topbar") || document.querySelector(".topbar");
+      if (topbar) {
+        notificationHost = document.createElement("div");
+        notificationHost.className = "opening-stock-notifications";
+        notificationHost.setAttribute("aria-live", "polite");
+        notificationHost.setAttribute("aria-atomic", "true");
+        notificationHost.hidden = true;
+        const breadcrumb = topbar.querySelector(".breadcrumb");
+        if (breadcrumb) breadcrumb.after(notificationHost);
+        else topbar.prepend(notificationHost);
+      }
+    }
+    if (!notificationHost) return;
+    let node = notificationHost.querySelector(".opening-stock-notice");
+    if (!node) {
+      node = document.createElement("p");
+      node.className = "opening-stock-notice";
+      node.setAttribute("role", "status");
+      notificationHost.append(node);
+    }
+    if (notificationTimer) clearTimeout(notificationTimer);
+    node.textContent = message;
+    node.dataset.type = type;
+    notificationHost.hidden = false;
+    notificationTimer = setTimeout(() => {
+      if (root.isConnected && notificationHost?.isConnected) notificationHost.hidden = true;
+      notificationTimer = null;
+    }, 5000);
   };
   const initials = value => String(value || "").normalize("NFKD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2);
   const documentNo = sequence => "OP#" + String(sequence).padStart(4, "0");
