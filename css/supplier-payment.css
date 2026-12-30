@@ -100,6 +100,15 @@ body [class] [class*="tab"] input:not(:checked) + label {
 
 
 /* FAB-25 — compact Supplier Payment transactions layout (Stage 2 static UI). */
-.content.supplier-payment-content{padding-top:16px}
+.content.supplier-payment-content{padding-top:8px}
 .supplier-payment-content .sp-tabs{margin-bottom:12px}
 .supplier-payment-content #sp-transactions-panel .sp-filter-grid{margin-top:0;margin-bottom:12px}
+
+
+/* FAB-25 — Payment Entry compact layout and Topbar notification placement. */
+.supplier-payment-content #sp-entry-panel{padding-top:14px}
+.topbar .supplier-payment-notifications{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;margin:0 16px}
+.topbar .supplier-payment-notifications[hidden]{display:none!important}
+.topbar .supplier-payment-notifications .sp-feedback{max-width:100%;margin:0;padding:8px 12px;overflow:hidden;border:1px solid #d8c9b6;border-radius:5px;background:#fffcf6;color:#604735;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.topbar .supplier-payment-notifications .sp-feedback.is-error{border-color:#efb8b8;background:#fff0f0;color:#b42318}
+@media(max-width:600px){.topbar .supplier-payment-notifications{margin:0 4px}.topbar .supplier-payment-notifications .sp-feedback{padding:7px 8px;font-size:11px;white-space:normal;line-height:1.3}}
