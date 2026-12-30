@@ -44,6 +44,9 @@
   let editingId = null;
   let busy = false;
   let disposed = false;
+  const lifecycle = new AbortController();
+  const lifecycleOptions = { signal: lifecycle.signal };
+  const isActive = () => !disposed && !lifecycle.signal.aborted && root.isConnected;
 
   const requestResult = request => new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -56,6 +59,7 @@
   let notificationTimer = null;
   const cleanup = () => {
     disposed = true;
+    lifecycle.abort();
     if (notificationTimer) clearTimeout(notificationTimer);
     notificationTimer = null;
     if (window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP === cleanup) delete window.__FABTEX_SUPPLIER_PAYMENT_CLEANUP;
@@ -102,6 +106,7 @@
     const paymentRequest = tx.objectStore("supplier_payments").getAll();
     const values = await Promise.all([requestResult(supplierRequest), requestResult(paymentRequest)]);
     await completed;
+    if (!isActive()) return;
     suppliers = values[0].filter(activeSupplier).sort((a, b) => String(a.supplierName || "").localeCompare(String(b.supplierName || "")));
     records = values[1].sort((a, b) => String(b.paymentDate || "").localeCompare(String(a.paymentDate || "")) || String(b.paymentNo || "").localeCompare(String(a.paymentNo || "")));
     supplierSelect.replaceChildren(new Option("Select supplier", ""));
@@ -118,6 +123,7 @@
     const completed = transactionDone(tx);
     const row = await requestResult(tx.objectStore("app_metadata").get("nextSupplierPaymentNumber"));
     await completed;
+    if (!isActive()) return;
     paymentNo.value = "SP" + String(Math.max(1, Number(row?.value) || 1)).padStart(4, "0");
   }
 
@@ -221,12 +227,12 @@
       view.type = "button"; view.className = "sp-row-action"; view.textContent = "View";
       view.addEventListener("click", () => {
         notify(row.paymentNo + " • " + row.supplierName + " • ₹ " + money(row.paymentAmount) + " • " + row.paymentMode + (row.remarks ? " • " + row.remarks : ""));
-      });
+      }, lifecycleOptions);
       actions.append(view);
       if (row.status !== "Cancelled") {
         const edit = document.createElement("button");
         edit.type = "button"; edit.className = "sp-row-action"; edit.textContent = "Edit";
-        edit.addEventListener("click", () => loadForEdit(row));
+        edit.addEventListener("click", () => loadForEdit(row), lifecycleOptions);
         const cancel = document.createElement("button");
         cancel.type = "button"; cancel.className = "sp-row-action"; cancel.textContent = "Cancel";
         cancel.addEventListener("click", async () => {
@@ -235,8 +241,8 @@
             await cancelPayment(row);
             await reloadRecords();
             notify("Payment " + row.paymentNo + " cancelled.");
-          } catch (error) { notify(error.message, true); }
-        });
+          } catch (error) { if (isActive()) notify(error.message, true); }
+        }, lifecycleOptions);
         actions.append(edit, cancel);
       }
       tr.append(actions);
@@ -269,6 +275,7 @@
     const completed = transactionDone(tx);
     records = await requestResult(tx.objectStore("supplier_payments").getAll());
     await completed;
+    if (!isActive()) return;
     records.sort((a, b) => String(b.paymentDate || "").localeCompare(String(a.paymentDate || "")) || String(b.paymentNo || "").localeCompare(String(a.paymentNo || "")));
     renderTransactions();
     await renderPaymentBalanceSummary();
@@ -281,6 +288,7 @@
     const paymentRequest = tx.objectStore("supplier_payments").getAll();
     const [purchases, payments] = await Promise.all([requestResult(purchaseRequest), requestResult(paymentRequest)]);
     await completed;
+    if (!isActive()) return [];
     const entries = [];
     purchases.filter(row => String(row.supplierId || "") === String(supplierId)).forEach(row => {
       entries.push({ date: row.purchaseDate || "", reference: row.poNumber || "", type: "Purchase", debit: Number(row.net) || 0, credit: 0 });
@@ -300,6 +308,7 @@
     const id=supplierSelect.value;
     if(!id){[balanceOpening,balancePurchase,balancePayment,balanceClosing].forEach(n=>n.textContent="—");balanceOpeningType.textContent="Select supplier";balanceClosingType.textContent="Select supplier";balanceClosing.classList.remove("is-payable","is-receivable");return;}
     const entries=await getSupplierLedger(id);
+    if (!isActive() || supplierSelect.value !== id) return;
     const opening=entries.filter(e=>e.type==="Opening Balance").reduce((n,e)=>n+e.debit,0);
     const purchase=entries.filter(e=>e.type==="Purchase").reduce((n,e)=>n+e.debit,0);
     const payment=entries.filter(e=>e.type==="Supplier Payment"||e.type==="Existing Purchase Paid").reduce((n,e)=>n+e.credit,0);
@@ -326,13 +335,13 @@
   }
   entryTab?.addEventListener("change", () => {
     if (entryTab.checked) activatePaymentTab(entryTab);
-  });
+  }, lifecycleOptions);
   transactionsTab?.addEventListener("change", () => {
     if (transactionsTab.checked) {
       activatePaymentTab(transactionsTab);
       renderTransactions();
     }
-  });
+  }, lifecycleOptions);
   [entryTabLabel, transactionsTabLabel].forEach((tab, index, tabs) => {
     tab.addEventListener("keydown", event => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -341,10 +350,10 @@
       (next === entryTabLabel ? entryTab : transactionsTab).checked = true;
       activatePaymentTab(next === entryTabLabel ? entryTab : transactionsTab);
       next.focus();
-    });
+    }, lifecycleOptions);
   });
 
-  form.addEventListener("submit", event => event.preventDefault());
+  form.addEventListener("submit", event => event.preventDefault(), lifecycleOptions);
   saveButton.addEventListener("click", async () => {
     if (busy) return;
     const supplier = suppliers.find(row => row.supplierId === supplierSelect.value);
@@ -369,26 +378,28 @@
         remarks: remarksInput.value.trim()
       };
       await persistPayment(record);
+      if (!isActive()) return;
       await reloadRecords();
+      if (!isActive()) return;
       resetEntry();
       notify(wasEditing ? "Supplier payment updated successfully." : "Supplier payment saved successfully.");
     } catch (error) {
-      notify("Supplier payment was not saved: " + error.message, true);
-    } finally { setBusy(false); }
-  });
-  clearButton.addEventListener("click", event => { event.preventDefault(); resetEntry(); });
-  [paymentNumberFilter, supplierFilter, modeFilter, fromFilter, toFilter].filter(Boolean).forEach(node => node.addEventListener("input", renderTransactions));
-  modeFilter?.addEventListener("change", renderTransactions);
-  supplierSelect.addEventListener("change",()=>renderPaymentBalanceSummary().catch(error=>notify(error.message,true)));
-  form.addEventListener("keydown", event => { if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") event.preventDefault(); });
+      if (isActive()) notify("Supplier payment was not saved: " + error.message, true);
+    } finally { if (isActive()) setBusy(false); }
+  }, lifecycleOptions);
+  clearButton.addEventListener("click", event => { event.preventDefault(); resetEntry(); }, lifecycleOptions);
+  [paymentNumberFilter, supplierFilter, modeFilter, fromFilter, toFilter].filter(Boolean).forEach(node => node.addEventListener("input", renderTransactions, lifecycleOptions));
+  modeFilter?.addEventListener("change", renderTransactions, lifecycleOptions);
+  supplierSelect.addEventListener("change",()=>renderPaymentBalanceSummary().catch(error=>{if(isActive())notify(error.message,true);}), lifecycleOptions);
+  form.addEventListener("keydown", event => { if (event.key === "Enter" && event.target.tagName !== "TEXTAREA") event.preventDefault(); }, lifecycleOptions);
 
   paymentDate.value = today();
   openDatabase().then(() => {
-    if (disposed || !root.isConnected) return;
+    if (!isActive()) return;
     stageNote.textContent = "Supplier Payment records are stored locally on this device. Offline use is supported.";
     notify("Supplier Payment is ready.");
   }).catch(error => {
-    if (disposed || !root.isConnected) return;
+    if (!isActive()) return;
     stageNote.textContent = "Supplier Payment could not connect to the local database.";
     notify(error.message, true);
   });
