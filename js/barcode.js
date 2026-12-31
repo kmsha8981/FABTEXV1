@@ -473,12 +473,7 @@
     return ("FTX" + stamp.slice(-7) + String(state.sequence++).padStart(3, "0")).slice(0, 18);
   }
   function toast(message, error = false) {
-    const node = $("barcodeToast");
-    node.textContent = message;
-    node.classList.toggle("error", error);
-    node.hidden = false;
-    window.clearTimeout(toast.timer);
-    toast.timer = window.setTimeout(() => { node.hidden = true; }, 3200);
+    window.FABTEXTopbarNotification?.show(message, error ? "error" : "success");
   }
   function showDialog(record) {
     state.pending = record;

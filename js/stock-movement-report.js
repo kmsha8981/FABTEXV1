@@ -50,15 +50,8 @@
   };
 
   function notify(message, isError = false) {
-    let node = $(".stock-report-notice");
-    if (!node) {
-      node = document.createElement("p");
-      node.className = "stock-report-notice";
-      node.setAttribute("role", "status");
-      $(".stock-report-heading").insertAdjacentElement("afterend", node);
-    }
-    node.textContent = message;
-    node.dataset.type = isError ? "error" : "info";
+    if (!isActive()) return;
+    window.FABTEXTopbarNotification?.show(message, isError ? "error" : "info");
   }
 
   function openExistingDatabaseReadOnly() {

@@ -37,21 +37,7 @@
   const confirmAction = message => window.confirm(message);
   let noticeTimer = null;
   const notify = (message, type = "info") => {
-    if (noticeTimer !== null) window.clearTimeout(noticeTimer);
-    let node = root.querySelector(".purchase-js-notice");
-    if (!node) {
-      node = document.createElement("div");
-      node.className = "purchase-js-notice";
-      root.prepend(node);
-    }
-    node.textContent = message;
-    node.dataset.type = type;
-    node.setAttribute("role", type === "error" ? "alert" : "status");
-    node.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
-    noticeTimer = window.setTimeout(() => {
-      node.remove();
-      noticeTimer = null;
-    }, 5000);
+    window.FABTEXTopbarNotification?.show(message, type);
   };
   const getLine = () => ({
     product: val("Product"), category: val("Category"), genericCode: val("Generic Code"),

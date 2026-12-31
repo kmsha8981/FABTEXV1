@@ -28,11 +28,12 @@
   const restoreButton = () => [...buttons()].find(button => button.textContent.trim() === "Restore Selected Backup");
 
   function showMessage(message, type = "info") {
+    window.FABTEXTopbarNotification?.show(message, type);
     let node = byText(".backup-runtime-message");
     if (!node) {
       node = document.createElement("p");
       node.className = "backup-runtime-message";
-      node.setAttribute("role", "status");
+      node.setAttribute("role", type === "error" ? "alert" : "status");
       const heading = byText(".backup-page-heading");
       heading?.insertAdjacentElement("afterend", node);
     }

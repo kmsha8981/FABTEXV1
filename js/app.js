@@ -62,6 +62,37 @@
   }
 
 
+  // FAB-37: one lifecycle-safe notification host shared by every module.
+  const topbarNotice = (() => {
+    let timer = null;
+    let host = null;
+    function clear() {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+      if (host?.isConnected) host.remove();
+      host = null;
+    }
+    function show(message, type = "info") {
+      const bar = document.querySelector(".topbar");
+      const breadcrumb = bar?.querySelector(".breadcrumb");
+      if (!bar || !breadcrumb) return;
+      if (!host?.isConnected) {
+        host = document.createElement("div");
+        host.className = "fabtex-topbar-notification";
+        host.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
+        host.setAttribute("aria-atomic", "true");
+        breadcrumb.insertAdjacentElement("afterend", host);
+      }
+      if (timer !== null) window.clearTimeout(timer);
+      host.className = "fabtex-topbar-notification is-" + (type === "success" || type === "error" ? type : "info");
+      host.textContent = String(message ?? "");
+      host.hidden = false;
+      timer = window.setTimeout(clear, 5000);
+    }
+    return { show, clear };
+  })();
+  window.FABTEXTopbarNotification = topbarNotice;
+
   // FAB-32: only the latest navigation may replace the shared module container.
   let navigationSequence = 0;
   let pendingModuleScript = null;
@@ -69,9 +100,10 @@
     navigationSequence += 1;
     if (pendingModuleScript && pendingModuleScript.__fabtexCancel) pendingModuleScript.__fabtexCancel();
     pendingModuleScript = null;
-    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP", "__FABTEX_STOCK_REPORT_CLEANUP", "__FABTEX_SUPPLIER_PAYMENT_CLEANUP"].forEach(name => {
+    ["__FABTEX_SALES_CLEANUP", "__FABTEX_PURCHASE_CLEANUP", "__FABTEX_BACKUP_CLEANUP", "__FABTEX_STOCK_REPORT_CLEANUP", "__FABTEX_SUPPLIER_PAYMENT_CLEANUP", "__FABTEX_OPENING_STOCK_CLEANUP", "__FABTEX_BUSINESS_SETUP_CLEANUP", "__FABTEX_BARCODE_CLEANUP", "__FABTEX_SUPPLIER_LEDGER_CLEANUP", "__FABTEX_DATABASE_SCHEMA_CLEANUP"].forEach(name => {
       if (typeof window[name] === "function") { try { window[name](); } catch (error) { console.error("FABTEX cleanup failed:", name, error); } }
     });
+    topbarNotice.clear();
     return navigationSequence;
   }
   function isCurrentNavigation(id) { return id === navigationSequence; }
@@ -204,7 +236,7 @@
         const notice = document.createElement("p");
         notice.className = "purchase-js-notice";
         notice.textContent = "Purchase Entry functionality could not be loaded. Refresh and try again.";
-        content.prepend(notice);
+        topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       appendModuleScript(purchaseScript, navigationId);
       section.textContent = "Purchase Entry";
@@ -239,7 +271,7 @@
       section.textContent = "Stock Movement Report";
       navRoot.querySelectorAll(".nav-item").forEach(item => { const active = item.dataset.label === "Stock Movement Report"; item.classList.toggle("active", active); if (active) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current"); });
       const script = document.createElement("script"); script.src = "js/stock-movement-report.js?load=" + Date.now();
-      script.onerror = () => { const notice = document.createElement("p"); notice.className = "report-notice is-error"; notice.textContent = "Stock Movement Report functionality could not be loaded. Please try again."; content.prepend(notice); }; appendModuleScript(script, navigationId);
+      script.onerror = () => { const notice = document.createElement("p"); notice.className = "report-notice is-error"; notice.textContent = "Stock Movement Report functionality could not be loaded. Please try again."; topbarNotice.show(notice.textContent, "error"); content.prepend(notice); }; appendModuleScript(script, navigationId);
     } catch (error) {
       if (!isCurrentNavigation(navigationId)) return; console.error("FAB-28 Stock Movement Report load failed:", error); setScreenClass(); content.innerHTML = '<div class="placeholder-panel"><h2>Stock Movement Report unavailable</h2><p>' + error.message + '</p></div>'; }
   }
@@ -310,7 +342,7 @@
         const notice = document.createElement("p");
         notice.className = "opening-stock-notice is-error";
         notice.textContent = "Opening Stock functionality could not be loaded. Refresh and try again.";
-        content.prepend(notice);
+        topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       appendModuleScript(openingStockScript, navigationId);
     } catch (error) {
@@ -369,7 +401,7 @@
         const notice = document.createElement("p");
         notice.className = "sp-feedback is-error";
         notice.textContent = "Supplier Payment functionality could not be loaded. Refresh and try again.";
-        if (isCurrentNavigation(navigationId)) content.prepend(notice);
+        if (isCurrentNavigation(navigationId)) topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       const loaded = await appendModuleScript(paymentScript, navigationId);
       if (!loaded || !isCurrentNavigation(navigationId)) return;
@@ -564,7 +596,7 @@
         const notice = document.createElement("p");
         notice.className = "schema-status is-error";
         notice.textContent = "Database Schema report could not be loaded. Refresh and try again.";
-        content.prepend(notice);
+        topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       appendModuleScript(script, navigationId);
     } catch (error) {
@@ -613,7 +645,7 @@
         notice.className = "backup-runtime-message is-error";
         notice.setAttribute("role", "alert");
         notice.textContent = "Backup & Recovery functionality could not be loaded. Refresh and try again.";
-        content.prepend(notice);
+        topbarNotice.show(notice.textContent, "error"); content.prepend(notice);
       };
       appendModuleScript(backupScript, navigationId);
     } catch (error) {

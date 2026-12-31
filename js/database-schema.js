@@ -27,8 +27,11 @@
   let recordRenderToken = 0;
 
   function status(message, kind = "") {
-    el.status.textContent = message;
-    el.status.className = "schema-status" + (kind ? " is-" + kind : "");
+    if (el.status) {
+      el.status.textContent = message;
+      el.status.className = "schema-status" + (kind ? " is-" + kind : "");
+    }
+    window.FABTEXTopbarNotification?.show(message, kind === "error" ? "error" : kind === "success" ? "success" : "info");
   }
   function typeName(value) {
     if (value === null) return "Null";

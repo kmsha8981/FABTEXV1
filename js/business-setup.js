@@ -49,21 +49,7 @@
   const normalizeName = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase();
   let noticeTimer = null;
   const notify = (message, type = "info") => {
-    if (noticeTimer !== null) window.clearTimeout(noticeTimer);
-    let node = root.querySelector(".supplier-js-notice");
-    if (!node) {
-      node = document.createElement("p");
-      node.className = "supplier-js-notice";
-      node.setAttribute("role", "status");
-      root.querySelector(".supplier-form-card")?.prepend(node);
-    }
-    node.textContent = message;
-    node.dataset.type = type;
-    const duration = type === "error" || type === "warning" ? 10000 : 5000;
-    noticeTimer = window.setTimeout(() => {
-      if (node.isConnected) node.remove();
-      noticeTimer = null;
-    }, duration);
+    window.FABTEXTopbarNotification?.show(message, type);
   };
   const setBusy = busy => {
     state.busy = busy;
@@ -477,15 +463,7 @@
 
   let noticeNode = null;
   function showNotice(message, type = "info") {
-    if (!noticeNode) {
-      noticeNode = document.createElement("p");
-      noticeNode.className = "pm-js-notice";
-      noticeNode.setAttribute("role", type === "error" ? "alert" : "status");
-      entryCard.querySelector(".product-master-card-heading")?.after(noticeNode);
-    }
-    noticeNode.textContent = message;
-    noticeNode.dataset.type = type;
-    noticeNode.setAttribute("role", type === "error" ? "alert" : "status");
+    window.FABTEXTopbarNotification?.show(message, type);
   }
 
   function selectedStore(type = typeSelect.value) {
