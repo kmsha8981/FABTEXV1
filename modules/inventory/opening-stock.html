@@ -86,6 +86,25 @@
     <section class="opening-stock-tab-panel opening-stock-transactions-panel" id="opening-stock-transactions-panel" role="tabpanel" aria-labelledby="opening-stock-transactions-tab">
       <section class="opening-stock-card opening-stock-transactions-placeholder">
         <h2>Opening Stock Transactions</h2>
+        <div class="opening-stock-transaction-filters" role="search" aria-label="Filter Opening Stock transactions">
+          <label for="opening-stock-transaction-search">Search
+            <input id="opening-stock-transaction-search" type="search" placeholder="Stock No. / Remarks">
+          </label>
+          <label for="opening-stock-transaction-from">From Date
+            <input id="opening-stock-transaction-from" type="date">
+          </label>
+          <label for="opening-stock-transaction-to">To Date
+            <input id="opening-stock-transaction-to" type="date">
+          </label>
+          <label for="opening-stock-transaction-status">Status
+            <select id="opening-stock-transaction-status">
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+          <button type="button" class="opening-stock-transaction-reset">Reset</button>
+        </div>
         <p>No Opening Stock transactions found.</p>
       </section>
     </section>

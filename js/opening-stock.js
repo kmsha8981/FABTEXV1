@@ -22,6 +22,11 @@
   const itemBody = root.querySelector(".opening-stock-table-scroll tbody");
   const summaryValues = root.querySelectorAll(".opening-stock-metric strong");
   const transactionsPanel = root.querySelector(".opening-stock-transactions-placeholder");
+  const transactionSearch = byId("opening-stock-transaction-search");
+  const transactionFromDate = byId("opening-stock-transaction-from");
+  const transactionToDate = byId("opening-stock-transaction-to");
+  const transactionStatus = byId("opening-stock-transaction-status");
+  const transactionReset = root.querySelector(".opening-stock-transaction-reset");
   const state = { items: [], editingIndex: null, editingTransactionId: null, nextLineSequence: 1, db: null, saving: false };
 
   const number = value => { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0; };
@@ -163,16 +168,33 @@
         req.onerror = () => reject(req.error || new Error("Unable to load Opening Stock transactions."));
         tx.onabort = tx.onerror = () => reject(tx.error || new Error("Unable to load Opening Stock transactions."));
       });
+      const search = valueOf(transactionSearch).toLocaleLowerCase();
+      const fromDate = valueOf(transactionFromDate);
+      const toDate = valueOf(transactionToDate);
+      const status = valueOf(transactionStatus) || "all";
+      const filteredRecords = records.filter(record => {
+        const recordStatus = String(record.status || "Active").toLowerCase();
+        const recordDate = String(record.openingStockDate || "");
+        const searchableText = [record.openingStockNo, record.remarks].map(value => String(value || "").toLocaleLowerCase()).join(" ");
+        return (!search || searchableText.includes(search)) &&
+          (!fromDate || (recordDate && recordDate >= fromDate)) &&
+          (!toDate || (recordDate && recordDate <= toDate)) &&
+          (status === "all" || recordStatus === status);
+      });
       const old = transactionsPanel.querySelector(".opening-stock-transactions-table-wrap");
       if (old) old.remove();
       const note = transactionsPanel.querySelector("p");
-      if (note) note.textContent = records.length ? "Saved Opening Stock transactions." : "No Opening Stock transactions found.";
-      if (!records.length) return;
+      if (note) {
+        if (!records.length) note.textContent = "No Opening Stock transactions found.";
+        else if (!filteredRecords.length) note.textContent = "No transactions match the selected filters.";
+        else note.textContent = filteredRecords.length + " of " + records.length + " transaction(s) shown.";
+      }
+      if (!filteredRecords.length) return;
       const wrap = document.createElement("div"); wrap.className = "opening-stock-table-scroll opening-stock-transactions-table-wrap";
       const table = document.createElement("table");
       table.innerHTML = "<thead><tr><th>Opening Stock No.</th><th>Date</th><th>Total Items</th><th>Total Quantity</th><th>Total Stock Value</th><th>Remarks</th><th>Status</th><th>Action</th></tr></thead>";
       const body = document.createElement("tbody");
-      records.sort((a, b) => String(b.openingStockNo).localeCompare(String(a.openingStockNo))).forEach(record => {
+      filteredRecords.sort((a, b) => String(b.openingStockNo).localeCompare(String(a.openingStockNo))).forEach(record => {
         const row = document.createElement("tr");
         [record.openingStockNo, record.openingStockDate, (record.items || []).length, Number(record.totalQuantity || 0).toFixed(3), "₹ " + money(record.totalStockValue), record.remarks || "", record.status || "Active"].forEach(value => {
           const cell = document.createElement("td"); cell.textContent = String(value); row.appendChild(cell);
@@ -331,6 +353,17 @@
       clearEntry(); await renderTransactions();
     } catch (error) { notify("Unable to save Opening Stock or refresh Generic Code balances: " + error.message, "error"); }
     finally { state.saving = false; saveButton.disabled = !state.db; }
+  });
+
+  [transactionSearch, transactionFromDate, transactionToDate, transactionStatus].forEach(field => {
+    field.addEventListener(field === transactionSearch ? "input" : "change", () => renderTransactions());
+  });
+  transactionReset.addEventListener("click", () => {
+    transactionSearch.value = "";
+    transactionFromDate.value = "";
+    transactionToDate.value = "";
+    transactionStatus.value = "all";
+    renderTransactions();
   });
 
   const tab = byId("opening-stock-transactions-tab");

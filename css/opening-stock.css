@@ -216,3 +216,64 @@ body .opening-stock-content .opening-stock-save-panel .opening-stock-save-button
 .topbar .opening-stock-notifications .opening-stock-notice[data-type="error"]{background:#fdecec;color:#b42318}
 .topbar .opening-stock-notifications .opening-stock-notice[data-type="info"]{background:#f1f2f3;color:#424b55}
 @media(max-width:600px){.topbar .opening-stock-notifications{margin:0 4px}.topbar .opening-stock-notifications .opening-stock-notice{padding:8px 10px;font-size:13px;white-space:normal;line-height:1.35}}
+
+
+/* FAB-27 — Opening Stock Transactions filters. */
+.opening-stock-transaction-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.7fr) repeat(3, minmax(130px, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  margin: 14px 0;
+}
+.opening-stock-transaction-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: #4a4037;
+  font-size: 12px;
+  font-weight: 600;
+}
+.opening-stock-transaction-filters input,
+.opening-stock-transaction-filters select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #d8c9b6;
+  border-radius: 5px;
+  color: #302b27;
+  background: #fffefa;
+  font: inherit;
+  font-weight: 500;
+}
+.opening-stock-transaction-filters input:focus,
+.opening-stock-transaction-filters select:focus {
+  border-color: #a88b67;
+  outline: 2px solid rgba(216,195,165,.28);
+  outline-offset: 1px;
+}
+.opening-stock-transaction-reset {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #d8c9b6;
+  border-radius: 5px;
+  color: #604735;
+  background: #fffcf6;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.opening-stock-transaction-reset:hover { background: #f3ede3; }
+@media (max-width: 760px) {
+  .opening-stock-transaction-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .opening-stock-transaction-filters label:first-child { grid-column: 1 / -1; }
+  .opening-stock-transaction-reset { justify-self: start; }
+}
+@media (max-width: 420px) {
+  .opening-stock-transaction-filters { grid-template-columns: minmax(0, 1fr); }
+  .opening-stock-transaction-filters label:first-child { grid-column: auto; }
+}
